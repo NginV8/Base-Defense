@@ -10,7 +10,7 @@
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#162128;--ink:#e6edf0;--btn:#24343e}}
 body{margin:0 auto;max-width:960px;padding:10px;background:var(--bg);color:var(--ink);font:16px Barlow,system-ui,sans-serif}
 h1{font:700 2.2rem 'Barlow Condensed',Impact,sans-serif;margin:0 0 6px}
-canvas{width:100%;display:block;background:#bcd3dd;border-bottom:6px solid var(--hot);touch-action:manipulation}
+canvas{width:100%;display:block;background:#bcd3dd;border-bottom:6px solid var(--hot);touch-action:none}
 button,select{font:600 1rem Barlow,system-ui,sans-serif;padding:10px 14px;border:2px solid var(--ink);background:var(--btn);color:var(--ink);margin:4px 4px 4px 0}
 #fire{background:var(--hot);color:#fff}button:disabled{opacity:.4}
 label{display:block;margin:6px 0}input{width:100%;accent-color:var(--hot)}
@@ -21,84 +21,86 @@ label{display:block;margin:6px 0}input{width:100%;accent-color:var(--hot)}
 <h1>Base Defense</h1>
 <select id="mode" aria-label="Game mode"><option value="attack">You attack, bot defends</option><option value="defend">You defend, bot attacks</option><option value="two">Two players, one device</option></select>
 <button id="restart">New game</button>
-<canvas id="c" width="1080" height="600"></canvas>
+<canvas id="c" width="960" height="720"></canvas>
 <p id="msg" aria-live="polite"></p>
 <button id="go">Start the attack</button><button id="fire">Fire cannon</button>
+<label>Turn left or right <b id="tv"></b><input id="turn" type="range" min="-15" max="15" value="0"></label>
 <label>Angle <b id="av"></b><input id="ang" type="range" min="2" max="60" value="12"></label>
 <label>Muzzle speed <b id="sv"></b><input id="spd" type="range" min="25" max="80" value="55"></label>
-<p>Wood is brown, concrete is grey, steel is blue. The attacker wins by bringing the orange core down to half its height.</p>
+<p>Drag to rotate the view. Wood is brown, concrete is grey, steel is blue. The attacker wins by bringing the orange core down to half its height.</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script id="sim">
 // E: Young's modulus (Pa), rho: kg/m3, A: section (m2), t/c: tensile/compressive strength (Pa)
 const MAT={
  wood:{E:11e9,rho:600,A:.01,t:40e6,c:30e6,hit:1500,duct:0,cost:10,col:'#a8692f',w:.18},
  concrete:{E:30e9,rho:2400,A:.09,t:3e6,c:30e6,hit:3500,duct:0,cost:30,col:'#6f7173',w:.32},
  steel:{E:200e9,rho:7850,A:.002,t:400e6,c:400e6,yield:250e6,hit:8000,duct:.15,cost:60,col:'#285f8f',w:.14}};
-const SOFT=.05, G=9.81, DT=1/2400, BALL={r:.35,m:150};
+const SOFT=.05, G=9.81, DT=1/2400, BALL={r:.45,m:150};
 function world(){
- const nodes=[],beams=[],W=5,H=6,L=1.5;
- for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=24+i*L,y=j*L;nodes.push({x,y,y0:y,vx:0,vy:0,m:0,fixed:j===0})}
- const add=(a,b)=>{const p=nodes[a],q=nodes[b];beams.push({a,b,L:Math.hypot(q.x-p.x,q.y-p.y),rest:0,mat:'wood',hp:1,plastic:0,dead:false})};
- for(let j=0;j<H;j++)for(let i=0;i<W;i++){const n=j*W+i;
-  if(j&&i<W-1)add(n,n+1);
-  if(j<H-1){add(n,n+W);if(i<W-1&&(i+j)%2===0)add(n,n+W+1);if(i&&(i+j)%2===0)add(n,n+W-1)}}
- beams.forEach(b=>b.rest=b.L);
- const w={nodes,beams,core:(H-1)*W+2,ball:null,bits:[]};weigh(w);return w}
+ const nodes=[],beams=[],W=3,H=5,L=2,id=(i,j,k)=>(j*W+k)*W+i;
+ for(let j=0;j<H;j++)for(let k=0;k<W;k++)for(let i=0;i<W;i++)nodes.push({x:22+i*L,y:j*L,z:(k-1)*L,y0:j*L,vx:0,vy:0,vz:0,m:0,fixed:j===0});
+ const add=(a,b)=>{const p=nodes[a],q=nodes[b],d=Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z);beams.push({a,b,L:d,rest:d,mat:'wood',hp:1,plastic:0,dead:false})};
+ for(let j=0;j<H;j++)for(let k=0;k<W;k++)for(let i=0;i<W;i++){const n=id(i,j,k),odd=(i+j+k)%2;
+  if(j){if(i<2)add(n,id(i+1,j,k));if(k<2)add(n,id(i,j,k+1));if(i<2&&k<2)odd?add(id(i+1,j,k),id(i,j,k+1)):add(n,id(i+1,j,k+1))}
+  if(j<H-1){add(n,id(i,j+1,k));
+   if(i<2&&k!==1)odd?add(id(i+1,j,k),id(i,j+1,k)):add(n,id(i+1,j+1,k));
+   if(k<2&&i!==1)odd?add(id(i,j,k+1),id(i,j+1,k)):add(n,id(i,j+1,k+1))}}
+ const w={nodes,beams,core:id(1,H-1,1),ball:null,bits:[]};weigh(w);return w}
 function weigh(w){w.nodes.forEach(n=>n.m=5);w.beams.forEach(b=>{if(b.dead)return;const M=MAT[b.mat],h=M.rho*M.A*b.L/2;w.nodes[b.a].m+=h;w.nodes[b.b].m+=h});w.nodes[w.core].m+=300}
 function snap(w,b){b.dead=true;const p=w.nodes[b.a],q=w.nodes[b.b];
- for(let i=0;i<8;i++){const t=Math.random();w.bits.push({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,vx:p.vx+Math.random()*6-3,vy:p.vy+Math.random()*5,col:MAT[b.mat].col,life:1.5})}}
+ for(let i=0;i<8;i++){const t=Math.random(),r=()=>Math.random()*6-3;w.bits.push({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,z:p.z+(q.z-p.z)*t,vx:p.vx+r(),vy:p.vy+r()+3,vz:p.vz+r(),col:MAT[b.mat].col,life:1.5})}}
 function step(w,calm){
  const N=w.nodes;
- for(const n of N){n.fx=0;n.fy=-G*n.m}
+ for(const n of N){n.fx=0;n.fy=-G*n.m;n.fz=0}
  for(const b of w.beams){if(b.dead)continue;
-  const p=N[b.a],q=N[b.b],M=MAT[b.mat],dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||1e-6,ux=dx/d,uy=dy/d;
+  const p=N[b.a],q=N[b.b],M=MAT[b.mat],dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,ux=dx/d,uy=dy/d,uz=dz/d;
   const k=SOFT*M.E*M.A/b.L;let F=k*(d-b.rest);
   if(!calm){
    if(M.yield&&Math.abs(F)>M.yield*M.A){const extra=(Math.abs(F)-M.yield*M.A)/k*Math.sign(F);b.rest+=extra;b.plastic+=Math.abs(extra)/b.L;F=k*(d-b.rest)}
-   if(F>M.t*M.A||-F>M.c*M.A||b.plastic>M.duct&&M.duct){snap(w,b);continue}}
-  const rv=(q.vx-p.vx)*ux+(q.vy-p.vy)*uy;
-  F+=.1*Math.sqrt(k*Math.min(p.m,q.m))*rv;
-  p.fx+=F*ux;p.fy+=F*uy;q.fx-=F*ux;q.fy-=F*uy}
+   if(F>M.t*M.A||-F>M.c*M.A||M.duct&&b.plastic>M.duct){snap(w,b);continue}}
+  F+=.1*Math.sqrt(k*Math.min(p.m,q.m))*((q.vx-p.vx)*ux+(q.vy-p.vy)*uy+(q.vz-p.vz)*uz);
+  p.fx+=F*ux;p.fy+=F*uy;p.fz+=F*uz;q.fx-=F*ux;q.fy-=F*uy;q.fz-=F*uz}
  const drag=calm?.99:.9998;
  for(const n of N){if(n.fixed)continue;
-  n.vx=(n.vx+n.fx/n.m*DT)*drag;n.vy=(n.vy+n.fy/n.m*DT)*drag;n.x+=n.vx*DT;n.y+=n.vy*DT;
-  if(n.y<0){n.y=0;n.vy=0;n.vx*=.99}}
+  n.vx=(n.vx+n.fx/n.m*DT)*drag;n.vy=(n.vy+n.fy/n.m*DT)*drag;n.vz=(n.vz+n.fz/n.m*DT)*drag;
+  n.x+=n.vx*DT;n.y+=n.vy*DT;n.z+=n.vz*DT;
+  if(n.y<0){n.y=0;n.vy=0;n.vx*=.99;n.vz*=.99}}
  const c=w.ball;if(!c)return;
- c.vy-=G*DT;c.x+=c.vx*DT;c.y+=c.vy*DT;
- if(c.y<BALL.r){c.y=BALL.r;c.vy*=-.3;c.vx*=.97}
+ c.vy-=G*DT;c.x+=c.vx*DT;c.y+=c.vy*DT;c.z+=c.vz*DT;
+ if(c.y<BALL.r){c.y=BALL.r;c.vy*=-.3;c.vx*=.97;c.vz*=.97}
  for(const b of w.beams){if(b.dead)continue;
-  const p=N[b.a],q=N[b.b],M=MAT[b.mat],dx=q.x-p.x,dy=q.y-p.y;
-  const t=Math.max(0,Math.min(1,((c.x-p.x)*dx+(c.y-p.y)*dy)/(dx*dx+dy*dy||1)));
-  let nx=c.x-p.x-dx*t,ny=c.y-p.y-dy*t;const d=Math.hypot(nx,ny),min=BALL.r+M.w/2;
-  if(d>=min||!d)continue;nx/=d;ny/=d;
-  const vn=(c.vx-p.vx*(1-t)-q.vx*t)*nx+(c.vy-p.vy*(1-t)-q.vy*t)*ny;
+  const p=N[b.a],q=N[b.b],M=MAT[b.mat],dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z;
+  const t=Math.max(0,Math.min(1,((c.x-p.x)*dx+(c.y-p.y)*dy+(c.z-p.z)*dz)/(dx*dx+dy*dy+dz*dz||1)));
+  let nx=c.x-p.x-dx*t,ny=c.y-p.y-dy*t,nz=c.z-p.z-dz*t;const d=Math.sqrt(nx*nx+ny*ny+nz*nz),min=BALL.r+M.w/2;
+  if(d>=min||!d)continue;nx/=d;ny/=d;nz/=d;
+  const s=1-t,vn=(c.vx-p.vx*s-q.vx*t)*nx+(c.vy-p.vy*s-q.vy*t)*ny+(c.vz-p.vz*s-q.vz*t)*nz;
   if(vn>=0)continue;
-  const ip=p.fixed?0:(1-t)/p.m,iq=q.fixed?0:t/q.m;
-  let j=-1.1*vn/(1/BALL.m+ip*(1-t)+iq*t);
-  const need=M.hit*b.hp,breaks=j>need;
-  b.hp-=Math.min(j,need)/M.hit;j=Math.min(j,need);
-  c.vx+=j*nx/BALL.m;c.vy+=j*ny/BALL.m;
-  p.vx-=j*nx*ip;p.vy-=j*ny*ip;q.vx-=j*nx*iq;q.vy-=j*ny*iq;
-  if(breaks||b.hp<=.01)snap(w,b);else{c.x+=nx*(min-d);c.y+=ny*(min-d)}}
+  const ip=p.fixed?0:s/p.m,iq=q.fixed?0:t/q.m;
+  let j=-1.1*vn/(1/BALL.m+ip*s+iq*t);
+  const need=M.hit*b.hp,breaks=j>need;j=Math.min(j,need);b.hp-=j/M.hit;
+  c.vx+=j*nx/BALL.m;c.vy+=j*ny/BALL.m;c.vz+=j*nz/BALL.m;
+  p.vx-=j*nx*ip;p.vy-=j*ny*ip;p.vz-=j*nz*ip;q.vx-=j*nx*iq;q.vy-=j*ny*iq;q.vz-=j*nz*iq;
+  if(breaks||b.hp<=.01)snap(w,b);else{c.x+=nx*(min-d);c.y+=ny*(min-d);c.z+=nz*(min-d)}}
 }
 const fallen=w=>w.nodes[w.core].y<w.nodes[w.core].y0/2;
 </script>
 <script>
-const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d'),S=30,SHOTS=12,MUZZLE={x:3,y:1.5};
+const $=id=>document.getElementById(id),cv=$('c'),SHOTS=12,MUZZLE={x:0,y:1.5,z:0};
 let w,phase,shots,money,timer,game=0;
 const botDef=()=>$('mode').value==='attack',botAtk=()=>$('mode').value==='defend';
 const say=t=>$('msg').textContent=t;
 function reset(){game++;w=world();shots=SHOTS;money=600;phase='build';
- if(botDef()){[...w.beams].sort((a,b)=>Math.min(a.a,a.b)-Math.min(b.a,b.b)).forEach((b,i)=>{const m=i<8?'steel':i<20?'concrete':null;if(m)upgrade(b,m)});begin()}
+ if(botDef()){[...w.beams].sort((a,b)=>Math.min(a.a,a.b)-Math.min(b.a,b.b)).forEach((b,i)=>{const m=i<12?'steel':i<28?'concrete':null;if(m)upgrade(b,m)});begin()}
  else{say(`Defender: tap beams to change material. Budget ${money}. Then start the attack.`);ui()}}
 function upgrade(b,m){const cost=MAT[m].cost-MAT[b.mat].cost;if(cost>money)return false;money-=cost;b.mat=m;b.rest=b.L;b.hp=1;weigh(w);return true}
 function begin(){for(let i=0;i<4000;i++)step(w,true);aim()}
 function aim(){phase='aim';say(`${botAtk()?'Bot is aiming.':'Attacker: set angle and speed, then fire.'} Shots left: ${shots}.`);ui();
  if(botAtk()){const id=game;setTimeout(()=>{if(id!==game)return;
   const live=w.beams.filter(b=>!b.dead),b=live[Math.random()*live.length*.6|0],p=w.nodes[b.a],q=w.nodes[b.b];
-  const x=(p.x+q.x)/2-MUZZLE.x,y=(p.y+q.y)/2-MUZZLE.y,v=55,r=v**4-G*(G*x*x+2*y*v*v);
-  $('ang').value=Math.round(Math.atan((v*v-Math.sqrt(Math.max(0,r)))/(G*x))*180/Math.PI+Math.random()*2-1);$('spd').value=v;fire()},900)}}
-function fire(){if(phase!=='aim')return;const a=$('ang').value*Math.PI/180,v=+$('spd').value;
- w.ball={...MUZZLE,vx:v*Math.cos(a),vy:v*Math.sin(a)};shots--;phase='fly';timer=0;say(`Impact energy at launch: ${Math.round(.5*BALL.m*v*v/1000)} kJ`);ui()}
+  const mx=(p.x+q.x)/2,mz=(p.z+q.z)/2,x=Math.hypot(mx,mz),y=(p.y+q.y)/2-MUZZLE.y,v=55,r=v**4-G*(G*x*x+2*y*v*v);
+  $('ang').value=Math.round(Math.atan((v*v-Math.sqrt(Math.max(0,r)))/(G*x))*180/Math.PI+Math.random()*2-1);$('spd').value=v;$('turn').value=Math.round(Math.atan2(mz,mx)*180/Math.PI);fire()},900)}}
+function fire(){if(phase!=='aim')return;const a=$('ang').value*Math.PI/180,v=+$('spd').value,h=$('turn').value*Math.PI/180;
+ w.ball={...MUZZLE,vx:v*Math.cos(a)*Math.cos(h),vy:v*Math.sin(a),vz:v*Math.cos(a)*Math.sin(h)};shots--;phase='fly';timer=0;say(`Impact energy at launch: ${Math.round(.5*BALL.m*v*v/1000)} kJ`);ui()}
 function settle(){w.ball=null;
  if(fallen(w))return end('The core is down. Attacker wins.');
  if(!shots)return end('The core still stands. Defender wins.');
@@ -106,35 +108,48 @@ function settle(){w.ball=null;
  phase='repair';say(`Defender: tap one broken (dashed) or standing beam to repair or upgrade it, or continue. Budget ${money+=40}.`);ui()}
 function end(t){phase='over';say(t);ui()}
 function repair(b){const p=w.nodes[b.a],q=w.nodes[b.b];
- if(Math.hypot(q.x-p.x,q.y-p.y)>b.L*1.3||MAT[b.mat].cost>money)return false;
+ if(Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)>b.L*1.3||MAT[b.mat].cost>money)return false;
  money-=MAT[b.mat].cost;Object.assign(b,{dead:false,hp:1,plastic:0,rest:b.L});weigh(w);return true}
 function ui(){$('fire').disabled=phase!=='aim'||botAtk();$('go').hidden=!(phase==='build'||phase==='repair');$('go').textContent=phase==='build'?'Start the attack':'Continue';
- $('av').textContent=$('ang').value+'°';$('sv').textContent=$('spd').value+' m/s'}
-cv.onclick=e=>{if(phase!=='build'&&phase!=='repair')return;
- const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*cv.width/r.width/S,y=(570-(e.clientY-r.top)*cv.height/r.height)/S;
- let best,bd=.6;for(const b of w.beams){const p=w.nodes[b.a],q=w.nodes[b.b],d=Math.hypot(x-(p.x+q.x)/2,y-(p.y+q.y)/2);if(d<bd){bd=d;best=b}}
+ $('av').textContent=$('ang').value+'°';$('sv').textContent=$('spd').value+' m/s';$('tv').textContent=$('turn').value+'°'}
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,4/3,.1,300),gl=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+gl.setSize(960,720,false);scene.background=new THREE.Color('#bcd3dd');
+scene.add(new THREE.HemisphereLight(0xffffff,0x445533,.9));const sun=new THREE.DirectionalLight(0xffffff,.6);sun.position.set(-10,30,15);scene.add(sun);
+const mesh=(geo,col,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:col}));m.position.set(x,y,z);scene.add(m);return m};
+mesh(new THREE.BoxGeometry(80,1,50),'#5d6b48',15,-.5,0);
+const grid=new THREE.GridHelper(50,25,0x44503a,0x44503a);grid.position.set(15,.01,0);scene.add(grid);
+mesh(new THREE.SphereGeometry(1,16,12),'#17232b',0,1,0);
+const barrel=mesh(new THREE.CylinderGeometry(.35,.45,2.6,12),'#17232b'),ball=mesh(new THREE.SphereGeometry(BALL.r,16,12),'#111'),core=mesh(new THREE.OctahedronGeometry(.8),'#e8590c');
+const cyl=new THREE.CylinderGeometry(.5,.5,1,8),bitGeo=new THREE.BoxGeometry(.2,.2,.2),UP=new THREE.Vector3(0,1,0),V=(p)=>new THREE.Vector3(p.x,p.y,p.z);
+let rods=[],bitPool=[],yaw=-2.4,pitch=.35,drag=null;
+function place(m,p,q,wd){const d=V(q).sub(V(p)),len=d.length();m.position.copy(V(p)).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(UP,d.normalize());m.scale.set(wd,len,wd)}
+function camera(){const t=new THREE.Vector3(17,3,0),r=27;cam.position.set(t.x+r*Math.cos(pitch)*Math.cos(yaw),t.y+r*Math.sin(pitch),t.z+r*Math.cos(pitch)*Math.sin(yaw));cam.lookAt(t);cam.updateMatrixWorld()}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,moved:0}};
+cv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;yaw+=dx*.008;pitch=Math.max(.05,Math.min(1.3,pitch+dy*.006))};
+cv.onpointercancel=()=>drag=null;
+cv.onpointerup=e=>{const tap=drag&&drag.moved<10;drag=null;if(!tap||phase!=='build'&&phase!=='repair')return;
+ const r=cv.getBoundingClientRect();let best,bd=18;
+ for(const b of w.beams){if(b.dead&&phase!=='repair')continue;const v=V(w.nodes[b.a]).add(V(w.nodes[b.b])).multiplyScalar(.5).project(cam),d=Math.hypot((v.x+1)/2*r.width+r.left-e.clientX,(1-v.y)/2*r.height+r.top-e.clientY);if(d<bd){bd=d;best=b}}
  if(!best)return;let ok;
  if(best.dead)ok=repair(best);else{const order=['wood','concrete','steel'];ok=upgrade(best,order[(order.indexOf(best.mat)+1)%3])}
  if(!ok)return say(`Can't do that. Budget ${money}; a beam pushed too far out of place can't be rebuilt.`);
  if(phase==='repair')aim();else say(`Beam is now ${best.mat}. Budget ${money}.`)};
 $('go').onclick=()=>phase==='build'?begin():aim();
-$('fire').onclick=fire;$('restart').onclick=reset;$('mode').onchange=reset;$('ang').oninput=$('spd').oninput=ui;
-const X=x=>x*S,Y=y=>570-y*S;
-function line(x1,y1,x2,y2,col,wd){g.strokeStyle=col;g.lineWidth=wd;g.beginPath();g.moveTo(X(x1),Y(y1));g.lineTo(X(x2),Y(y2));g.stroke()}
-function dot(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(X(x),Y(y),r*S,0,7);g.fill()}
-let last=0,acc=0;
+$('fire').onclick=fire;$('restart').onclick=reset;$('mode').onchange=reset;$('ang').oninput=$('spd').oninput=$('turn').oninput=ui;
+let last=0,acc=0,drawn;
 function frame(t){acc+=Math.min(.033,(t-last)/1000||0);last=t;
  while(acc>DT){acc-=DT;if(phase==='fly'){step(w);timer+=DT}}
  if(phase==='fly'&&(timer>5||fallen(w)&&timer>2))settle();
- g.clearRect(0,0,1080,600);g.fillStyle='#4d5a3f';g.fillRect(0,570,1080,30);
- for(const b of w.beams){const p=w.nodes[b.a],q=w.nodes[b.b];g.setLineDash(b.dead?[4,8]:[]);
-  if(!b.dead||phase==='repair')line(p.x,p.y,q.x,q.y,b.dead?'#c0392b':MAT[b.mat].col,b.dead?3:MAT[b.mat].w*S*(.5+b.hp/2))}
- g.setLineDash([]);const c=w.nodes[w.core];dot(c.x,c.y,.5,'#e8590c');
- const a=$('ang').value*Math.PI/180;line(3,1.5,3+2*Math.cos(a),1.5+2*Math.sin(a),'#17232b',16);dot(3,1,1,'#17232b');
- if(w.ball)dot(w.ball.x,w.ball.y,BALL.r,'#111');
+ if(drawn!==w){rods.forEach(m=>scene.remove(m));rods=w.beams.map(()=>mesh(cyl,'#fff'));drawn=w}
+ w.beams.forEach((b,i)=>{const m=rods[i],M=MAT[b.mat];m.visible=!b.dead||phase==='repair';m.material.color.set(b.dead?'#d0342c':M.col);place(m,w.nodes[b.a],w.nodes[b.b],b.dead?.07:M.w*(.5+b.hp/2))});
+ core.position.copy(V(w.nodes[w.core]));
+ const a=$('ang').value*Math.PI/180,h=$('turn').value*Math.PI/180;
+ place(barrel,MUZZLE,{x:2.6*Math.cos(a)*Math.cos(h),y:1.5+2.6*Math.sin(a),z:2.6*Math.cos(a)*Math.sin(h)},1);barrel.scale.y=1;
+ ball.visible=!!w.ball;if(w.ball)ball.position.copy(V(w.ball));
  w.bits=w.bits.filter(p=>(p.life-=.016)>0);
- for(const p of w.bits){p.vy-=G*.016;p.x+=p.vx*.016;p.y=Math.max(0,p.y+p.vy*.016);dot(p.x,p.y,.09,p.col)}
- requestAnimationFrame(frame)}
+ while(bitPool.length<w.bits.length)bitPool.push(mesh(bitGeo,'#fff'));
+ bitPool.forEach((m,i)=>{const p=w.bits[i];m.visible=!!p;if(!p)return;p.vy-=G*.016;p.x+=p.vx*.016;p.z+=p.vz*.016;p.y=Math.max(.1,p.y+p.vy*.016);m.position.copy(V(p));m.material.color.set(p.col)});
+ camera();gl.render(scene,cam);requestAnimationFrame(frame)}
 reset();requestAnimationFrame(frame);
 </script>
 </body>
