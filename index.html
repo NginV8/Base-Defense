@@ -37,6 +37,7 @@ body[data-mode=two] #attacker{right:50%;border-right:2px solid var(--ink)}body[d
 /* one ring segment per missile left */
 #gun{border-color:transparent;background:radial-gradient(circle closest-side,var(--hot) 82%,transparent 83%),repeating-conic-gradient(#14232b 0 3deg,transparent 3deg 57deg,#14232b 57deg 60deg),conic-gradient(var(--ink) calc(var(--ammo,6)*60deg),rgba(20,35,43,.75) 0);background-origin:border-box}
 #gun:active,#gun.on{background:radial-gradient(circle closest-side,#a83b05 82%,transparent 83%),conic-gradient(var(--ink) calc(var(--ammo,6)*60deg),rgba(20,35,43,.75) 0);background-origin:border-box}
+#sight{left:0;top:0;bottom:auto;width:52px;height:52px;margin:-26px;pointer-events:none;color:#fff;will-change:transform;filter:drop-shadow(0 0 2px #000)}#sight svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:3.4}#sight circle{fill:currentColor;stroke:none}#sight span{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:.9em;white-space:nowrap;text-shadow:0 1px 2px #000}#sight.on{color:#ff4a1c}#sight.on span{color:#fff}
 #cross{left:50%;top:50%;bottom:auto;width:38px;height:38px;margin:-19px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 3px #000;pointer-events:none;background:linear-gradient(#ff3b1f,#ff3b1f) center/2px 100% no-repeat,linear-gradient(#ff3b1f,#ff3b1f) center/100% 2px no-repeat}
 @media(orientation:portrait){body[data-mode=two] #attacker{right:0;bottom:50%;border-right:0;border-bottom:2px solid var(--ink)}body[data-mode=two] #gunner{left:0;top:50%}body[data-phase=fly] #status,body[data-phase=wreck] #status{grid-row:2;padding:0;margin:0}}
 @media(orientation:landscape) and (max-height:480px){:root{--thumb:clamp(76px,25vmin,110px)}body[data-phase=over] #msg{font-size:30px}}
@@ -67,7 +68,7 @@ h1{margin:0;font-size:clamp(28px,8vmin,68px);line-height:.95;letter-spacing:-.01
 @media(orientation:landscape) and (max-width:760px){.card{flex:1 1 0;grid-template-columns:1fr;justify-items:center;text-align:center;padding:5px;gap:2px}.card img{height:max(34px,13vh)}#menu footer button{padding:0 1em;font-size:1.05em}.seg span{padding:0 .75em}#maps span{white-space:nowrap}}
 </style></head><body data-phase="idle" data-mode="attack">
 <main id="game"><canvas id="c" width="1920" height="1080"></canvas>
-<section id="attacker" class="hud zone" aria-label="Attacker controls"><div id="stick" role="group" aria-label="Flight stick. Drag to steer, or use the arrow keys."><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l8 11H42zM50 94l8-11H42zM6 50l11-8v16zM94 50l-11-8v16z"/></svg><div id="knob"></div></div><button id="gun" class="trigger">Fire<br>missile</button></section>
+<section id="attacker" class="hud zone" aria-label="Attacker controls"><div id="sight" hidden><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 20V8h12M40 8h12v12M52 40v12H40M20 52H8V40"/><circle cx="30" cy="30" r="2.6"/></svg><span></span></div><div id="stick" role="group" aria-label="Flight stick. Drag to steer, or use the arrow keys."><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l8 11H42zM50 94l8-11H42zM6 50l11-8v16zM94 50l-11-8v16z"/></svg><div id="knob"></div></div><button id="gun" class="trigger">Fire<br>missile</button></section>
 <section id="gunner" class="hud zone" aria-label="AA gun controls"><div id="cross"></div><button id="aa" class="trigger">Fire<br>AA gun</button></section>
 <div id="top" class="hud"><div id="sys"><span id="fps"></span><button id="pause" aria-label="Menu" title="Menu (Esc)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button id="full" aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
 <div id="status"><p id="msg" aria-live="polite"></p><small id="hint"></small><small id="gpu"></small></div></div>
@@ -99,8 +100,8 @@ const MAT={
  steel:{E:200e9,rho:7850,A:.03,t:400e6,c:400e6,yield:250e6,hit:90000,duct:.15,cost:60,col:'#285f8f',w:.45}};
 const SOFT=.05, G=9.81, DT=1/600;
 const MAPS={
- tower:{name:'100-storey tower',arms:{missile:3,f16:2},spawn:250,target:[0,200,0],view:[-520,260,420,0,180,0],flak:[90,5,90],boom:1.5,drop:25},
- bridge:{name:'Truss bridge',arms:{jumbo:1,missile:3,f16:2},spawn:80,target:[0,35,0],view:[-120,70,90,0,25,0],flak:[45,32,70],boom:.8,drop:12}};
+ tower:{name:'100-storey tower',arms:{missile:3,f16:2},spawn:520,target:[0,200,0],view:[-520,260,420,0,180,0],flak:[90,5,90],boom:1.5,drop:25},
+ bridge:{name:'Truss bridge',arms:{jumbo:1,missile:3,f16:2},spawn:300,target:[0,35,0],view:[-120,70,90,0,25,0],flak:[45,32,70],boom:.8,drop:12}};
 function world(map='bridge'){
  const nodes=[],beams=[],quads=[],solid=[];
  const node=(x,y,z,fixed)=>nodes.push({x,y,z,y0:y,vx:0,vy:0,vz:0,m:0,fixed})-1;
@@ -118,7 +119,7 @@ function world(map='bridge'){
    if(i<10){const m=i<5;for(const e of [0,1]){add(B[i][e],B[i+1][e],4);if(T[i]&&T[i+1]){add(T[i][e],T[i+1][e],4);m?add(T[i][e],B[i+1][e],2):add(B[i][e],T[i+1][e],2)}}
     add(B[i][0],B[i+1][1],1);quads.push([B[i][0],B[i][1],B[i+1][1],B[i+1][0]]);if(T[i]&&T[i+1])add(T[i][0],T[i+1][1],1)}}
   for(const e of [0,1]){add(B[0][e],T[1][e],4);add(T[9][e],B[10][e],4)}
-  core=B[5][0];for(const z of [-200,200])solid.push({x:0,z,w:800,d:300,y:29.5,cliff:1})}
+  core=B[5][0];for(const z of [-200,200])solid.push({x:0,z:Math.sign(z)*2125,w:8400,d:4150,y:29.5,cliff:1})}
  const w={nodes,beams,quads,solid,map,core,balls:[],bits:[],hits:[],round:0,tick:0};if(map==='tower'){w.grid=Array(81);for(const b of solid)w.grid[(b.x/75+4)*9+b.z/75+4]=b}weigh(w);return w}
 function weigh(w){w.nodes.forEach(n=>n.m=5);w.beams.forEach(b=>{if(b.dead)return;const M=MAT[b.mat],h=M.rho*M.A*b.s*b.L/2;w.nodes[b.a].m+=h;w.nodes[b.b].m+=h});w.nodes[w.core].m+=3000}
 // solid scenery (city blocks, cliffs) that contains a point
@@ -197,7 +198,7 @@ function fit(){const a=Math.max(.3,innerWidth/Math.max(1,innerHeight));
  if(a>=1){RH=Math.min(SHORT,Math.round(LONG/a));RW=Math.round(RH*a)}else{RW=Math.min(SHORT,Math.round(LONG*a));RH=Math.round(RW/a)}gl.setSize(RW,RH,false)}
 fit();addEventListener('resize',fit);
 // narrow screens see a little more height so the scene still fits across
-const widen=a=>Math.min(1.8,Math.pow(Math.max(1,1.1/a),.6));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.shadowMap.autoUpdate=false;scene.background=new THREE.Color('#bcd3dd');scene.add(new THREE.HemisphereLight(0xcfe0ff,0x6a604c,.65));scene.fog=new THREE.Fog('#c3d3e0',700,4000);
+const widen=a=>Math.min(1.8,Math.pow(Math.max(1,1.1/a),.6));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.shadowMap.autoUpdate=false;scene.background=new THREE.Color('#bcd3dd');scene.add(new THREE.HemisphereLight(0xcfe0ff,0x6a604c,.65));scene.fog=new THREE.Fog('#9eb3c7',700,4000);
 const mesh=(geo,col,par=scene)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col}));par.add(m);return m};
 
 function tex(base,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,256,256);draw(g);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
@@ -206,7 +207,7 @@ line=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
 const TEX={wood:tex('#a06a35',g=>{for(let i=0;i<90;i++)line(g,R()*256,0,1+R()*3,256,`rgba(60,30,5,${R()*.5})`);speck(g,800,.2)}),
  concrete:tex('#9a9a96',g=>{speck(g,7000,.25);line(g,0,126,256,3,'#777')}),
  steel:tex('#5b7185',g=>{speck(g,2500,.15);for(let y=16;y<256;y+=32)for(const x of [20,236]){g.fillStyle='#2e3c48';g.beginPath();g.arc(x,y,6,0,7);g.fill()}}),
- grass:tex('#5f7040',g=>speck(g,9000,.25),150,150),road:tex('#45484a',g=>speck(g,5000,.2),12,12),
+ grass:tex('#5f7040',g=>speck(g,9000,.25),300,300),road:tex('#45484a',g=>speck(g,5000,.2),12,12),
  metal:tex('#ffffff',g=>{speck(g,1500,.08);for(let i=0;i<256;i+=32){line(g,i,0,1,256,'#aaa');line(g,0,i,256,1,'#bbb')}})};
 const wall=(k)=>tex(k==='wood'?'#8d6540':k==='steel'?'#77838c':'#a5a39c',g=>{speck(g,4000,.2);for(let x=0;x<256;x+=k==='concrete'?128:24)line(g,x,0,2,256,'rgba(0,0,0,.3)');line(g,70,80,116,90,'#2b2f33');line(g,76,86,104,78,'#6f94ad');line(g,126,86,4,78,'#2b2f33')});
 const skin=(k,map=TEX.metal)=>new THREE.MeshStandardMaterial({color:k,map,roughness:.32,metalness:.15,side:THREE.DoubleSide});
@@ -267,11 +268,26 @@ const broken=new THREE.MeshStandardMaterial({color:'#d0342c'});
 let panels=[];const dummy=new THREE.Object3D(),dp=new THREE.Vector3(),dd=new THREE.Vector3(),hidden=new THREE.Matrix4().makeScale(0,0,0),girth=b=>MAT[b.mat].w*Math.sqrt(b.s)*2.2;
 let skinMesh=null;
 function buildPanels(){if(skinMesh){scene.remove(skinMesh);skinMesh.geometry.dispose()}const find=(a,b)=>w.beams.find(x=>x.a===a&&x.b===b||x.a===b&&x.b===a),city=w.map==='tower';
- panels=w.quads.map(n=>({n,e:n.map((a,i)=>find(a,n[(i+1)%4])).filter(x=>x)}));
+ panels=w.quads.map(n=>({n,e:n.map((a,i)=>find(a,n[(i+1)%4])).filter(x=>x),glass:city,on:true}));
  const g=new THREE.BufferGeometry(),uv=[];panels.forEach(()=>uv.push(0,0,1,0,1,1,0,0,1,1,0,1));
  g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(panels.length*18),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  skinMesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial(city?{map:glassTex,metalness:.15,roughness:.2,side:THREE.DoubleSide,transparent:true}:{map:TEX.road,side:THREE.DoubleSide,transparent:true}));skinMesh.frustumCulled=false;skinMesh.receiveShadow=true;scene.add(skinMesh)}
-function drawPanels(){const a=skinMesh.geometry.attributes.position;let v=0;for(const p of panels){const on=p.e.every(b=>!b.dead);for(const c of [0,1,2,0,2,3]){const q=w.nodes[p.n[on?c:0]];a.setXYZ(v++,q.x,q.y,q.z)}}
+// first facade or deck panel crossed between two points: {panel, point} or null
+const ray=new THREE.Ray(),tri=[0,1,2,3].map(()=>new THREE.Vector3()),spot=new THREE.Vector3();
+function paneHit(ax,ay,az,bx,by,bz){const dx=bx-ax,dy=by-ay,dz=bz-az,len=Math.hypot(dx,dy,dz);if(len<1e-6)return null;const x0=Math.min(ax,bx),x1=Math.max(ax,bx),y0=Math.min(ay,by),y1=Math.max(ay,by),z0=Math.min(az,bz),z1=Math.max(az,bz);let best=len,out=null;
+ ray.origin.set(ax,ay,az);ray.direction.set(dx/len,dy/len,dz/len);
+ for(const p of panels){if(!p.on)continue;const [a,b,c,d]=p.n.map(i=>w.nodes[i]);
+  if(Math.max(a.x,b.x,c.x,d.x)<x0||Math.min(a.x,b.x,c.x,d.x)>x1||Math.max(a.y,b.y,c.y,d.y)<y0||Math.min(a.y,b.y,c.y,d.y)>y1||Math.max(a.z,b.z,c.z,d.z)<z0||Math.min(a.z,b.z,c.z,d.z)>z1)continue;
+  [a,b,c,d].forEach((n,i)=>tri[i].copy(n));
+  for(const [i,j,k] of [[0,1,2],[0,2,3]])if(ray.intersectTriangle(tri[i],tri[j],tri[k],false,spot)){const t=spot.distanceTo(ray.origin);if(t<=best){best=t;out={panel:p,point:spot.clone()}}}}
+ return out}
+// the pane bursts into falling, glittering pieces
+function shatter(p,push){if(!p.glass||p.gone)return;p.gone=true;p.on=false;const [a,b,c,d]=p.n.map(i=>w.nodes[i]);
+ for(let i=0;i<34;i++){const u=Math.random(),v=Math.random(),f=k=>(a[k]*(1-u)+b[k]*u)*(1-v)+(d[k]*(1-u)+c[k]*u)*v;emit(GLASS,f('x'),f('y'),f('z'),(push?push.x:0)+rnd(7),(push?push.y:0)+rnd(5),(push?push.z:0)+rnd(7),.35+Math.random()*.7,3+Math.random()*2.5,0)}}
+function shatterNear(c,R){for(const p of panels)if(p.glass&&!p.gone){let x=0,y=0,z=0;for(const i of p.n){const n=w.nodes[i];x+=n.x/4;y+=n.y/4;z+=n.z/4}const dx=x-c.x,dy=y-c.y,dz=z-c.z,l=Math.hypot(dx,dy,dz)||1;if(l<R)shatter(p,{x:dx/l*14,y:dy/l*14,z:dz/l*14})}}
+// loose wreckage smashes through panes and loses some speed
+function smash(){for(const c of w.balls){if(c.px!==undefined&&!c.sleep){const h=paneHit(c.px,c.py,c.pz,c.x,c.y,c.z);if(h&&h.panel.glass){const k=c.beam?.95:.85;shatter(h.panel,{x:c.vx*.35,y:c.vy*.35,z:c.vz*.35});c.vx*=k;c.vy*=k;c.vz*=k}}c.px=c.x;c.py=c.y;c.pz=c.z}}
+function drawPanels(){const a=skinMesh.geometry.attributes.position;let v=0;for(const p of panels){const on=p.on=!p.gone&&p.e.every(b=>!b.dead);for(const c of [0,1,2,0,2,3]){const q=w.nodes[p.n[on?c:0]];a.setXYZ(v++,q.x,q.y,q.z)}}
  a.needsUpdate=true;skinMesh.geometry.computeVertexNormals();skinMesh.material.opacity=phase==='idle'?.35:1}
 const cyl=new THREE.CylinderGeometry(.5,.5,1,7),sph=new THREE.SphereGeometry(1,8,6),UP=new THREE.Vector3(0,1,0),V=p=>new THREE.Vector3(p.x,p.y,p.z);
 const sun=new THREE.DirectionalLight(0xffe4bd,.85);sun.position.set(-300,500,200);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;Object.assign(sun.shadow.camera,{left:-350,right:350,top:450,bottom:-250,far:1400});scene.add(sun);
@@ -299,20 +315,21 @@ const PN=3000,FX={n:0,lo:PN,hi:0,t:{value:0}};
  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:true,uniforms:{time:FX.t,map:{value:new THREE.CanvasTexture(cs)}},
  vertexShader:`attribute vec4 pa,pb,pc;uniform float time;varying vec2 u;varying vec3 vK;varying float far;
  void main(){float t=time-pa.w,age=t/pb.w,kind=pc.y;if(age<0.||age>1.){gl_Position=vec4(2.,2.,2.,1.);return;}
-  float k=kind==2.?.35:1.6;vec3 p=pa.xyz+pb.xyz*(1.-exp(-k*t))/k;
-  if(kind==2.)p.y-=4.9*t*t;else{float rise=kind==0.?3.5:kind==1.?3.:kind==3.?.7:.4;p.y+=rise*t;p.xz+=vec2(1.8,.9)*t*min(1.,t*.4);}
+  float k=kind==2.||kind==5.?.35:1.6;vec3 p=pa.xyz+pb.xyz*(1.-exp(-k*t))/k;
+  if(kind==2.||kind==5.)p.y-=4.9*t*t;else{float rise=kind==0.?3.5:kind==1.?3.:kind==3.?.7:.4;p.y+=rise*t;p.xz+=vec2(1.8,.9)*t*min(1.,t*.4);}
   p.y=max(p.y,.3);float s=pc.x*(1.+pc.w*sqrt(age)),r=pc.z*6.28+(pc.z-.5)*t*.8;vec4 v=viewMatrix*vec4(p,1.);
   v.xy+=mat2(cos(r),sin(r),-sin(r),cos(r))*position.xy*s;u=position.xy*.5+.5;vK=vec3(age,kind,pc.z);far=-v.z;gl_Position=projectionMatrix*v;vec4 f=projectionMatrix*vec4(v.xy,min(v.z+s*.9,-1.1),1.);gl_Position.z=f.z/f.w*gl_Position.w;}`,
  fragmentShader:`uniform sampler2D map;varying vec2 u;varying vec3 vK;varying float far;
  void main(){float age=vK.x,kind=vK.y,edge=1.-smoothstep(.55,1.,length(u*2.-1.)),n=texture2D(map,u).r*edge;
   if(kind==2.){float a=(1.-age)*(1.-smoothstep(.2,1.,length(u*2.-1.)));gl_FragColor=vec4(vec3(1.,.75,.35)*a*1.6,0.);return;}
+  if(kind==5.){vec2 q=abs(u*2.-1.);float a=step(q.x*(.7+vK.z)+q.y*1.3,.8)*(1.-age*age)*(.35+.65*pow(.5+.5*sin(age*70.+vK.z*40.),3.));gl_FragColor=vec4(vec3(.72,.87,.95)*a,a*.8);return;}
   if(kind==0.){float h=clamp(n*1.15*(1.-age*.9)*(.75+.5*vK.z),0.,1.);vec3 c=mix(vec3(.45,.05,.01),vec3(1.,.42,.06),smoothstep(.1,.45,h));c=mix(c,vec3(1.,.82,.42),smoothstep(.5,1.,h));
    float a=smoothstep(.08+age*.45,.4+age*.5,n)*(1.-age*age);gl_FragColor=vec4(c*a,a*.78);return;}
   float a=smoothstep(age*.5,age*.5+.55,n)*smoothstep(0.,.06,age)*pow(1.-age,.8)*smoothstep(2.,14.,far);
   vec3 c=kind==1.?mix(vec3(.07,.065,.06),vec3(.34,.33,.33),age):kind==3.?vec3(.62,.56,.48):vec3(.88,.91,.94);c*=.72+.45*u.y+.12*vK.z;a*=kind==1.?.8:kind==3.?.55:.6;
-  c=mix(c,vec3(.76,.83,.88),smoothstep(700.,4000.,far));gl_FragColor=vec4(c*a,a);}`});
+  c=mix(c,vec3(.62,.70,.78),smoothstep(700.,4000.,far));gl_FragColor=vec4(c*a,a);}`});
  const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=5;scene.add(o)}
-const FIRE=0,SMOKE=1,SPARK=2,DUST=3,STEAM=4;
+const FIRE=0,SMOKE=1,SPARK=2,DUST=3,STEAM=4,GLASS=5;
 function emit(kind,x,y,z,vx,vy,vz,size,life,grow){if(cfg.lowFx&&Math.random()<.6)return;const i=FX.n;FX.n=(i+1)%PN;FX.lo=Math.min(FX.lo,i);FX.hi=Math.max(FX.hi,i+1);FX.a.setXYZW(i,x,y,z,FX.t.value);FX.b.setXYZW(i,vx,vy,vz,life);FX.c.setXYZW(i,size,kind,Math.random(),grow)}
 function flushFX(){if(FX.hi<=FX.lo)return;for(const k of ['a','b','c']){const r=FX[k].updateRange,lo=r.count>0?Math.min(r.offset,FX.lo*4):FX.lo*4,hi=r.count>0?Math.max(r.offset+r.count,FX.hi*4):FX.hi*4;r.offset=lo;r.count=hi-lo;FX[k].needsUpdate=true}FX.lo=PN;FX.hi=0}
 function clearFX(){FX.a.array.fill(-1e6);FX.lo=0;FX.hi=PN;fires=[]}
@@ -328,7 +345,9 @@ const glassTex=tex('#8fa6b8',g=>{for(let y=0;y<256;y+=51){line(g,0,y,256,9,'#4a5
 let scenery=[];
 const fbm=(x,y)=>{let v=0,a=.5;for(let o=0;o<5;o++){const i=Math.floor(x),j=Math.floor(y),u=x-i,v2=y-j,r=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)},f=u*u*(3-2*u),g=v2*v2*(3-2*v2);
  v+=a*((r(i,j)*(1-f)+r(i+1,j)*f)*(1-g)+(r(i,j+1)*(1-f)+r(i+1,j+1)*f)*g);x*=2.1;y*=2.1;a*=.5}return v};
-function cliff(b){const geo=new THREE.BoxGeometry(b.w,b.y,b.d,320,24,1),p=geo.attributes.position,col=[],side=Math.sign(b.z),c=new THREE.Color();
+// spread vertices: dense near the bridge, sparse towards the horizon
+const stretch=(p,half)=>{for(let i=0;i<p.count;i++){const u=p.getX(i)/half,a=Math.abs(u);p.setX(i,Math.sign(u)*(a<.7?a/.7*400:400+Math.pow((a-.7)/.3,1.6)*(half-400)))}};
+function cliff(b){const geo=new THREE.BoxGeometry(b.w,b.y,b.d,440,24,1),p=geo.attributes.position;stretch(p,b.w/2);const col=[],side=Math.sign(b.z),c=new THREE.Color();
  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i)+b.y/2,z=p.getZ(i);let shade=1;
   if(z*side<0){const gully=Math.pow(1-Math.abs(fbm(x*.07,y*.012)*2-1),3),ledge=fbm(x*.02,y*.3),keep=Math.min(1,Math.max(0,(Math.abs(x)-9)/14));
    const talus=Math.pow(1-y/b.y,2.5)*(6+10*fbm(x*.05,7)),cut=(gully*9+ledge*5)*Math.min(1,(b.y-y)/5+.15);
@@ -336,7 +355,7 @@ function cliff(b){const geo=new THREE.BoxGeometry(b.w,b.y,b.d,320,24,1),p=geo.at
   const band=fbm(3.3,y*.45+fbm(x*.03,1)*1.5);c.set(band>.52?'#a8825c':band>.42?'#8a6a4e':'#6e5846').multiplyScalar(shade*(.85+.3*fbm(x*.4,y*.4)));col.push(c.r,c.g,c.b)}
  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
  const o=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}));o.position.set(b.x,b.y/2,b.z);o.receiveShadow=o.castShadow=true;scene.add(o);scenery.push(o)}
-function river(){const geo=new THREE.PlaneGeometry(800,100,400,50);geo.rotateX(-Math.PI/2);
+function river(){const geo=new THREE.PlaneGeometry(8400,100,600,40);geo.rotateX(-Math.PI/2);stretch(geo.attributes.position,4200);
  const o=new THREE.Mesh(geo,new THREE.ShaderMaterial({uniforms:{time:clock3},
  vertexShader:`uniform float time;varying vec3 wp;void main(){vec3 p=position;p.y+=.28*sin(p.x*.35-time*2.2+p.z*.12)+.16*sin(p.x*.8-time*3.1-p.z*.4)+.08*sin(p.z*1.3+time*2.7);wp=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
  fragmentShader:`uniform float time;varying vec3 wp;
@@ -346,9 +365,9 @@ function river(){const geo=new THREE.PlaneGeometry(800,100,400,50);geo.rotateX(-
   float f=.03+.97*pow(1.-max(dot(n,v),0.),5.);vec3 sky=mix(vec3(.62,.70,.78),vec3(.16,.34,.60),clamp(r.y,0.,1.));
   vec3 c=mix(vec3(.03,.16,.17),sky,f)+vec3(1.,.9,.7)*pow(max(dot(r,sun),0.),180.)*1.5;
   c+=vec3(.5)*smoothstep(42.,48.,abs(wp.z)+3.*sin(wp.x*.3+time));
-  gl_FragColor=vec4(mix(c,vec3(.76,.83,.88),smoothstep(700.,4000.,distance(cameraPosition,wp))),1.);}`}));o.position.y=.6;scene.add(o);scenery.push(o)}
+  gl_FragColor=vec4(mix(c,vec3(.62,.70,.78),smoothstep(700.,4000.,distance(cameraPosition,wp))),1.);}`}));o.position.y=.6;scene.add(o);scenery.push(o)}
 function buildScenery(){remove(scenery);scenery=[];const put=(w_,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w_,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;scene.add(o);scenery.push(o)},std=(map,color='#fff',metalness=0,roughness=.9)=>new THREE.MeshStandardMaterial({map,color,metalness,roughness});
- const city=w.map==='tower';put(5000,1,5000,0,-1,0,std(city?TEX.road:TEX.grass));
+ const city=w.map==='tower';const land=city?TEX.road.clone():TEX.grass;if(city){land.repeat.set(24,24);land.needsUpdate=true}put(10000,1,10000,0,-1,0,std(land));
  for(const b of w.solid){if(b.cliff){cliff(b);put(b.w,.6,b.d,0,b.y+.3,b.z,std(TEX.grass));put(14,.3,b.d,0,b.y+.7,b.z,std(TEX.road))}
   else{const t=glassTex.clone();t.needsUpdate=true;t.repeat.set(2,b.y/20);put(b.w,b.y,b.d,b.x,b.y/2,b.z,std(t,['#ffffff','#e8d5bc','#c4d4d0'][Math.abs(b.x+b.z)%3],.1,.4))}}
  if(!city){river();for(let i=0;i<90;i++){const r=3+R()*9;put(r,r*.8,r,(R()-.5)*600,r*.2,(R()<.5?-1:1)*(40+R()*12),std(TEX.concrete,'#7d6a55'))}}}
@@ -377,14 +396,14 @@ function hud(){const m=GAME.mode,ammo=plane?plane.ammo:0,k=phase+m+ammo+(plane?p
  $('hint').textContent=phase==='idle'?HINT[m]:phase==='fly'&&clock<=5?FLY[m]:'';$('gun').hidden=!plane||!WEAPONS[plane.type].gun;$('gun').disabled=!ammo;$('gun').style.setProperty('--ammo',ammo)}
 function arms(have){$('arms').innerHTML='';if(bot('atk')&&have.length){const b=document.createElement('button');b.textContent='Start the attack';b.onclick=()=>launch(have[0]);$('arms').append(b);return}for(const k of have){const b=document.createElement('button');b.append(WEAPONS[k].name,Object.assign(document.createElement('small'),{textContent:`${left[k]} left`}));b.disabled=bot('atk');b.onclick=()=>launch(k);$('arms').append(b)}}
 function launch(type){if(phase!=='idle')return;const W=WEAPONS[type];left[type]--;arms([]);phase='fly';clock=0;cool=gcool=0;cine=null;w.round++;w.age=0;focus=null;for(const n of w.nodes){n.sx=n.x;n.sy=n.y;n.sz=n.z}
- plane={type,x:-700,y:MAPS[w.map].spawn,z:(Math.random()-.5)*200,aim:MAPS[w.map].target.map(v=>v+(Math.random()-.5)*(w.map==='tower'?80:48)),v:W.v,hp:W.hp,pitch:0,yaw:0,roll:0,q:0,vs:0,ct:0,cc:0,dmg:{},burn:{},ammo:W.gun||0};plane.yaw=Math.atan2(-plane.z,700);plane.pitch=0;
+ plane={type,x:-1500,y:MAPS[w.map].spawn,z:(Math.random()-.5)*400,aim:MAPS[w.map].target.map(v=>v+(Math.random()-.5)*(w.map==='tower'?80:48)),v:W.v,hp:W.hp,pitch:0,yaw:0,roll:0,q:0,vs:0,ct:0,cc:0,dmg:{},burn:{},ammo:W.gun||0};plane.yaw=Math.atan2(-plane.z,1500);plane.pitch=0;
  craft=model(type);scene.add(craft);
  say(`${W.name} inbound.${W.gun?' 6 missiles.':''}`);}
 const tmp=new THREE.Vector3();
 let cine=null,focus=null,leaving=null,quiet=0,waited=0;
 function aftermath(text){letGo();w.age=0;plane=null;phase='wreck';quiet=waited=0;if(text)say(text)}
 function wreck(explode){const shot=plane.hp<=0,ps=parts(plane),W=WEAPONS[plane.type],old=craft,big=plane.type==='jumbo'?4.5:plane.type==='f16'?2:1;craft=null;old.updateMatrixWorld();scene.remove(old);focus={x:plane.x,y:plane.y,z:plane.z};w.awake=2;
- if(W.boom){const R=W.boom*MAPS[w.map].boom;blast(w,plane,R);boom(plane,shot?R*.5:R*.75);
+ if(W.boom){const R=W.boom*MAPS[w.map].boom;blast(w,plane,R);shatterNear(plane,R*1.15);boom(plane,shot?R*.5:R*.75);
   if(!shot)w.nodes.filter(n=>Math.hypot(n.x-focus.x,n.y-focus.y,n.z-focus.z)<R*1.3).slice(0,5).forEach(n=>ignite(n,3.2,14))}
  else{burst(shot?FIRE:DUST,plane,shot?26:18,shot?18:14,big*1.3,shot?1.2:4,2,2);burst(SMOKE,plane,16,10,big*1.4,5,2.2);burst(SPARK,plane,24,30,.3,1.4,0,6);
   for(const c of ps){if(shot){c.vx+=rnd(8);c.vy+=rnd(8);c.vz+=rnd(8)}w.balls.push(c);const m=new THREE.Group();c.mesh=m;m.position.copy(V(c));scene.add(m);balls.push(m)}
@@ -433,6 +452,13 @@ function fireAA(){if(cool>0)return;cool=.12;const d=aimDir(),eye=new THREE.Vecto
 function place(e){const r=cv.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);
  const hit=ray.intersectObjects(scenery)[0];if(!hit)return;gun.position.copy(hit.point);say('AA gun placed. Start the attack when ready.')}
 function pose(){craft.position.copy(V(plane));craft.rotation.set(plane.roll,-plane.yaw,plane.pitch,'YZX');craft.updateMatrixWorld()}
+// where a missile fired now would land: walk along its straight path to the first thing in the way
+function impact(){const c=Math.cos(plane.pitch),fx=c*Math.cos(plane.yaw),fy=Math.sin(plane.pitch),fz=c*Math.sin(plane.yaw),ox=plane.x+fx*10,oy=plane.y+fy*10,oz=plane.z+fz*10,M=1400;let d=fy<0?Math.min(M,(oy-1)/-fy):M,base=false;
+ const h=paneHit(ox,oy,oz,ox+fx*d,oy+fy*d,oz+fz*d);if(h){d=Math.hypot(h.point.x-ox,h.point.y-oy,h.point.z-oz);base=true}
+ const X=w.map==='tower'?34:18,Zs=w.map==='tower'?34:60,p={x:0,y:0,z:0};for(let t=0;t<d;t+=4){p.x=ox+fx*t;p.y=oy+fy*t;p.z=oz+fz*t;if(inSolid(p)){d=t;base=false;break}if(Math.abs(p.x)<X&&Math.abs(p.z)<Zs&&nearBeam(p,2.5)){d=t;base=true;break}}
+ return{p:new THREE.Vector3(ox+fx*d,oy+fy*d,oz+fz*d),d:d+10,base,far:d>=M}}
+function sight(){const el=$('sight'),show=phase==='fly'&&plane&&WEAPONS[plane.type].gun&&plane.ammo>0&&!bot('atk');if(!show){el.hidden=true;return}const i=impact(),v=i.p.project(cam);el.hidden=v.z>1||Math.abs(v.x)>1||Math.abs(v.y)>1;if(el.hidden)return;
+ const r=$('attacker').getBoundingClientRect();el.style.transform=`translate(${((v.x+1)/2*r.width).toFixed(1)}px,${((1-v.y)/2*r.height).toFixed(1)}px)`;el.classList.toggle('on',i.base);const t=i.far?'':Math.round(i.d/10)*10+' m',s=el.lastElementChild;if(s.textContent!==t)s.textContent=t}
 function fly(dt){const W=WEAPONS[plane.type],J=plane.type==='jumbo',D=k=>plane.dmg[k]||0;clock+=dt;
  let turn=Math.max(-1,Math.min(1,stick.x+(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))),climb=Math.max(-1,Math.min(1,stick.y+(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0)))*(cfg.invFly?-1:1);
  if(bot('atk')){const [ax,ay,az]=plane.aim,x=ax-plane.x,y=ay-plane.y,z=az-plane.z,d=Math.hypot(x,z),e=Math.atan2(z,x)-plane.yaw,a=Math.atan2(Math.sin(e),Math.cos(e)),pe=Math.atan2(y,d)-plane.pitch;
@@ -466,12 +492,14 @@ function fly(dt){const W=WEAPONS[plane.type],J=plane.type==='jumbo',D=k=>plane.d
  for(const k in plane.burn){const d=D(k),s=J?1.9:.75;plane.trail=(plane.trail||0)+dt*(14+26*d);for(;plane.trail>1;plane.trail--){tmp.copy(plane.burn[k]).applyMatrix4(craft.matrixWorld).addScaledVector(f,-Math.random()*plane.v*dt);const hot=(d>=.5||k[0]==='e')&&Math.random()<.45;emit(hot?FIRE:SMOKE,tmp.x,tmp.y,tmp.z,f.x*plane.v*.35+rnd(1),f.y*plane.v*.35+rnd(1),f.z*plane.v*.35+rnd(1),s*(hot?.7:.8),hot?.45:2.6,hot?.6:2.6)}}
  if(W.boom&&D('eng1')<1)emit(FIRE,plane.x-f.x*3.6,plane.y-f.y*3.6,plane.z-f.z*3.6,f.x*plane.v*.7,f.y*plane.v*.7,f.z*plane.v*.7,.45,.14,.3);
  if(fallen(w)){leaving={m:craft,v:f.clone().multiplyScalar(plane.v).setY(Math.max(8,f.y*plane.v)),t:0};craft=null;return aftermath('The base is coming down!')}
- if(parts(plane).some(q=>q.y<q.r||inSolid(q)||nearBeam(q,q.r+.8)))wreck(true);
- else if(clock>30||V(plane).length()>900){scene.remove(craft);craft=null;aftermath(`${W.name} left the area.`)}}
+ const P=parts(plane);let pane=null;for(const q of P){const v=Math.hypot(q.vx,q.vy,q.vz)||1,k=dt+q.r/v*.5;pane=paneHit(q.x-q.vx*dt*1.2,q.y-q.vy*dt*1.2,q.z-q.vz*dt*1.2,q.x+q.vx*(k-dt),q.y+q.vy*(k-dt),q.z+q.vz*(k-dt));if(pane)break}
+ if(pane){shatter(pane.panel,{x:f.x*plane.v*.3,y:0,z:f.z*plane.v*.3});if(W.boom){plane.x=pane.point.x;plane.y=pane.point.y;plane.z=pane.point.z}wreck(true)}
+ else if(P.some(q=>q.y<q.r||inSolid(q)||nearBeam(q,q.r+.8)))wreck(true);
+ else if(clock>(bot('atk')?38:75)||V(plane).length()>2100||bot('atk')&&W.gun&&!plane.ammo&&Math.hypot(plane.x,plane.z)>450){scene.remove(craft);craft=null;aftermath(`${W.name} left the area.`)}}
 function bullets(dt){for(const m of [...shots]){const u=m.u;let hit=false;
- for(let i=0;i<8&&!hit;i++){m.position.addScaledVector(u.v,dt/8);const p=m.position;
+ for(let i=0;i<8&&!hit;i++){const ox=m.position.x,oy=m.position.y,oz=m.position.z;m.position.addScaledVector(u.v,dt/8);const p=m.position,pane=u.kind==='aam'?paneHit(ox,oy,oz,p.x,p.y,p.z):null;if(pane)p.copy(pane.point);
   if(u.kind==='flak'){const o=plane&&struck(p);if(o){hit=true;plane.hp--;damage(o);burst(FIRE,p,7,6,1.2,.45,1.2);burst(SMOKE,p,5,4,1.2,1.8,1.8);burst(SPARK,p,8,22,.2,.7,0);if(plane.hp<=0)wreck(true)}}
-  else if(p.y<1||inSolid(p)||nearBeam(p,2.5)){hit=true;const R=9*MAPS[w.map].boom;blast(w,p,R);boom(p,R*.7);focus={x:p.x,y:p.y,z:p.z};const n=w.nodes.find(n=>Math.hypot(n.x-p.x,n.y-p.y,n.z-p.z)<R*1.4);if(n)ignite(n,2.4,12)}
+  else if(pane||p.y<1||inSolid(p)||nearBeam(p,2.5)){hit=true;const R=11*MAPS[w.map].boom;blast(w,p,R);shatterNear(p,R*1.15);boom(p,R*.7);focus={x:p.x,y:p.y,z:p.z};const n=w.nodes.find(n=>Math.hypot(n.x-p.x,n.y-p.y,n.z-p.z)<R*1.4);if(n)ignite(n,2.4,12)}
   if(u.kind==='aam'&&i%2===0){emit(STEAM,p.x,p.y,p.z,rnd(.6),rnd(.6),rnd(.6),.9,1.3,1.6);emit(FIRE,p.x,p.y,p.z,0,0,0,.6,.16,.2)}}
  if(hit||(u.life-=dt)<0||m.position.y<0){scene.remove(m);shots.splice(shots.indexOf(m),1)}}}
 const stick={x:0,y:0,id:null};
@@ -503,8 +531,9 @@ function ruins(){const P=[],hit=w.beams.filter(b=>b.dead&&!b.ghost&&b.round===w.
 function frameUp(P,az,el){const A=RW/RH,W=widen(A);const d=cineDir(az,el),r=new THREE.Vector3(-Math.sin(az),0,Math.cos(az)),u=new THREE.Vector3().crossVectors(r,d);if(u.y<0)u.negate();const q=P.map(p=>[p.x*r.x+p.z*r.z,p.x*u.x+p.y*u.y+p.z*u.z,p.x*d.x+p.y*d.y+p.z*d.z]),lo=[0,1,2].map(i=>Math.min(...q.map(a=>a[i]))),hi=[0,1,2].map(i=>Math.max(...q.map(a=>a[i]))),c=[0,1,2].map(i=>(lo[i]+hi[i])/2);
  const dist=Math.max(...q.map(a=>Math.max((Math.abs(a[1]-c[1])+4)/(TAN*W),(Math.abs(a[0]-c[0])+4)/(TAN*W*A))+a[2]-c[2]))*1.12;
  return{at:new THREE.Vector3().addScaledVector(r,c[0]).addScaledVector(u,c[1]).addScaledVector(d,c[2]),dist:Math.max(34,Math.min(1100,dist))}}
+const inBase=(p,m=0)=>{const T=w.map==='tower';return Math.abs(p.x)<(T?25:9)+m&&Math.abs(p.z)<(T?25:52)+m&&p.y>(T?0:27)-m&&p.y<w.nodes[w.core].y+(T?3:14)+m};
 // how much scenery hides the scene from there
-function hiddenBy(P,az,el){const g=frameUp(P,az,el),eye=g.at.clone().addScaledVector(cineDir(az,el),g.dist);if(eye.y<4||inSolid(eye))return 9;const T=w.map==='tower',bx=T?25:9,bz=T?25:52,lo=T?0:27,hi=w.nodes[w.core].y+(T?3:14),inBase=(p,m=0)=>Math.abs(p.x)<bx+m&&Math.abs(p.z)<bz+m&&p.y>lo-m&&p.y<hi+m;let n=inBase(eye,14)?6:0;for(let i=0;i<14;i++){const p=P[(i*P.length/14)|0];for(let k=1;k<30;k++){const t=.03+k/31*.97;tmp.set(p.x+(eye.x-p.x)*t,p.y+1.5+(eye.y-p.y)*t,p.z+(eye.z-p.z)*t);if(inSolid(tmp)){n++;break}if(!inBase(p)&&inBase(tmp)){n+=.6;break}}}return n}
+function hiddenBy(P,az,el){const g=frameUp(P,az,el),eye=g.at.clone().addScaledVector(cineDir(az,el),g.dist);if(eye.y<4||inSolid(eye))return 9;let n=inBase(eye,14)?6:0;for(let i=0;i<14;i++){const p=P[(i*P.length/14)|0];for(let k=1;k<30;k++){const t=.03+k/31*.97;tmp.set(p.x+(eye.x-p.x)*t,p.y+1.5+(eye.y-p.y)*t,p.z+(eye.z-p.z)*t);if(inSolid(tmp)){n++;break}if(!inBase(p)&&inBase(tmp)){n+=.6;break}}}return n}
 function direct(dt){const home=phase==='idle'||cine&&cine.home,v=MAPS[w.map].view;let P=home?[]:ruins();
  if(home||!P.length){if(!cine||!cine.eye){cam.position.set(v[0],v[1],v[2]);cam.lookAt(v[3],v[4],v[5]);cine=home?null:{eye:cam.position.clone(),at:new THREE.Vector3(v[3],v[4],v[5]),fov:55};return 55}
   const k=1-Math.exp(-dt*2.6),e=new THREE.Vector3(v[0],v[1],v[2]);cine.eye.lerp(e,k);cine.at.lerp(tmp.set(v[3],v[4],v[5]),k);cine.fov+=(55-cine.fov)*k;cam.position.copy(cine.eye);cam.lookAt(cine.at);if(home&&cine.eye.distanceTo(e)<.5)cine=null;return cine?cine.fov:55}
@@ -514,7 +543,7 @@ function direct(dt){const home=phase==='idle'||cine&&cine.home,v=MAPS[w.map].vie
  const g=frameUp(P,cine.gaz,cine.gel),mean=k=>P.reduce((a,p)=>a+p[k],0)/P.length,k=1-Math.exp(-dt*3),turnK=1-Math.exp(-dt*1.8);
  g.at.x+=mean('vx')/3;g.at.y=Math.max(1,g.at.y+mean('vy')/3);g.at.z+=mean('vz')/3; // lead moving wreckage so it stays centred
  cine.at.lerp(g.at,k);cine.az+=Math.atan2(Math.sin(cine.gaz-cine.az),Math.cos(cine.gaz-cine.az))*turnK;cine.el+=(cine.gel-cine.el)*turnK;cine.dist+=(g.dist-cine.dist)*(1-Math.exp(-dt*2.2));cine.fov+=(FOV-cine.fov)*turnK;
- cine.eye.copy(cine.at).addScaledVector(cineDir(cine.az,cine.el),cine.dist);const roof=solidAt(w,cine.eye.x,cine.eye.y,cine.eye.z);cine.eye.y=Math.max(roof?roof.y+4:4,cine.eye.y);cam.position.copy(cine.eye);cam.lookAt(cine.at);return cine.fov}
+ for(let i=0;i<40;i++){cine.eye.copy(cine.at).addScaledVector(cineDir(cine.az,cine.el),cine.dist);if(!inBase(cine.eye,w.map==='tower'?38:14))break;cine.dist+=4}const roof=solidAt(w,cine.eye.x,cine.eye.y,cine.eye.z);cine.eye.y=Math.max(roof?roof.y+4:4,cine.eye.y);cam.position.copy(cine.eye);cam.lookAt(cine.at);return cine.fov}
 let drag=null;
 cv.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;aimBy(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY};
 cv.onpointerup=cv.onpointercancel=()=>drag=null;
@@ -557,7 +586,7 @@ function frame(t){const dt=paused?0:Math.min(.033,(t-last)/1000||0);last=t;cool-
  if(phase==='fly')fly(dt);
  if(human()&&phase==='fly'){aim.yaw+=((keys.KeyD?1:0)-(keys.KeyA?1:0))*dt*cfg.aim;aim.pitch=Math.max(-.2,Math.min(1.3,aim.pitch+((keys.KeyW?1:0)-(keys.KeyS?1:0))*dt*cfg.aim*(cfg.invAim?-1:1)));if(keys.aa||keys.KeyF)fireAA()}
  acc+=dt;while(acc>DT){acc-=DT;if(phase!=='idle'&&w.awake>0){w.awake-=DT;step(w)}}
- if(phase!=='idle')collide(w);
+ if(phase!=='idle'){collide(w);if(w.balls.length)smash()}
  bullets(dt);
  for(const d of debris){if(d.rest)continue;const p=d.m.position;d.v.y-=9.81*dt;d.v.multiplyScalar(1-.3*dt);p.addScaledVector(d.v,dt);d.m.rotation.x+=4*dt;d.m.rotation.z+=3*dt;const b=solidAt(w,p.x,p.y,p.z);
   if(p.y<.5||b){p.y=b?b.y+.3:.5;d.rest=true;w.hits.push({x:p.x,y:p.y,z:p.z,v:8})}else if(d.fire&&Math.random()<dt*22){const u=Math.random()*dt;emit(Math.random()<.6?SMOKE:FIRE,p.x-d.v.x*u,p.y-d.v.y*u,p.z-d.v.z*u,d.v.x*.2,1,d.v.z*.2,d.fire,1.8,1.8)}}
@@ -583,7 +612,7 @@ function frame(t){const dt=paused?0:Math.min(.033,(t-last)/1000||0);last=t;cool-
  if(!skyBaked){skyBaked=true;const cc=new THREE.CubeCamera(1,6000,skyRT);cc.position.set(0,100,0);gl.setScissorTest(false);cc.update(gl,skyScene);scene.background=skyRT.texture}
  FX.t.value+=dt;flushFX();
  gl.shadowMap.needsUpdate=(frameNo++%6)===0;gl.setScissorTest(true);
- if(split){const w2=RW>>1,h2=RH>>1,wide=RW>RH;wide?view(0,0,w2,RH):view(0,h2,RW,RH-h2);gunCam();wide?view(w2,0,RW-w2,RH):view(0,0,RW,h2)}else{if(gunner)gunCam();view(0,0,RW,RH)}
+ if(split){const w2=RW>>1,h2=RH>>1,wide=RW>RH;wide?view(0,0,w2,RH):view(0,h2,RW,RH-h2);sight();gunCam();wide?view(w2,0,RW-w2,RH):view(0,0,RW,h2)}else{if(gunner)gunCam();view(0,0,RW,RH);sight()}
  requestAnimationFrame(frame)}
 {const c=gl.getContext&&gl.getContext(),x=c&&c.getExtension('WEBGL_debug_renderer_info'),name=c?String(c.getParameter(x?x.UNMASKED_RENDERER_WEBGL:c.RENDERER)):'';
  if(name)$('gpu').textContent=/swiftshader|llvmpipe|software/i.test(name)?'Slow software rendering. Turn on graphics acceleration in your browser settings, then reload.':''}
