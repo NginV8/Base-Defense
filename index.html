@@ -38,6 +38,7 @@ body[data-mode=two] #attacker{right:50%;border-right:2px solid var(--ink)}body[d
 #gun{border-color:transparent;background:radial-gradient(circle closest-side,var(--hot) 82%,transparent 83%),repeating-conic-gradient(#14232b 0 3deg,transparent 3deg 57deg,#14232b 57deg 60deg),conic-gradient(var(--ink) calc(var(--ammo,6)*60deg),rgba(20,35,43,.75) 0);background-origin:border-box}
 #gun:active,#gun.on{background:radial-gradient(circle closest-side,#a83b05 82%,transparent 83%),conic-gradient(var(--ink) calc(var(--ammo,6)*60deg),rgba(20,35,43,.75) 0);background-origin:border-box}
 #sight{left:0;top:0;bottom:auto;width:52px;height:52px;margin:-26px;pointer-events:none;color:#fff;will-change:transform;filter:drop-shadow(0 0 2px #000)}#sight svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:3.4}#sight circle{fill:currentColor;stroke:none}#sight span{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:.9em;white-space:nowrap;text-shadow:0 1px 2px #000}#sight.on{color:#ff4a1c}#sight.on span{color:#fff}
+#radar{left:var(--l);width:calc(var(--thumb)*1.5);height:calc(var(--thumb)*1.5);top:auto;right:auto;bottom:var(--b);pointer-events:none}
 #cross{left:50%;top:50%;bottom:auto;width:38px;height:38px;margin:-19px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 3px #000;pointer-events:none;background:linear-gradient(#ff3b1f,#ff3b1f) center/2px 100% no-repeat,linear-gradient(#ff3b1f,#ff3b1f) center/100% 2px no-repeat}
 @media(orientation:portrait){body[data-mode=two] #attacker{right:0;bottom:50%;border-right:0;border-bottom:2px solid var(--ink)}body[data-mode=two] #gunner{left:0;top:50%}body[data-phase=fly] #status,body[data-phase=wreck] #status{grid-row:2;padding:0;margin:0}}
 @media(orientation:landscape) and (max-height:480px){:root{--thumb:clamp(76px,25vmin,110px)}body[data-phase=over] #msg{font-size:30px}}
@@ -69,7 +70,7 @@ h1{margin:0;font-size:clamp(28px,8vmin,68px);line-height:.95;letter-spacing:-.01
 </style></head><body data-phase="idle" data-mode="attack">
 <main id="game"><canvas id="c" width="1920" height="1080"></canvas>
 <section id="attacker" class="hud zone" aria-label="Attacker controls"><div id="sight" hidden><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 20V8h12M40 8h12v12M52 40v12H40M20 52H8V40"/><circle cx="30" cy="30" r="2.6"/></svg><span></span></div><div id="stick" role="group" aria-label="Flight stick. Drag to steer, or use the arrow keys."><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l8 11H42zM50 94l8-11H42zM6 50l11-8v16zM94 50l-11-8v16z"/></svg><div id="knob"></div></div><button id="gun" class="trigger">Fire<br>missile</button></section>
-<section id="gunner" class="hud zone" aria-label="AA gun controls"><div id="cross"></div><button id="aa" class="trigger">Fire<br>AA gun</button></section>
+<section id="gunner" class="hud zone" aria-label="AA gun controls"><div id="cross"></div><canvas id="radar" width="320" height="320" role="img" aria-label="Radar. Up is where the gun points."></canvas><button id="aa" class="trigger">Fire<br>AA gun</button></section>
 <div id="top" class="hud"><div id="sys"><span id="fps"></span><button id="pause" aria-label="Menu" title="Menu (Esc)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button id="full" aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
 <div id="status"><p id="msg" aria-live="polite"></p><small id="hint"></small><small id="gpu"></small></div></div>
 <div id="arms" class="hud"></div>
@@ -369,18 +370,22 @@ const modes=(base,n,dec)=>Array.from({length:n},(_,i)=>[base*(1+i*1.37+Math.rand
 function grit(d,sr,t0,len,cut,amp){const n0=Math.floor(t0*sr),n=Math.min(d.length-n0,Math.floor(len*sr)),a=Math.min(.95,2*Math.PI*cut/sr);let y=0;for(let i=0;i<n;i++){y+=a*(Math.random()*2-1-y);d[n0+i]+=y*amp*Math.exp(-4.5*i/n)}}
 const RECIPES={
  // a member tearing: a crack, then the steel rings
- snap:()=>clip(1.7,(d,sr)=>{grit(d,sr,0,.05,7000,2.2);ring(d,sr,0,1,modes(170+Math.random()*160,11,.34));ring(d,sr,.03+Math.random()*.05,.6,modes(420+Math.random()*300,7,.2))}),
- // twisting steel: it sticks and slips, every slip rings the beam, and the pitch bends as it yields
- groan:()=>clip(3,(d,sr)=>{const M=modes(95+Math.random()*50,9,.1),bend=.8+Math.random()*.7;let t=0;while(t<2.7){const u=t/2.7,env=Math.sin(Math.PI*Math.pow(u,.7)),rate=(26+60*Math.pow(Math.sin(u*Math.PI*bend),2))*(.75+Math.random()*.5),b=1+.35*Math.sin(u*5*bend);ring(d,sr,t,env*(.5+Math.random()*.6),M.map(([f,q,a])=>[f*b,q,a]));if(Math.random()<.12)ring(d,sr,t,env*.8,modes(700+Math.random()*900,4,.07));t+=1/rate}}),
+ snap:()=>clip(1.1,(d,sr)=>{grit(d,sr,0,.06,3200,2.4);grit(d,sr,.01,.4,650,3.2);for(let i=0;i<9;i++)grit(d,sr,.03+Math.random()*.4,.05+Math.random()*.06,1500,1.1*(1-i/11));const f=85+Math.random()*40;for(let i=0;i<d.length;i++){const t=i/sr;d[i]+=Math.sin(2*Math.PI*(f*t+3*(1-Math.exp(-t*20))))*Math.exp(-t*13)*1.1}ring(d,sr,0,.16,modes(210+Math.random()*120,3,.05))}),
+ // twisting steel: metal dragged over metal under load, a rough squeal that slides up and down over a low groan
+ groan:()=>clip(3.4,(d,sr)=>{const slow=hz=>{const a=2*Math.PI*hz/sr,g=1/Math.sqrt(a);let y=0,z=0;return()=>{y+=a*(Math.random()*2-1-y);z+=a*(y-z);return z*g*2.4}},base=430+Math.random()*380,ratio=1.38+Math.random()*.3,low=62+Math.random()*34,drift=slow(.8),drift2=slow(1.6),shake=slow(42),grip=slow(24),part=slow(2.2),sweep=(Math.random()-.4)*.9,N=d.length;
+  let p1=Math.random()*6,p2=0,p3=0,hiss=0,a1=0,a2=0,b1=0,b2=0,lp=0;const fa=2*Math.sin(Math.PI*880/sr),fb=2*Math.sin(Math.PI*1750/sr);
+  for(let i=0;i<N;i++){const u=i/N,env=Math.pow(Math.sin(Math.PI*Math.min(1,u*1.02)),.8),j=shake()*.016,k=1+.5*drift()+sweep*(u-.5),f=base*Math.max(.45,k),rub=Math.max(.08,.7+.45*grip()),two=Math.max(0,.45+.7*part());
+   p1+=2*Math.PI*f*(1+j)/sr;p2+=2*Math.PI*f*ratio*(1+j*1.3+.1*drift2())/sr;p3+=2*Math.PI*low*(1+.25*drift2()+j*.5)/sr;let v=0,g=0;for(let h=1;h<6;h++){v+=Math.sin(h*p1)/h+two*.55*Math.sin(h*p2)/(h*1.2)}for(let h=1;h<9;h++)g+=Math.sin(h*p3+h*h*.4)/Math.pow(h,.8);
+   hiss+=.35*(Math.random()*2-1-hiss);const x=(v*.5+hiss*.55)*rub;a1+=fa*a2;const ha=x-a1-.75*a2;a2+=fa*ha;b1+=fb*b2;const hb=x-b1-.8*b2;b2+=fb*hb;lp+=.55*((a2*.95+b2*.55+x*.18)+g*.4*(.6+.4*rub)-lp);d[i]=lp*env}}),
  // breaking concrete: a cascade of grains from boulders to grit over a low rumble
  crumble:()=>clip(3,(d,sr)=>{let y=0;for(let i=0;i<d.length;i++){y+=.02*(Math.random()*2-1-y);d[i]+=y*2*Math.exp(-i/sr*1.3)}for(let i=0;i<420;i++){const t=2.7*Math.pow(Math.random(),1.9),size=Math.pow(Math.random(),3);grit(d,sr,t,.012+size*.16,350+4200*Math.pow(1-size,2.5),(.35+size*2.6)*(1-t/3.4))}}),
  thud:()=>clip(1.2,(d,sr)=>{for(let i=0;i<d.length;i++){const t=i/sr;d[i]+=Math.sin(2*Math.PI*(38*t+9*(1-Math.exp(-t*14))))*Math.exp(-t*6)*1.5}grit(d,sr,0,.25,900,2);for(let i=0;i<50;i++)grit(d,sr,.05+Math.random()*.8,.03,2200,.5)}),
- glass:()=>clip(1.6,(d,sr)=>{grit(d,sr,0,.09,15000,1.4);for(let i=0;i<95;i++){const t=1.2*Math.pow(Math.random(),2.2);ring(d,sr,t,.5*(1-t/1.6),[[2300+Math.random()*7500,.012+Math.random()*.05,1],[3100+Math.random()*8000,.01+Math.random()*.03,.6]])}},44100),
+ glass:()=>clip(1.4,(d,sr)=>{const e=new Float32Array(d.length);grit(e,sr,0,.12,9000,1.8);for(let i=0;i<150;i++){const t=1.1*Math.pow(Math.random(),2);grit(e,sr,t,.008+Math.random()*.03,5000+Math.random()*5000,.9*(1-t/1.5))}let l=0;for(let i=0;i<d.length;i++){l+=.3*(e[i]-l);d[i]=e[i]-l*.92}for(let i=0;i<26;i++)ring(d,sr,Math.random()*.7,.07,[[2100+Math.random()*3200,.008+Math.random()*.014,1]])},44100),
  gun:()=>clip(.42,(d,sr)=>{grit(d,sr,0,.05,9000,2.4);grit(d,sr,0,.3,800,3);for(let i=0;i<d.length;i++){const t=i/sr;d[i]+=Math.sin(2*Math.PI*95*t*Math.exp(-t*5))*Math.exp(-t*20)*1.1}}),
  splash:()=>clip(1.5,(d,sr)=>{grit(d,sr,0,1.4,2600,1.6);grit(d,sr,0,.3,500,2.5);for(let i=0;i<130;i++)grit(d,sr,.1+Math.random()*1.1,.02,5000,.5)}),
  boom:()=>clip(4,(d,sr)=>{let a=0,b=0;for(let i=0;i<d.length;i++){const t=i/sr,x=Math.random()*2-1,c=.55*Math.exp(-t*3.2)+.012;a+=c*(x-a);b+=c*(a-b);d[i]+=b*(1-Math.exp(-t*900))*(Math.exp(-t*1.5)*2.4+Math.exp(-t*9)*3)/Math.sqrt(c)*.35+Math.sin(2*Math.PI*(30*t+7*(1-Math.exp(-t*7))))*Math.exp(-t*2.1)*.75}grit(d,sr,0,.07,9000,1.6)})};
 function audioStart(){if(!(cfg.vol>0))return;if(ac){if(ac.state==='suspended'&&!paused)ac.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{ac=new C()}catch(e){return}
- const lim=ac.createDynamicsCompressor();lim.threshold.value=-12;lim.ratio.value=8;lim.attack.value=.003;lim.release.value=.22;out=ac.createGain();out.gain.value=0;const h1=ac.createBiquadFilter(),h2=ac.createBiquadFilter(),soft=ac.createWaveShaper(),sc=new Float32Array(1025);h1.type=h2.type='highpass';h1.frequency.value=h2.frequency.value=38;for(let i=0;i<1025;i++){const x=i/512-1,a=Math.abs(x);sc[i]=a<.6?x:Math.sign(x)*(.6+.34*Math.tanh((a-.6)/.34))}soft.curve=sc;out.connect(h1).connect(h2).connect(lim).connect(soft).connect(ac.destination);setVolume();
+ const lim=ac.createDynamicsCompressor();lim.threshold.value=-12;lim.ratio.value=8;lim.attack.value=.003;lim.release.value=.22;out=ac.createGain();out.gain.value=0;const h1=ac.createBiquadFilter(),h2=ac.createBiquadFilter(),soft=ac.createWaveShaper(),sc=new Float32Array(1025);h1.type=h2.type='highpass';h1.frequency.value=h2.frequency.value=38;for(let i=0;i<1025;i++){const x=i/512-1,a=Math.abs(x);sc[i]=a<.6?x:Math.sign(x)*(.6+.34*Math.tanh((a-.6)/.34))}soft.curve=sc;const mellow=ac.createBiquadFilter();mellow.type='highshelf';mellow.frequency.value=3800;mellow.gain.value=-6;out.connect(mellow).connect(h1).connect(h2).connect(lim).connect(soft).connect(ac.destination);setVolume();
  const rate=ac.sampleRate,n=rate*4,mk=f=>{const b=ac.createBuffer(1,n,rate),d=b.getChannelData(0);f(d);return b};white=mk(d=>{for(let i=0;i<n;i++)d[i]=Math.random()*2-1});
  brown=mk(d=>{let y=0,l1=0,l2=0,e=0;const a=2*Math.PI*45/rate;for(let i=0;i<n;i++){y=(y+.02*(Math.random()*2-1))/1.003;l1+=a*(y-l1);const h=y-l1;l2+=a*(h-l2);d[i]=h-l2;e+=d[i]*d[i]}e=.3/Math.sqrt(e/n);for(let i=0;i<n;i++)d[i]*=e;const f=rate>>3;for(let i=0;i<f;i++){const u=i/f;d[n-f+i]=d[n-f+i]*(1-u)+d[i]*u}});
  sway=mk(d=>{let y=0,z=0,m=0;const a=2*Math.PI*5/rate;for(let i=0;i<n;i++){y+=a*(Math.random()*2-1-y);z+=a*(y-z);d[i]=z;m=Math.max(m,Math.abs(z))}for(let i=0;i<n;i++)d[i]/=m;const f=rate>>2;for(let i=0;i<f;i++){const u=i/f;d[n-f+i]=d[n-f+i]*(1-u)+d[i]*u}});
@@ -398,10 +403,10 @@ function engine(kind){const t=ac.currentTime,srcs=[],N={},bus=ac.createGain(),lp
  // slow random wobble of a gain
  const flutter=(g,rate,depth)=>chain(noise(sway,rate),vol(depth),g.gain);
  if(kind==='f16'){const roar=vol(.6);chain(noise(white),filt('bandpass',330,.5),vol(1.9),roar);chain(noise(white,.8),filt('bandpass',1150,.5),vol(.75),roar);const sh=ac.createWaveShaper();sh.curve=curve;const crack=vol(.32);chain(noise(brown,6),vol(3.2),sh,filt('highpass',220),filt('lowpass',3000),crack,roar);flutter(roar,1.6,.22);flutter(crack,3,.3);roar.connect(bus);N.roar=roar;chain(noise(brown),filt('lowpass',190),vol(.55),bus);
-  const w=N.whine=vol(.11);chain(osc('sine',3150),vol(.7),w);chain(osc('triangle',4720),vol(.4),w);chain(osc('sawtooth',1575),filt('bandpass',3150,5),vol(.7),w);w.connect(bus)}
+  const w=N.whine=vol(.11);chain(noise(white),filt('bandpass',2350,14),vol(3.4),w);chain(noise(white),filt('bandpass',3500,16),vol(1.6),w);chain(osc('sine',2350),vol(.12),w);w.connect(bus)}
  else if(kind==='jumbo'){const low=vol(.75);chain(noise(brown),filt('lowpass',210),low,bus);flutter(low,.4,.2);chain(noise(white,.6),filt('bandpass',360,.5),vol(1.15),bus);chain(noise(white),filt('bandpass',2300,.6),vol(.16),bus);N.low=low;
   // four engines, slightly out of step, so the fans beat against each other
-  N.fans=[0,1,2,3].map(i=>{const g=vol(1);chain(osc('sawtooth',112+i*1.7),filt('bandpass',880,1.6),vol(.2),g);chain(osc('sine',1232+i*9),vol(.05),g);chain(osc('sine',2464+i*17),vol(.022),g);g.connect(bus);return g})}
+  N.fans=[0,1,2,3].map(i=>{const g=vol(1);chain(osc('sawtooth',112+i*1.7),filt('bandpass',520,.9),vol(.2),g);chain(osc('sine',690+i*6),vol(.028),g);chain(noise(white),filt('bandpass',1380+i*25,11),vol(.2),g);g.connect(bus);return g})}
  else{const sh=ac.createWaveShaper();sh.curve=curve;const roar=vol(.6);chain(noise(white),filt('lowpass',1500),vol(1.7),sh,filt('bandpass',480,.4),roar,bus);chain(noise(white),filt('highpass',2600),vol(.16),bus);chain(noise(brown),filt('lowpass',200),vol(.6),bus);const pop=vol(.5);chain(noise(brown,9),vol(1.2),filt('highpass',250),pop,bus);flutter(roar,3,.3);flutter(pop,3,.6);N.roar=roar}
  // air rushing over the wings in hard turns
  N.rush=vol(0);N.rushF=filt('bandpass',700,.9);chain(noise(white),N.rushF,N.rush);const gust=vol(1);N.rush.connect(gust).connect(bus);flutter(gust,2.2,.55);
@@ -570,6 +575,20 @@ function impact(){const c=Math.cos(plane.pitch),fx=c*Math.cos(plane.yaw),fy=Math
  return{p:new THREE.Vector3(ox+fx*d,oy+fy*d,oz+fz*d),d:d+10,base,far:d>=M}}
 function sight(){const el=$('sight'),show=phase==='fly'&&plane&&WEAPONS[plane.type].gun&&plane.ammo>0&&!bot('atk');if(!show){el.hidden=true;return}const i=impact(),v=i.p.project(cam);el.hidden=v.z>1||Math.abs(v.x)>1||Math.abs(v.y)>1;if(el.hidden)return;
  const r=$('attacker').getBoundingClientRect();el.style.transform=`translate(${((v.x+1)/2*r.width).toFixed(1)}px,${((1-v.y)/2*r.height).toFixed(1)}px)`;el.classList.toggle('on',i.base);const t=i.far?'':Math.round(i.d/10)*10+' m',s=el.lastElementChild;if(s.textContent!==t)s.textContent=t}
+// radar round the AA gun, turned so that up is always where the defender looks
+const RANGE=1600;let echo=0;
+function radar(){if(phase!=='fly'||!human()||!plane)return;const c=$('radar'),g=c.getContext('2d'),S=320,R=146,O=S/2,ca=Math.cos(aim.yaw),sa=Math.sin(aim.yaw),spot=(x,z)=>{const dx=x-gun.position.x,dz=z-gun.position.z,f=dx*ca+dz*sa,r=-dx*sa+dz*ca,d=Math.hypot(f,r)||1,k=Math.sqrt(Math.min(1,d/RANGE))*R;return[O+r/d*k,O-f/d*k,d,f,r]};
+ g.clearRect(0,0,S,S);g.beginPath();g.arc(O,O,R+8,0,7);g.fillStyle='rgba(20,35,43,.78)';g.fill();g.strokeStyle='rgba(241,245,244,.75)';g.lineWidth=3;g.stroke();
+ // what the camera sees
+ const half=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);g.beginPath();g.moveTo(O,O);g.arc(O,O,R+6,-Math.PI/2-half,-Math.PI/2+half);g.closePath();g.fillStyle='rgba(241,245,244,.16)';g.fill();
+ g.strokeStyle='rgba(241,245,244,.3)';g.lineWidth=2;for(const d of [400,900]){g.beginPath();g.arc(O,O,Math.sqrt(d/RANGE)*R,0,7);g.stroke()}
+ // the base being defended
+ const [bx,by]=spot(0,0);g.strokeStyle='#f1f5f4';g.lineWidth=4;g.strokeRect(bx-8,by-8,16,16);
+ g.fillStyle='#f1f5f4';g.beginPath();g.moveTo(O,O-13);g.lineTo(O+9,O+9);g.lineTo(O-9,O+9);g.closePath();g.fill();
+ for(const m of shots)if(m.u.kind==='aam'){const [x,y]=spot(m.position.x,m.position.z);g.fillStyle='#ffd23f';g.beginPath();g.arc(x,y,6,0,7);g.fill()}
+ // attacker: an arrow pointing where it is heading
+ const [x,y,d]=spot(plane.x,plane.z),h=plane.yaw-aim.yaw;echo=(echo+.02)%1;g.strokeStyle=`rgba(255,106,51,${.8*(1-echo)})`;g.lineWidth=3;g.beginPath();g.arc(x,y,14+echo*22,0,7);g.stroke();g.save();g.translate(x,y);g.rotate(h);g.fillStyle='#ff6a33';g.strokeStyle='#14232b';g.lineWidth=2;g.beginPath();g.moveTo(0,-18);g.lineTo(13,14);g.lineTo(0,7);g.lineTo(-13,14);g.closePath();g.fill();g.stroke();g.restore();
+ const text=`${Math.round(Math.hypot(d,plane.y-gun.position.y)/10)*10} m`;g.font='700 30px "Barlow Semi Condensed","Roboto Condensed",sans-serif';g.textAlign='center';const low=y<O;g.lineWidth=6;g.strokeStyle='#14232b';g.fillStyle='#f1f5f4';g.strokeText(text,O,low?O+92:O-70);g.fillText(text,O,low?O+92:O-70)}
 function fly(dt){const W=WEAPONS[plane.type],J=plane.type==='jumbo',D=k=>plane.dmg[k]||0;clock+=dt;
  let turn=Math.max(-1,Math.min(1,stick.x+(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))),climb=Math.max(-1,Math.min(1,stick.y+(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0)))*(cfg.invFly?-1:1);
  if(bot('atk')){const [ax,ay,az]=plane.aim,x=ax-plane.x,y=ay-plane.y,z=az-plane.z,d=Math.hypot(x,z),e=Math.atan2(z,x)-plane.yaw,a=Math.atan2(Math.sin(e),Math.cos(e)),pe=Math.atan2(y,d)-plane.pitch;
@@ -628,6 +647,13 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false});addEventListene
  if(ok){$('full').hidden=false;$('full').onclick=()=>on()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):enter();
   if(matchMedia('(pointer:coarse)').matches){const first=e=>{if(e.target.closest('#sys')||e.target.closest('#menu')&&!e.target.closest('#start'))return;removeEventListener('click',first,true);if(!on())enter()};addEventListener('click',first,true)}}}
 onkeydown=e=>{if(phase==='fly'&&!menuOpen&&(e.key===' '||e.key.startsWith('Arrow'))){e.preventDefault();keys[e.key]=true}};onkeyup=e=>keys[e.key]=false;addEventListener('keydown',e=>{if(!menuOpen)keys[e.code]=true});addEventListener('keyup',e=>keys[e.code]=false);
+// behind the aircraft along its real direction of travel, pitching and leaning with it
+const path=new THREE.Vector3(),flow=new THREE.Vector3(),lift=new THREE.Vector3(),wing=new THREE.Vector3();let tilt=0,chased=null;
+function follow(dt){const c=Math.cos(plane.pitch);flow.set(c*Math.cos(plane.yaw)*plane.v,Math.sin(plane.pitch)*plane.v+plane.vs,c*Math.sin(plane.yaw)*plane.v).normalize();const lean=.62*Math.sin(plane.roll);
+ if(chased!==craft){chased=craft;path.copy(flow);tilt=lean}else{path.lerp(flow,1-Math.exp(-dt*6)).normalize();tilt+=(lean-tilt)*(1-Math.exp(-dt*5))}
+ const k=plane.type==='jumbo'?110:plane.type==='f16'?40:32;wing.set(-path.z,0,path.x).normalize();lift.crossVectors(wing,path).applyAxisAngle(path,tilt);
+ cam.position.set(plane.x,plane.y,plane.z).addScaledVector(path,-k).addScaledVector(lift,k*.3);const roof=solidAt(w,cam.position.x,cam.position.y,cam.position.z);cam.position.y=Math.max(cam.position.y,roof?roof.y+3:canopy(cam.position.x,cam.position.z)+5);
+ cam.lookAt(plane.x+path.x*k*1.8,plane.y+path.y*k*1.8,plane.z+path.z*k*1.8);cam.rotateZ(-tilt)}
 const FOV=40,TAN=Math.tan(FOV*Math.PI/360),cineDir=(az,el)=>new THREE.Vector3(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az));
 // everything damaged in this attack: wreckage, broken members and displaced joints
 function ruins(){const P=[],hit=w.beams.filter(b=>b.dead&&!b.ghost&&b.round===w.round).map(b=>w.nodes[b.a]),mid=k=>hit.reduce((a,n)=>a+n[k],0)/hit.length,cx=mid('sx'),cz=mid('sz');
@@ -712,9 +738,8 @@ function frame(t){const dt=paused?0:Math.min(.033,(t-last)/1000||0);last=t;cool-
  for(const p of w.bits.slice(0,60))emit(Math.random()<.35?SPARK:DUST,p.x,p.y,p.z,p.vx,p.vy,p.vz,.35+Math.random()*.5,1.4,2);w.bits=[];
  for(const h of w.hits){const wet=w.map==='bridge'&&h.y<4&&Math.abs(h.z)<46;play(wet?'splash':'thud',h,Math.min(.8,.12+h.v*.018)*((h.k||1)>1?1.2:1),90,wet?1:.8,.07);const k=Math.min(3,h.v/12)*(h.k||1);burst(wet?STEAM:DUST,h,wet?7:5,3+k*3,1.6+k*1.5,wet?1.6:4+k*.4,2.2,wet?6+k*2:1+k*.5)}w.hits=[];
  burn(dt);
- let fov=55;if(plane){pose();const k=plane.type==='jumbo'?110:40,c=Math.cos(plane.yaw),s=Math.sin(plane.yaw);
-  cam.position.set(plane.x-c*k,Math.max(5,plane.y+k*.35),plane.z-s*k);cam.lookAt(plane.x+c*40,plane.y,plane.z+s*40)}
- else fov=phase==='menu'?circle(dt):direct(dt);
+ let fov=55;if(plane){pose();follow(dt)}
+ else{fov=phase==='menu'?circle(dt):direct(dt);tilt*=Math.exp(-dt*2.5);cam.rotateZ(-tilt)}
   turret.rotation.y=-aim.yaw;barrels.rotation.z=aim.pitch;if(!human()&&plane){turret.rotation.y=-Math.atan2(plane.z-gun.position.z,plane.x-gun.position.x);barrels.rotation.z=Math.atan2(plane.y-gun.position.y,Math.hypot(plane.x-gun.position.x,plane.z-gun.position.z))}
  marker.visible=phase==='idle';marker.position.set(gun.position.x,gun.position.y+14,gun.position.z);
  const action=phase==='fly',split=action&&GAME.mode==='two',gunner=action&&GAME.mode==='defend';
@@ -723,7 +748,8 @@ function frame(t){const dt=paused?0:Math.min(.033,(t-last)/1000||0);last=t;cool-
  if(!skyBaked){skyBaked=true;const cc=new THREE.CubeCamera(1,6000,skyRT);cc.position.set(0,100,0);gl.setScissorTest(false);cc.update(gl,skyScene);scene.background=skyRT.texture}
  FX.t.value+=dt;flushFX();
  gl.shadowMap.needsUpdate=(frameNo++%6)===0;gl.setScissorTest(true);
- if(split){const w2=RW>>1,h2=RH>>1,wide=RW>RH;wide?view(0,0,w2,RH):view(0,h2,RW,RH-h2);sight();gunCam();wide?view(w2,0,RW-w2,RH):view(0,0,RW,h2)}else{if(gunner)gunCam();view(0,0,RW,RH);sight()}
+ if(split){const w2=RW>>1,h2=RH>>1,wide=RW>RH;wide?view(0,0,w2,RH):view(0,h2,RW,RH-h2);sight();gunCam();wide?view(w2,0,RW-w2,RH):view(0,0,RW,h2)}else{if(gunner){gunCam();tilt=0}view(0,0,RW,RH);sight()}
+ radar();
  ear.set=false;hear(dt);
  requestAnimationFrame(frame)}
 {const c=gl.getContext&&gl.getContext(),x=c&&c.getExtension('WEBGL_debug_renderer_info'),name=c?String(c.getParameter(x?x.UNMASKED_RENDERER_WEBGL:c.RENDERER)):'';
