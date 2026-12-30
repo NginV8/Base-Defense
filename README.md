@@ -9,7 +9,7 @@ Choose mode, map and how many of each weapon to bring, and set options such as i
 
 ## Controls
 - Attacker: on-screen stick or arrow keys to steer, Fire missile or space to shoot (F-16).
-- Defender: tap the ground or a roof to place the AA gun, tap a beam to reinforce it. During an attack, drag to aim and hold Fire AA gun (keyboard: WASD and F).
+- Defender: tap the ground or a roof to place the AA gun, tap a beam to reinforce it. During an attack, aim with the on-screen stick or by dragging the view, and hold Fire AA gun (keyboard: WASD and F).
 
 ## GitHub Pages
 Settings > Pages > Deploy from a branch > main, / (root).
