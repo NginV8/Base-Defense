@@ -37,7 +37,9 @@ function world(){
    if(k<4&&(i===0||i===4))odd?add(id(i,j,k+1),id(i,j+1,k)):add(n,id(i,j+1,k+1))}}
  const w={nodes,beams,core:id(2,H-1,2),balls:[],bits:[]};weigh(w);return w}
 function weigh(w){w.nodes.forEach(n=>n.m=5);w.beams.forEach(b=>{if(b.dead)return;const M=MAT[b.mat],h=M.rho*M.A*b.L/2;w.nodes[b.a].m+=h;w.nodes[b.b].m+=h});w.nodes[w.core].m+=3000}
-function snap(w,b){b.dead=true;const p=w.nodes[b.a],q=w.nodes[b.b];
+function snap(w,b){b.dead=true;const p=w.nodes[b.a],q=w.nodes[b.b],M=MAT[b.mat],h=M.rho*M.A*b.L/2;
+ if(w.balls.filter(c=>c.beam).length<40){const hp=Math.min(h,p.m-5),hq=Math.min(h,q.m-5),m=hp+hq;
+  if(m>1){const mix=k=>(p[k]*hp+q[k]*hq)/m;w.balls.push({beam:b,x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,vx:mix('vx'),vy:mix('vy'),vz:mix('vz'),r:.5,m,d:[q.x-p.x,q.y-p.y,q.z-p.z],spin:0});b.chunk=w.balls[w.balls.length-1];p.m-=hp;q.m-=hq}}
  for(let i=0;i<8;i++){const t=Math.random(),r=()=>Math.random()*6-3;w.bits.push({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,z:p.z+(q.z-p.z)*t,vx:p.vx+r(),vy:p.vy+r()+3,vz:p.vz+r(),col:MAT[b.mat].col,life:1.5})}}
 function step(w,calm){
  const N=w.nodes;
@@ -72,6 +74,9 @@ function step(w,calm){
   p.vx-=j*nx*ip;p.vy-=j*ny*ip;p.vz-=j*nz*ip;q.vx-=j*nx*iq;q.vy-=j*ny*iq;q.vz-=j*nz*iq;
   if(breaks||b.hp<=.01)snap(w,b);else{c.x+=nx*(min-d);c.y+=ny*(min-d);c.z+=nz*(min-d)}}}
 }
+function collide(w){const B=w.balls;for(let i=0;i<B.length;i++)for(let k=i+1;k<B.length;k++){const a=B[i],b=B[k],x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,min=a.r+b.r,d2=x*x+y*y+z*z;if(d2>=min*min||!d2)continue;
+ const d=Math.sqrt(d2),vn=((b.vx-a.vx)*x+(b.vy-a.vy)*y+(b.vz-a.vz)*z)/d;if(vn>=0)continue;const j=-1.2*vn/(1/a.m+1/b.m)/d;
+ a.vx-=j*x/a.m;a.vy-=j*y/a.m;a.vz-=j*z/a.m;b.vx+=j*x/b.m;b.vy+=j*y/b.m;b.vz+=j*z/b.m}}
 const fallen=w=>w.nodes[w.core].y<w.nodes[w.core].y0/2;
 function blast(w,c,R){for(const b of [...w.beams]){if(b.dead)continue;const p=w.nodes[b.a],q=w.nodes[b.b],d=Math.hypot((p.x+q.x)/2-c.x,(p.y+q.y)/2-c.y,(p.z+q.z)/2-c.z);if(d<R){b.hp-=(1-d/R)*(b.mat==='wood'?3:b.mat==='concrete'?2:1.2);if(b.hp<=0)snap(w,b)}}
  for(const n of w.nodes){const x=n.x-c.x,y=n.y-c.y,z=n.z-c.z,d=Math.hypot(x,y,z)||1;if(!n.fixed&&d<R*1.5){const j=Math.min(25,60000*R/(d*d*n.m)*10)/d;n.vx+=x*j;n.vy+=y*j;n.vz+=z*j}}}
@@ -82,7 +87,7 @@ const WEAPONS={
  missile:{name:'Cruise missile',m:1500,v:130,turn:.7,hp:2,n:3,boom:16,parts:body(6,3,.5)},
  f16:{name:'F-16',m:12000,v:120,turn:1.3,hp:6,n:2,gun:500,parts:body(15,10,1)}};
 function parts(p){const cp=Math.cos(p.pitch),sp=Math.sin(p.pitch),cy=Math.cos(p.yaw),sy=Math.sin(p.yaw),f=[cp*cy,sp,cp*sy],W=WEAPONS[p.type];
- return W.parts.map(([a,b,c,r,m])=>({x:p.x+f[0]*a-sy*b,y:p.y+f[1]*a+c,z:p.z+f[2]*a+cy*b,vx:f[0]*p.v,vy:f[1]*p.v,vz:f[2]*p.v,r,m:m*W.m}))}
+ const cr=Math.cos(p.roll||0),sr=Math.sin(p.roll||0);return W.parts.map(([a,b,c,r,m])=>({x:p.x+f[0]*a-sy*b*cr,y:p.y+f[1]*a+c-b*sr,z:p.z+f[2]*a+cy*b*cr,vx:f[0]*p.v,vy:f[1]*p.v,vz:f[2]*p.v,r,m:m*W.m}))}
 </script>
 <script>
 const $=id=>document.getElementById(id),cv=$('c');
@@ -100,22 +105,35 @@ const TEX={wood:tex('#a06a35',g=>{for(let i=0;i<90;i++)line(g,R()*256,0,1+R()*3,
  metal:tex('#ffffff',g=>{speck(g,1500,.08);for(let i=0;i<256;i+=32){line(g,i,0,1,256,'#aaa');line(g,0,i,256,1,'#bbb')}})};
 const wall=(k)=>tex(k==='wood'?'#8d6540':k==='steel'?'#77838c':'#a5a39c',g=>{speck(g,4000,.2);for(let x=0;x<256;x+=k==='concrete'?128:24)line(g,x,0,2,256,'rgba(0,0,0,.3)');line(g,70,80,116,90,'#2b2f33');line(g,76,86,104,78,'#6f94ad');line(g,126,86,4,78,'#2b2f33')});
 const skin=(k,map=TEX.metal)=>new THREE.MeshPhongMaterial({color:k,map,shininess:50,side:THREE.DoubleSide});
+const paint=(base,draw)=>{const t=tex(base,draw);return t};
+const JET=paint('#f4f5f7',g=>{line(g,30,0,68,256,'#a9b0b8');line(g,0,0,6,256,'#173f7a');line(g,122,0,8,256,'#173f7a');for(let y=0;y<256;y+=64)line(g,0,y,256,1,'#ccc')});
 function model(type){const g=new THREE.Group(),add=(geo,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
- const J=type==='jumbo',F=type==='f16',L=J?70:F?15:6,r=J?3.2:F?.8:.4,body=skin(J?'#f2f4f6':F?'#8b98a4':'#c9ccc2'),dark=skin('#3a434c'),glass=skin('#1b2b38');
+ const J=type==='jumbo',F=type==='f16',L=J?70:F?15:6,r=J?3.2:F?.8:.4,body=skin(J?'#eef0f3':F?'#939da6':'#c9ccc2'),livery=J?skin('#fff',JET):F?skin('#79848f'):body,dark=skin('#3a434c'),glass=skin('#1b2b38');
  const tube=(a,b,len,x,m=body,y=0,z=0)=>{const o=add(new THREE.CylinderGeometry(a,b,len,20),m,x,y,z);o.rotation.z=-Math.PI/2;return o};
- // flat swept surface: span s, root chord a, tip chord b, sweep k
- const wing=(s,a,b,k,x,y,z,side,m=body)=>{const h=new THREE.Shape();h.moveTo(a/2,0);h.lineTo(b/2-k,s);h.lineTo(-b/2-k,s);h.lineTo(-a/2,0);const o=add(new THREE.ExtrudeGeometry(h,{depth:r*.12,bevelEnabled:false}),m,x,y,z);o.rotation.x=side*Math.PI/2;return o};
- for(let i=0;i<5;i++)tube(r,r,L*.12,-L*.24+i*L*.12);
- tube(r*.35,r,L*.16,L*.44);add(new THREE.SphereGeometry(r*.35,12,8),dark,L*.52);tube(r,r*.3,L*.2,-L*.4);
+ // swept surface cut into pieces: span s, chords a/b, sweep k; fixed skin plus a hinged trailing part
+ const piece=(s,a,b,k,x,y,z,side,m,t0,t1,f0,f1)=>{const pt=(t,f)=>[a/2+(b/2-k-a/2)*t-f*(a+(b-a)*t),s*t],h=new THREE.Shape();
+  [pt(t0,f0),pt(t1,f0),pt(t1,f1),pt(t0,f1)].forEach((p,i)=>i?h.lineTo(...p):h.moveTo(...p));
+  const o=add(new THREE.ExtrudeGeometry(h,{depth:r*.12,bevelEnabled:false}),m,x,y,z);o.rotation.x=side*Math.PI/2;return o};
+ const surf=(s,a,b,k,x,y,z,side,m,n,ctl,roll)=>{for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n-.008;
+  for(const [f0,f1,c] of [[0,.72],[.74,1,ctl]]){const o=piece(s,a,b,k,x,y,z,side,m,t0,t1,f0,f1);o.userData={loose:1,roll,ctl:c}}}};
+ for(let i=0;i<5;i++)tube(r,r,L*.12,-L*.24+i*L*.12,livery);
+ tube(r,r*.3,L*.2,-L*.4,livery);
+ if(F){tube(r*.3,r,L*.2,L*.4);tube(.02,r*.3,L*.09,L*.545,skin('#555e66'))}
+ else{const n=add(new THREE.SphereGeometry(r,20,16,0,Math.PI*2,0,Math.PI/2),livery,L*.3);n.rotation.z=-Math.PI/2;n.scale.y=J?2.6:2}
  const span=J?29:F?4.5:1.3;
- for(const d of [1,-1]){wing(span,L*(F?.34:.2),L*.06,span*(J?.7:.5),0,-r*.3,0,d);wing(span*.38,L*.11,L*.04,span*.25,-L*.42,0,0,d);
-  if(J){for(const e of [10,20]){tube(1.4,1.2,6,3-e*.55,body,-3,e*d);tube(1.1,1.1,.5,6.1-e*.55,dark,-3,e*d);add(new THREE.BoxGeometry(3,1.6,.3),dark,2-e*.6,-1.6,e*d)}
+ for(const d of [1,-1]){surf(span,L*(F?.34:.2),L*.06,span*(J?.7:.5),0,-r*.3,0,d,body,4,'ail'+d,d);surf(span*.38,L*.11,L*.04,span*.25,-L*.42,0,0,d,body,2,'elev',d*.3);
+  if(J){for(const e of [10,20])for(const o of [tube(1.4,1.2,4,4-e*.55,body,-3,e*d),tube(1.5,1.4,1,6.5-e*.55,dark,-3,e*d),tube(.5,1,2,1-e*.55,dark,-3,e*d),add(new THREE.BoxGeometry(3,1.6,.3),dark,2-e*.6,-1.6,e*d)])o.userData={loose:1,roll:d*.4};
    for(let i=0;i<34;i++)add(new THREE.BoxGeometry(.6,.7,.1),glass,-20+i*1.2,.6,d*(r+.02))}
-  if(F){tube(.12,.12,3,-1.5,skin('#eee'),-.3,d*4.6);add(new THREE.BoxGeometry(1,.1,.1),dark,0,-.6,d*2)}}
- const fin=wing(J?11:F?2.8:.8,L*.16,L*.06,J?8:F?2:.4,-L*.4,r*.6,0,-1,J?skin('#1d4e89'):body);fin.position.z=r*.06;
+  if(F){tube(.12,.12,3,-1.5,skin('#eee'),-.3,d*4.6).userData={loose:1};add(new THREE.BoxGeometry(1,.1,.1),dark,0,-.6,d*2)}}
+ const fm=J?skin('#1d4e89'):body,fs=J?11:F?2.8:.8;surf(fs,L*.16,L*.06,J?8:F?2:.4,-L*.4,r*.6,-r*.06,0,fm,3,'rud',0);
+ if(J){for(const d of [1,-1]){const t=add(new THREE.BoxGeometry(2.2,3,.25),skin('#173f7a'),-17.5,.6,d*29.2);t.rotation.x=d*.25;t.userData={loose:1,roll:d*.3}}}
+ if(F){for(const d of [1,-1]){piece(1.7,7,.3,3.4,1.6,-.1,0,d,body,0,1,0,1);const v=add(new THREE.BoxGeometry(1.4,.8,.08),dark,-4.6,-1,d*.6);v.rotation.x=-d*.4;
+   const t=tube(.3,.3,3.6,-.4,body,-.75,d*2);t.userData={loose:1,roll:d*.6};add(new THREE.SphereGeometry(.3,10,8),body,1.4,-.75,d*2).userData=t.userData;
+   add(new THREE.CylinderGeometry(.5,.5,.03,16),skin('#4a545e'),-1.5,.02,d*2.8)}}
  if(F){const c=add(new THREE.SphereGeometry(.75,16,10),glass,3,.6);c.scale.set(2.6,.8,.8);add(new THREE.BoxGeometry(5,.8,1),dark,1,-.9);tube(.55,.65,1.2,-7.8,dark)}
- if(J){const h=add(new THREE.SphereGeometry(2.4,20,12),body,19,2);h.scale.set(4,1,1);add(new THREE.BoxGeometry(2,.8,3.4),glass,27.5,2.6)}
+ if(J){const h=add(new THREE.SphereGeometry(2.4,20,12),body,19,2);h.scale.set(5.2,1.05,1);add(new THREE.BoxGeometry(2,.8,3.4),glass,27.5,2.6)}
  if(type==='missile'){tube(.25,.3,1.6,-.5,dark,-.45);tube(.3,.3,.2,-3.6,skin('#ff8c2e'))}
+ for(const o of g.children){const c=new THREE.Vector3();o.geometry.computeBoundingBox();o.geometry.boundingBox.getCenter(c);o.geometry.translate(-c.x,-c.y,-c.z);o.position.add(c.multiply(o.scale).applyQuaternion(o.quaternion));o.userData.q=o.quaternion.clone()}
  return g}
 function ibeam(){const h=new THREE.Shape();[[-.5,-.5],[.5,-.5],[.5,-.3],[.12,-.3],[.12,.3],[.5,.3],[.5,.5],[-.5,.5],[-.5,.3],[-.12,.3],[-.12,-.3],[-.5,-.3]].forEach((p,i)=>i?h.lineTo(...p):h.moveTo(...p));
  const g=new THREE.ExtrudeGeometry(h,{depth:1,bevelEnabled:false});g.rotateX(-Math.PI/2);g.translate(0,-.5,0);return g}
@@ -136,7 +154,7 @@ for(const [size,map,y] of [[3000,TEX.grass,-.6],[46,TEX.road,-.55]]){const o=new
 let w,left,money,phase,plane,shots,puffs,rods=[],balls=[],craft,clock,after,cool,gcool;const keys={};
 const say=t=>$('msg').textContent=t,bot=side=>$('mode').value===(side==='def'?'attack':'defend');
 function remove(a){a.forEach(m=>scene.remove(m))}
-function reset(){if(w){remove(rods);remove(balls);remove(shots);remove(puffs.map(p=>p.m));craft&&scene.remove(craft)}
+function reset(){debris.forEach(d=>scene.remove(d.m));debris=[];if(w){remove(rods);remove(balls);remove(shots);remove(puffs.map(p=>p.m));craft&&scene.remove(craft)}
  w=world();left={jumbo:1,missile:3,f16:2};money=1200;plane=craft=null;shots=[];puffs=[];balls=[];after=0;
  rods=w.beams.map(()=>{const m=new THREE.Mesh(box,MATS.wood);scene.add(m);return m});buildPanels();
  if(bot('def'))w.beams.forEach((b,i)=>{if(i%3===0)b.mat='steel';else if(i%3===1)b.mat='concrete'});
@@ -149,25 +167,38 @@ function idle(){phase='idle';
 function end(t){phase='over';say(t);arms([])}
 function arms(have){$('arms').innerHTML='';for(const k of have){const b=document.createElement('button');b.textContent=`${WEAPONS[k].name} (${left[k]})`;b.disabled=bot('atk');b.onclick=()=>launch(k);$('arms').append(b)}}
 function launch(type){if(phase!=='idle')return;const W=WEAPONS[type];left[type]--;arms([]);phase='fly';clock=0;cool=gcool=0;
- plane={type,x:-600,y:60,z:(Math.random()-.5)*200,v:W.v,hp:W.hp,pitch:0,yaw:0,ammo:W.gun||0};plane.yaw=Math.atan2(-plane.z,600);plane.pitch=-.08;
+ plane={type,x:-600,y:60,z:(Math.random()-.5)*200,v:W.v,hp:W.hp,pitch:0,yaw:0,roll:0,q:0,bias:0,ammo:W.gun||0};plane.yaw=Math.atan2(-plane.z,600);plane.pitch=-.08;
  craft=model(type);scene.add(craft);
  say(`${W.name} inbound.${W.gun?' Guns: 500 rounds.':''}`);$('gun').disabled=!W.gun}
 function puff(p,size,col,life){const m=mesh(sph,col);m.position.copy(V(p));m.scale.setScalar(size);puffs.push({m,life,grow:size})}
 const tmp=new THREE.Vector3();
 function wreck(explode){const ps=parts(plane),W=WEAPONS[plane.type],old=craft;craft=null;old.updateMatrixWorld();scene.remove(old);
  if(explode&&W.boom){blast(w,plane,W.boom);puff(plane,W.boom*.35,'#ff9a2e',.8)}
- else{for(const c of ps){if(plane.hp<=0){c.vx+=(Math.random()-.5)*30;c.vy+=(Math.random()-.5)*30;c.vz+=(Math.random()-.5)*30}w.balls.push(c);const m=new THREE.Group();m.position.copy(V(c));scene.add(m);balls.push(m)}
+ else{for(const c of ps){if(plane.hp<=0){c.vx+=(Math.random()-.5)*30;c.vy+=(Math.random()-.5)*30;c.vz+=(Math.random()-.5)*30}w.balls.push(c);const m=new THREE.Group();c.mesh=m;m.position.copy(V(c));scene.add(m);balls.push(m)}
   for(const o of [...old.children]){o.getWorldPosition(tmp);let near=balls[0];for(const m of balls)if(m.position.distanceTo(tmp)<near.position.distanceTo(tmp))near=m;scene.add(o);old.localToWorld(o.position);o.quaternion.premultiply(old.quaternion);near.attach(o)}}
  plane=null;phase='wreck';after=5}
 function shoot(from,dir,speed,kind){const m=mesh(sph,kind==='flak'?'#222':'#ffd23f');m.scale.setScalar(kind==='flak'?.8:.5);m.position.copy(from);m.u={v:dir.normalize().multiplyScalar(speed),kind,life:kind==='flak'?2:1};shots.push(m)}
 function flak(){if(!plane||cool>0)return;cool=.6;const from=new THREE.Vector3(14,3,14),t=V(plane).distanceTo(from)/600,c=parts(plane)[2],
  aim=new THREE.Vector3(c.x+c.vx*t,c.y+c.vy*t,c.z+c.vz*t),err=V(plane).distanceTo(from)*.015;
  aim.x+=(Math.random()-.5)*err;aim.y+=(Math.random()-.5)*err;aim.z+=(Math.random()-.5)*err;shoot(from,aim.sub(from),600,'flak')}
+const Z=new THREE.Vector3(0,0,1);let debris=[];
+function damage(){const loose=craft.children.filter(o=>o.userData.loose);if(!loose.length)return;
+ for(let n=0;n<(plane.type==='jumbo'?2:3);n++){const o=loose[Math.random()*loose.length|0];if(o.parent!==craft)continue;
+  if(o.userData.hit||Math.random()<.3){craft.updateMatrixWorld();scene.attach(o);plane.bias+=(o.userData.roll||0)*(plane.type==='jumbo'?.04:.1);const f=new THREE.Vector3(1,0,0).applyQuaternion(craft.quaternion).multiplyScalar(plane.v*.6);debris.push({m:o,v:f,life:6})}
+  else{o.material=o.material.clone();o.material.color.multiplyScalar(.3);o.userData.hit=1}}}
 function fly(dt){const W=WEAPONS[plane.type],hurt=.4+.6*plane.hp/W.hp;clock+=dt;
  let turn=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),climb=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);
  if(bot('atk')){const x=-plane.x,y=8-plane.y,z=-plane.z,d=Math.hypot(x,z),e=Math.atan2(z,x)-plane.yaw,a=Math.atan2(Math.sin(e),Math.cos(e)),pe=Math.atan2(y,d)-plane.pitch;
   const away=W.gun&&d<90;turn=away?0:Math.max(-1,Math.min(1,a*4));climb=away?1:Math.max(-1,Math.min(1,pe*5));if(W.gun&&d<300&&Math.abs(a)<.1)keys[' ']=true;else keys[' ']=false}
- plane.yaw+=turn*W.turn*hurt*dt;plane.pitch=Math.max(-1,Math.min(1,plane.pitch+climb*W.turn*hurt*dt));
+ const [bank,rr]={jumbo:[.6,.45],missile:[1,2],f16:[1.35,3.5]}[plane.type],ease=(v,t,m)=>v+Math.max(-m,Math.min(m,t-v));
+ plane.roll=ease(plane.roll,turn*bank*hurt+plane.bias,rr*hurt*dt);
+ plane.yaw+=W.turn*Math.tan(Math.max(-1.4,Math.min(1.4,plane.roll)))/Math.tan(bank)*dt;
+ plane.q=ease(plane.q,climb*W.turn*hurt,W.turn*(plane.type==='jumbo'?1:4)*dt);
+ plane.pitch=Math.max(-1,Math.min(1,plane.pitch+(plane.q-Math.abs(Math.sin(plane.roll))*(climb?0:.01))*dt));
+ plane.v+=(-9.81*Math.sin(plane.pitch)+(W.v-plane.v)*.4)*dt;
+ for(const o of craft.children){const k=o.userData.ctl;if(!k)continue;const d=k==='rud'?turn*.35:k==='elev'?climb*.35:(k==='ail1'?1:-1)*turn*.4;
+  o.quaternion.setFromAxisAngle(k==='rud'?UP:Z,d).multiply(o.userData.q)}
+ if(plane.hp<W.hp)for(const o of craft.children)if(o.userData.hit&&Math.random()<dt*4){o.getWorldPosition(tmp);puff(tmp,plane.type==='jumbo'?1.4:.5,Math.random()<.3?'#ff7a1a':'#333',.8)}
  const c=Math.cos(plane.pitch),f=new THREE.Vector3(c*Math.cos(plane.yaw),Math.sin(plane.pitch),c*Math.sin(plane.yaw));
  plane.x+=f.x*plane.v*dt;plane.y+=f.y*plane.v*dt;plane.z+=f.z*plane.v*dt;
  if(keys[' ']&&plane.ammo>0&&gcool<=0){gcool=.05;plane.ammo--;shoot(V(plane).addScaledVector(f,9),f.clone(),1000,'gun')}
@@ -177,7 +208,7 @@ function fly(dt){const W=WEAPONS[plane.type],hurt=.4+.6*plane.hp/W.hp;clock+=dt;
  else if(clock>30||V(plane).length()>900){scene.remove(craft);craft=plane=null;phase='wreck';after=1}}
 function bullets(dt){for(const m of [...shots]){const u=m.u;let hit=false;
  for(let i=0;i<8&&!hit;i++){m.position.addScaledVector(u.v,dt/8);const p=m.position;
-  if(u.kind==='flak'){if(plane&&parts(plane).some(q=>p.distanceTo(V(q))<q.r+3)){hit=true;plane.hp--;puff(p,3,'#ff9a2e',.3);say(`Hit! ${WEAPONS[plane.type].name} integrity ${Math.max(0,Math.round(plane.hp/WEAPONS[plane.type].hp*100))}%`);if(plane.hp<=0)wreck(true)}}
+  if(u.kind==='flak'){if(plane&&parts(plane).some(q=>p.distanceTo(V(q))<q.r+3)){hit=true;plane.hp--;damage();puff(p,3,'#ff9a2e',.3);say(`Hit! ${WEAPONS[plane.type].name} integrity ${Math.max(0,Math.round(plane.hp/WEAPONS[plane.type].hp*100))}%`);if(plane.hp<=0)wreck(true)}}
   else for(const b of w.beams){if(b.dead)continue;const a=V(w.nodes[b.a]),e=V(w.nodes[b.b]);if(new THREE.Line3(a,e).closestPointToPoint(p,true,new THREE.Vector3()).distanceTo(p)<1.2){hit=true;b.hp-={wood:.12,concrete:.05,steel:.02}[b.mat];puff(p,.6,'#ddd',.2);if(b.hp<=0)snap(w,b);break}}}
  if(hit||(u.life-=dt)<0||m.position.y<0){scene.remove(m);shots.splice(shots.indexOf(m),1)}}}
 document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=()=>keys[b.dataset.k]=true;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[b.dataset.k]=false});
@@ -193,13 +224,16 @@ let last=0,acc=0;
 function frame(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;cool-=dt;gcool-=dt;
  if(phase==='fly')fly(dt);
  acc+=dt;while(acc>DT){acc-=DT;if(phase!=='idle')step(w)}
+ if(phase!=='idle')collide(w);
  bullets(dt);
- if(phase==='wreck'&&(after-=dt)<0){w.balls=[];remove(balls);balls=[];money+=150;idle()}
- rods.forEach((m,i)=>{const b=w.beams[i],p=V(w.nodes[b.a]),d=V(w.nodes[b.b]).sub(p),len=d.length();m.visible=!b.dead||phase==='idle';m.geometry=GEO[b.mat];m.material=b.dead?broken:MATS[b.mat];m.position.copy(p).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(UP,d.normalize());const s=b.dead?.2:MAT[b.mat].w;m.scale.set(s,len,s)});
- drawPanels();core.position.copy(V(w.nodes[w.core]));balls.forEach((m,i)=>{const c=w.balls[i];if(!c)return;m.position.copy(V(c));const v=Math.hypot(c.vx,c.vy,c.vz);if(v>1){m.rotation.x+=v*dt*.01*(i%3-1);m.rotation.z+=v*dt*.008}});
+ debris=debris.filter(d=>{d.v.y-=9.81*dt;d.v.multiplyScalar(1-.3*dt);d.m.position.addScaledVector(d.v,dt);d.m.rotation.x+=4*dt;d.m.rotation.z+=3*dt;if((d.life-=dt)>0&&d.m.position.y>0)return true;scene.remove(d.m);return false});
+ if(phase==='wreck'&&(after-=dt)<0){w.balls=[];w.beams.forEach(b=>b.chunk=null);remove(balls);balls=[];money+=150;idle()}
+ rods.forEach((m,i)=>{const b=w.beams[i],p=V(w.nodes[b.a]),d=V(w.nodes[b.b]).sub(p),len=d.length();m.visible=!b.dead||phase==='idle';m.geometry=GEO[b.mat];m.material=b.dead?broken:MATS[b.mat];m.position.copy(p).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(UP,d.normalize());const s=b.dead?.2:MAT[b.mat].w;m.scale.set(s,len,s);const c=b.chunk;
+  if(b.dead&&c&&phase!=='idle'){c.spin+=Math.min(4,Math.hypot(c.vx,c.vy,c.vz)*.2)*dt;m.visible=true;m.material=MATS[b.mat];m.position.copy(V(c));m.quaternion.setFromUnitVectors(UP,new THREE.Vector3(...c.d).normalize());m.rotateX(c.spin);m.scale.set(MAT[b.mat].w,b.L,MAT[b.mat].w)}});
+ drawPanels();core.position.copy(V(w.nodes[w.core]));w.balls.forEach((c,i)=>{const m=c.mesh;if(!m)return;m.position.copy(V(c));const v=Math.hypot(c.vx,c.vy,c.vz);if(v>1){m.rotation.x+=v*dt*.01*(i%3-1);m.rotation.z+=v*dt*.008}});
  w.bits.length=Math.min(w.bits.length,60);for(const p of w.bits)puff(p,.3,p.col,.6);w.bits=[];
  puffs=puffs.filter(p=>{p.life-=dt;p.m.scale.addScalar(p.grow*dt);if(p.life>0)return true;scene.remove(p.m);p.m.material.dispose();return false});
- if(plane){craft.position.copy(V(plane));craft.rotation.set(0,-plane.yaw,plane.pitch,'YZX');const k=plane.type==='jumbo'?110:40,c=Math.cos(plane.yaw),s=Math.sin(plane.yaw);
+ if(plane){craft.position.copy(V(plane));craft.rotation.set(plane.roll,-plane.yaw,plane.pitch,'YZX');const k=plane.type==='jumbo'?110:40,c=Math.cos(plane.yaw),s=Math.sin(plane.yaw);
   cam.position.set(plane.x-c*k,Math.max(5,plane.y+k*.35),plane.z-s*k);cam.lookAt(plane.x+c*40,plane.y,plane.z+s*40)}
  else{cam.position.set(-45,35,45);cam.lookAt(0,4,0)}
  cam.updateMatrixWorld();gl.render(scene,cam);requestAnimationFrame(frame)}
