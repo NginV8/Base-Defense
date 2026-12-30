@@ -609,7 +609,9 @@ const HINT={attack:'Pick a weapon to start the attack.',defend:'Tap the ground o
 let shown='';
 function hud(){const m=GAME.mode,ammo=plane?plane.ammo:0,soon=phase==='wreck'&&!offered&&waited<WAIT&&!fallen(w)&&spare().length?Math.ceil(WAIT-waited):0,k=phase+m+ammo+(plane?plane.type:'')+(clock>5)+soon+offered;if(k===shown)return;shown=k;const d=document.body.dataset;d.phase=phase;d.mode=m;
  $('hint').textContent=phase==='idle'?HINT[m]:phase==='fly'&&clock<=5?FLY[m]:soon?`Next ${m==='defend'?'attack':'weapon'} in ${soon} s`:phase==='wreck'&&offered?(m==='defend'?'':'Pick your next weapon.'):'';$('gun').hidden=!plane||!WEAPONS[plane.type].gun;$('gun').disabled=!ammo;$('gun').style.setProperty('--ammo',ammo)}
-function arms(have){$('arms').innerHTML='';if(bot('atk')&&have.length){const b=document.createElement('button');b.textContent='Start the attack';b.onclick=()=>launch(have[0]);$('arms').append(b);return}for(const k of have){const b=document.createElement('button');b.append(WEAPONS[k].name,Object.assign(document.createElement('small'),{textContent:`${left[k]} left`}));b.disabled=bot('atk');b.onclick=()=>launch(k);$('arms').append(b)}}
+// the bot draws at random from everything it still has, like cards from a shuffled deck
+function draw(){const deck=Object.keys(left).flatMap(k=>Array(left[k]).fill(k));return deck[Math.random()*deck.length|0]}
+function arms(have){$('arms').innerHTML='';if(bot('atk')&&have.length){const b=document.createElement('button');b.textContent='Start the attack';b.onclick=()=>launch(draw());$('arms').append(b);return}for(const k of have){const b=document.createElement('button');b.append(WEAPONS[k].name,Object.assign(document.createElement('small'),{textContent:`${left[k]} left`}));b.disabled=bot('atk');b.onclick=()=>launch(k);$('arms').append(b)}}
 const WAIT=10;let offered=false;
 const spare=()=>Object.keys(left).filter(k=>left[k]);
 // the next weapon is offered 10 seconds after losing one, even if debris is still falling
