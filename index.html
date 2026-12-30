@@ -1,23 +1,56 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Base Defense</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#14232b"><title>Base Defense</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#dfe5e8;--ink:#17232b;--btn:#fff;--hot:#e8590c}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#162128;--ink:#e6edf0;--btn:#24343e}}
-body{margin:0 auto;max-width:960px;padding:10px;background:var(--bg);color:var(--ink);font:16px Barlow,system-ui,sans-serif}
-h1{font:700 2.2rem 'Barlow Condensed',Impact,sans-serif;margin:0 0 6px}
-canvas{width:100%;display:block;background:#bcd3dd;border-bottom:6px solid var(--hot);touch-action:none}
-button,select{font:600 1rem Barlow,system-ui,sans-serif;padding:10px 14px;border:2px solid var(--ink);background:var(--btn);color:var(--ink);margin:4px 4px 4px 0}
-#fire{background:var(--hot);color:#fff}button:disabled{opacity:.4}
-label{display:block;margin:6px 0}input{width:100%;accent-color:var(--hot)}
-#msg{font-weight:600;min-height:3em}
-.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.pad button{padding:18px 4px;margin:0;touch-action:none;user-select:none;-webkit-user-select:none}#cross{position:absolute;width:34px;height:34px;margin:-17px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 3px #000;pointer-events:none;background:linear-gradient(#ff3b1f,#ff3b1f) center/2px 100% no-repeat,linear-gradient(#ff3b1f,#ff3b1f) center/100% 2px no-repeat}#cross[hidden]{display:none}.pad[hidden],#gun[hidden]{display:none}</style></head><body>
-<h1>Base Defense</h1>
-<select id="mode" aria-label="Game mode"><option value="attack">You attack, bot defends</option><option value="defend">You defend, bot attacks</option><option value="two">Two players, one device</option></select><select id="map" aria-label="Map"><option value="tower">Map 1: Skyscraper</option><option value="bridge">Map 2: Ravine bridge</option></select><button id="restart">New game</button>
-<div style="position:relative"><canvas id="c" width="1920" height="1080"></canvas><div id="cross" hidden></div></div><button id="aa" style="width:100%;padding:18px;touch-action:none;user-select:none;-webkit-user-select:none">Fire AA gun</button><p id="msg" aria-live="polite"></p><small id="fps"></small> <small id="gpu"></small>
-<div id="arms"></div>
-<div class="pad"><button data-k="ArrowLeft">Left</button><button data-k="ArrowUp">Climb</button><button data-k="ArrowDown">Dive</button><button data-k="ArrowRight">Right</button></div>
-<button id="gun" data-k=" " style="width:100%">Fire missile</button>
-<p>Attacker: steer with the buttons or arrow keys. Defender: before the attack, tap the ground or a roof to place the AA gun, or tap a beam to reinforce it. In the attack, drag the view to aim and hold Fire AA gun (keyboard: WASD and F).</p>
+:root{color-scheme:dark;--plate:rgba(20,35,43,.72);--edge:rgba(226,236,238,.38);--ink:#f1f5f4;--hot:#e2520a;--gap:clamp(8px,2.2vmin,18px);
+ --l:max(var(--gap),env(safe-area-inset-left));--r:max(var(--gap),env(safe-area-inset-right));--t:max(var(--gap),env(safe-area-inset-top));--b:max(var(--gap),env(safe-area-inset-bottom));--thumb:clamp(76px,21vmin,124px)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#14232b;color:var(--ink);font:600 clamp(14px,2.3vmin,20px)/1.25 'Barlow Semi Condensed','Roboto Condensed',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#game{position:fixed;inset:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,select{font:inherit;color:var(--ink);background:var(--plate);border:1.5px solid var(--edge);border-radius:4px;min-height:44px;padding:0 .85em;touch-action:manipulation;cursor:pointer}
+select{max-width:100%;text-overflow:ellipsis}select option{background:#14232b;color:var(--ink)}
+button:active{background:rgba(226,236,238,.32)}:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+.hud{position:absolute;pointer-events:none}.hud>*{pointer-events:auto}
+/* top edge: setup between attacks, status always */
+#top{left:var(--l);right:var(--r);top:var(--t);display:grid;grid-template-columns:1fr auto;gap:8px var(--gap);align-items:start}
+#setup{display:flex;flex-wrap:wrap;gap:8px}
+#sys{display:flex;gap:8px;align-items:center;justify-content:flex-end;grid-column:2}#fps{font-weight:500;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000;min-width:3.6em;text-align:right;pointer-events:none}
+#sys button{width:44px;padding:0;display:grid;place-items:center}#sys svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#status{grid-column:1/-1;justify-self:center;text-align:center;max-width:min(46em,100%);pointer-events:none;text-shadow:0 1px 2px #000,0 0 10px rgba(0,0,0,.75)}
+#msg{margin:0;font-size:1.18em;font-weight:700}#hint,#gpu{display:block;margin:.2em 0 0;font-size:1em;font-weight:600}
+body[data-phase=fly] #setup,body[data-phase=wreck] #setup{display:none}
+body[data-phase=fly] #status,body[data-phase=wreck] #status{grid-row:1;grid-column:1/-1;padding:0 110px;margin-top:8px}
+body[data-phase=fly] #sys,body[data-phase=wreck] #sys{grid-row:1}
+body:not([data-phase=idle]) #gpu{display:none}
+body[data-phase=over] #msg{font-size:clamp(24px,6vmin,52px);line-height:1.05}
+/* bottom edge between attacks: weapon choice */
+#arms{left:var(--l);right:var(--r);bottom:var(--b);display:flex;flex-wrap:wrap;justify-content:center;gap:var(--gap)}
+#arms button{min-height:clamp(52px,12vmin,76px);padding:0 1.3em;font-size:1.15em;font-weight:700;background:var(--hot);border-color:rgba(255,255,255,.55)}#arms small{display:block;font-size:.76em;font-weight:500}#arms button:active{background:#a83b05}
+/* one zone per player: full screen, or one half each */
+.zone{inset:0;display:none}
+body[data-phase=fly]:not([data-mode=defend]) #attacker,body[data-phase=fly]:not([data-mode=attack]) #gunner{display:block}
+body[data-mode=two] #attacker{right:50%;border-right:2px solid var(--ink)}body[data-mode=two] #gunner{left:50%}
+.zone>*{position:absolute;bottom:var(--b)}
+#stick{left:var(--l);width:calc(var(--thumb)*1.55);aspect-ratio:1;border-radius:50%;background:var(--plate);border:1.5px solid var(--edge);touch-action:none;cursor:grab}
+#stick svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--ink);opacity:.85}
+#knob{position:absolute;left:31%;top:31%;width:38%;height:38%;border-radius:50%;background:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.45);pointer-events:none}
+.trigger{right:var(--r);width:var(--thumb);height:var(--thumb);padding:0;border-radius:50%;background:var(--hot);border:3px solid var(--ink);line-height:1.05;font-weight:700;touch-action:none}.trigger:active,.trigger.on{background:#a83b05}
+/* one ring segment per missile left */
+#gun{border-color:transparent;background:radial-gradient(circle closest-side,var(--hot) 82%,transparent 83%),repeating-conic-gradient(#14232b 0 3deg,transparent 3deg 57deg,#14232b 57deg 60deg),conic-gradient(var(--ink) calc(var(--ammo,6)*60deg),rgba(20,35,43,.75) 0);background-origin:border-box}
+#gun:active,#gun.on{background:radial-gradient(circle closest-side,#a83b05 82%,transparent 83%),conic-gradient(var(--ink) calc(var(--ammo,6)*60deg),rgba(20,35,43,.75) 0);background-origin:border-box}
+#cross{left:50%;top:50%;bottom:auto;width:38px;height:38px;margin:-19px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 3px #000;pointer-events:none;background:linear-gradient(#ff3b1f,#ff3b1f) center/2px 100% no-repeat,linear-gradient(#ff3b1f,#ff3b1f) center/100% 2px no-repeat}
+@media(orientation:portrait){body[data-mode=two] #attacker{right:0;bottom:50%;border-right:0;border-bottom:2px solid var(--ink)}body[data-mode=two] #gunner{left:0;top:50%}#setup select{flex:1 1 9em;min-width:0}#setup{grid-column:1/-1;grid-row:2}body[data-phase=fly] #status,body[data-phase=wreck] #status{grid-row:2;padding:0;margin:0}}
+@media(orientation:landscape) and (max-height:480px){:root{--thumb:clamp(76px,25vmin,110px)}body[data-phase=over] #msg{font-size:30px}}
+</style></head><body data-phase="idle" data-mode="attack">
+<main id="game"><canvas id="c" width="1920" height="1080"></canvas>
+<section id="attacker" class="hud zone" aria-label="Attacker controls"><div id="stick" role="group" aria-label="Flight stick. Drag to steer, or use the arrow keys."><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l8 11H42zM50 94l8-11H42zM6 50l11-8v16zM94 50l-11-8v16z"/></svg><div id="knob"></div></div><button id="gun" class="trigger">Fire<br>missile</button></section>
+<section id="gunner" class="hud zone" aria-label="AA gun controls"><div id="cross"></div><button id="aa" class="trigger">Fire<br>AA gun</button></section>
+<div id="top" class="hud"><div id="setup"><select id="mode" aria-label="Game mode"><option value="attack">Attack the bot</option><option value="defend">Defend against bot</option><option value="two">Two players</option></select><select id="map" aria-label="Map"><option value="tower">Skyscraper</option><option value="bridge">Ravine bridge</option></select></div>
+<div id="sys"><span id="fps"></span><button id="restart" aria-label="New game" title="New game"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/></svg></button><button id="full" aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+<div id="status"><p id="msg" aria-live="polite"></p><small id="hint"></small><small id="gpu"></small></div></div>
+<div id="arms" class="hud"></div></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script id="sim">
 // E: Young's modulus (Pa), rho: kg/m3, A: section (m2), t/c: tensile/compressive strength (Pa)
@@ -120,7 +153,12 @@ function parts(p){const cp=Math.cos(p.pitch),sp=Math.sin(p.pitch),cy=Math.cos(p.
 <script>
 const $=id=>document.getElementById(id),cv=$('c');
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,16/9,1,6000),gl=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
-gl.setSize(1920,1080,false);gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.shadowMap.autoUpdate=false;scene.background=new THREE.Color('#bcd3dd');scene.add(new THREE.HemisphereLight(0xcfe0ff,0x6a604c,.65));scene.fog=new THREE.Fog('#c3d3e0',700,4000);
+const LONG=1920,SHORT=1080;let RW=LONG,RH=SHORT;
+function fit(){const a=Math.max(.3,innerWidth/Math.max(1,innerHeight));
+ if(a>=1){RH=Math.min(SHORT,Math.round(LONG/a));RW=Math.round(RH*a)}else{RW=Math.min(SHORT,Math.round(LONG*a));RH=Math.round(RW/a)}gl.setSize(RW,RH,false)}
+fit();addEventListener('resize',fit);
+// narrow screens see a little more height so the scene still fits across
+const widen=a=>Math.min(1.8,Math.pow(Math.max(1,1.1/a),.6));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.shadowMap.autoUpdate=false;scene.background=new THREE.Color('#bcd3dd');scene.add(new THREE.HemisphereLight(0xcfe0ff,0x6a604c,.65));scene.fog=new THREE.Fog('#c3d3e0',700,4000);
 const mesh=(geo,col,par=scene)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col}));par.add(m);return m};
 
 function tex(base,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,256,256);draw(g);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t}
@@ -278,23 +316,28 @@ function buildScenery(){remove(scenery);scenery=[];const put=(w_,h,d,x,y,z,m)=>{
 let w,left,money,phase,plane,shots,rods=[],balls=[],craft,clock,cool,gcool;const keys={};
 const say=t=>$('msg').textContent=t,bot=side=>$('mode').value===(side==='def'?'attack':'defend');
 function remove(a){a.forEach(m=>scene.remove(m))}
-function reset(){clearFX();cine=null;if(leaving){scene.remove(leaving.m);leaving=null}const key=$('map').value,M=MAPS[key];debris.forEach(d=>scene.remove(d.m));debris=[];if(w){remove(rods);remove(balls);remove(shots);craft&&scene.remove(craft)}
+function reset(){letGo();clearFX();cine=null;if(leaving){scene.remove(leaving.m);leaving=null}const key=$('map').value,M=MAPS[key];debris.forEach(d=>scene.remove(d.m));debris=[];if(w){remove(rods);remove(balls);remove(shots);craft&&scene.remove(craft)}
  w=world(key);left={...M.arms};money=1200;plane=craft=null;shots=[];balls=[];
  rods=[MATS.steel,broken].map(mt=>{const m=new THREE.InstancedMesh(GEO.steel,mt,w.beams.length);m.castShadow=true;m.frustumCulled=false;scene.add(m);return m});buildPanels();buildScenery();gun.position.set(...MAPS[key].flak);if(key==='tower')gun.position.y=0;aim.yaw=Math.PI;aim.pitch=.15;
  weigh(w);for(let i=0;i<2400;i++)step(w,true);idle()}
 function idle(){phase='idle';
  if(fallen(w))return end('The core is down. Attacker wins.');
  const have=Object.keys(left).filter(k=>left[k]);if(!have.length)return end('The core still stands. Defender wins.');
- say(`Attacker: choose a weapon. Defender budget: ${money}.`);arms(have);}
-function end(t){phase='over';say(t);arms([])}
-function arms(have){$('arms').innerHTML='';if(bot('atk')&&have.length){const b=document.createElement('button');b.textContent='Start the attack';b.onclick=()=>launch(have[0]);$('arms').append(b);return}for(const k of have){const b=document.createElement('button');b.textContent=`${WEAPONS[k].name} (${left[k]})`;b.disabled=bot('atk');b.onclick=()=>launch(k);$('arms').append(b)}}
+ say(`Defender budget: ${money}`);arms(have);}
+function end(t){phase='over';say(t);arms([]);const b=document.createElement('button');b.textContent='New game';b.onclick=reset;$('arms').append(b)}
+const HINT={attack:'Pick a weapon to start the attack.',defend:'Tap the ground or a roof to place the AA gun. Tap a beam to reinforce it.',two:'Defender: tap to place the AA gun or reinforce a beam. Attacker: pick a weapon.'},
+ FLY={attack:'',defend:'Drag to aim, also from the fire button.',two:''};
+let shown='';
+function hud(){const m=$('mode').value,ammo=plane?plane.ammo:0,k=phase+m+ammo+(plane?plane.type:'')+(clock>5);if(k===shown)return;shown=k;const d=document.body.dataset;d.phase=phase;d.mode=m;
+ $('hint').textContent=phase==='idle'?HINT[m]:phase==='fly'&&clock<=5?FLY[m]:'';$('gun').hidden=!plane||!WEAPONS[plane.type].gun;$('gun').disabled=!ammo;$('gun').style.setProperty('--ammo',ammo)}
+function arms(have){$('arms').innerHTML='';if(bot('atk')&&have.length){const b=document.createElement('button');b.textContent='Start the attack';b.onclick=()=>launch(have[0]);$('arms').append(b);return}for(const k of have){const b=document.createElement('button');b.append(WEAPONS[k].name,Object.assign(document.createElement('small'),{textContent:`${left[k]} left`}));b.disabled=bot('atk');b.onclick=()=>launch(k);$('arms').append(b)}}
 function launch(type){if(phase!=='idle')return;const W=WEAPONS[type];left[type]--;arms([]);phase='fly';clock=0;cool=gcool=0;cine=null;w.round++;w.age=0;focus=null;for(const n of w.nodes){n.sx=n.x;n.sy=n.y;n.sz=n.z}
  plane={type,x:-700,y:MAPS[w.map].spawn,z:(Math.random()-.5)*200,aim:MAPS[w.map].target.map(v=>v+(Math.random()-.5)*(w.map==='tower'?80:48)),v:W.v,hp:W.hp,pitch:0,yaw:0,roll:0,q:0,vs:0,ct:0,cc:0,dmg:{},burn:{},ammo:W.gun||0};plane.yaw=Math.atan2(-plane.z,700);plane.pitch=0;
  craft=model(type);scene.add(craft);
- say(`${W.name} inbound.${W.gun?' 6 missiles.':''}`);$('gun').disabled=!W.gun}
+ say(`${W.name} inbound.${W.gun?' 6 missiles.':''}`);}
 const tmp=new THREE.Vector3();
 let cine=null,focus=null,leaving=null,quiet=0,waited=0;
-function aftermath(text){w.age=0;plane=null;phase='wreck';quiet=waited=0;if(text)say(text)}
+function aftermath(text){letGo();w.age=0;plane=null;phase='wreck';quiet=waited=0;if(text)say(text)}
 function wreck(explode){const shot=plane.hp<=0,ps=parts(plane),W=WEAPONS[plane.type],old=craft,big=plane.type==='jumbo'?4.5:plane.type==='f16'?2:1;craft=null;old.updateMatrixWorld();scene.remove(old);focus={x:plane.x,y:plane.y,z:plane.z};w.awake=2;
  if(W.boom){const R=W.boom*MAPS[w.map].boom;blast(w,plane,R);boom(plane,shot?R*.5:R*.75);
   if(!shot)w.nodes.filter(n=>Math.hypot(n.x-focus.x,n.y-focus.y,n.z-focus.z)<R*1.3).slice(0,5).forEach(n=>ignite(n,3.2,14))}
@@ -346,7 +389,7 @@ function place(e){const r=cv.getBoundingClientRect(),ray=new THREE.Raycaster();r
  const hit=ray.intersectObjects(scenery)[0];if(!hit)return;gun.position.copy(hit.point);say('AA gun placed. Start the attack when ready.')}
 function pose(){craft.position.copy(V(plane));craft.rotation.set(plane.roll,-plane.yaw,plane.pitch,'YZX');craft.updateMatrixWorld()}
 function fly(dt){const W=WEAPONS[plane.type],J=plane.type==='jumbo',D=k=>plane.dmg[k]||0;clock+=dt;
- let turn=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),climb=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);
+ let turn=Math.max(-1,Math.min(1,stick.x+(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))),climb=Math.max(-1,Math.min(1,stick.y+(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0)));
  if(bot('atk')){const [ax,ay,az]=plane.aim,x=ax-plane.x,y=ay-plane.y,z=az-plane.z,d=Math.hypot(x,z),e=Math.atan2(z,x)-plane.yaw,a=Math.atan2(Math.sin(e),Math.cos(e)),pe=Math.atan2(y,d)-plane.pitch;
   const away=W.gun&&d<150;turn=away?0:Math.max(-1,Math.min(1,a*4));climb=away?1:Math.max(-1,Math.min(1,pe*5));if(W.gun&&d<450&&Math.abs(a)<.1)keys[' ']=true;else keys[' ']=false}
  const [bank,rr,kr]={jumbo:[.6,.45,1.3],missile:[1,2,4],f16:[1.35,3.5,4]}[plane.type],clamp=(v,m)=>Math.max(-m,Math.min(m,v)),ease=(v,t,m)=>v+clamp(t-v,m);
@@ -386,9 +429,21 @@ function bullets(dt){for(const m of [...shots]){const u=m.u;let hit=false;
   else if(p.y<1||inSolid(p)||nearBeam(p,2.5)){hit=true;const R=9*MAPS[w.map].boom;blast(w,p,R);boom(p,R*.7);focus={x:p.x,y:p.y,z:p.z};const n=w.nodes.find(n=>Math.hypot(n.x-p.x,n.y-p.y,n.z-p.z)<R*1.4);if(n)ignite(n,2.4,12)}
   if(u.kind==='aam'&&i%2===0){emit(STEAM,p.x,p.y,p.z,rnd(.6),rnd(.6),rnd(.6),.9,1.3,1.6);emit(FIRE,p.x,p.y,p.z,0,0,0,.6,.16,.2)}}
  if(hit||(u.life-=dt)<0||m.position.y<0){scene.remove(m);shots.splice(shots.indexOf(m),1)}}}
-document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=()=>keys[b.dataset.k]=true;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[b.dataset.k]=false});
+const stick={x:0,y:0,id:null};
+function moveStick(e){const r=$('stick').getBoundingClientRect(),R=r.width*.31;let x=(e.clientX-r.left-r.width/2)/R,y=(r.top+r.height/2-e.clientY)/R;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}$('knob').style.transform=`translate(${x*R}px,${-y*R}px)`;const soft=v=>Math.abs(v)<.12?0:(v-Math.sign(v)*.12)/.88;stick.x=soft(x);stick.y=soft(y)}
+function freeStick(){stick.x=stick.y=0;stick.id=null;$('knob').style.transform=''}
+$('stick').onpointerdown=e=>{e.preventDefault();stick.id=e.pointerId;$('stick').setPointerCapture(e.pointerId);moveStick(e)};$('stick').onpointermove=e=>{if(e.pointerId===stick.id)moveStick(e)};$('stick').onpointerup=$('stick').onpointercancel=$('stick').onlostpointercapture=freeStick;
+// triggers fire while held; dragging from the AA trigger also aims
+function trigger(id,key,aims){const b=$(id);let p=null;const off=()=>{p=null;keys[key]=false;b.classList.remove('on')};b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);p={id:e.pointerId,x:e.clientX,y:e.clientY};keys[key]=true;b.classList.add('on')};b.onpointermove=e=>{if(aims&&p&&p.id===e.pointerId){aimBy(e.clientX-p.x,e.clientY-p.y);p.x=e.clientX;p.y=e.clientY}};b.onpointerup=b.onpointercancel=b.onlostpointercapture=off}
+const aimBy=(x,y)=>{aim.yaw+=x*.004;aim.pitch=Math.max(-.2,Math.min(1.3,aim.pitch-y*.004))};
+trigger('gun',' ');trigger('aa','aa',true);
+function letGo(){freeStick();keys[' ']=keys.aa=false;drag=null;for(const id of ['gun','aa'])$(id).classList.remove('on')}
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});addEventListener('contextmenu',e=>e.preventDefault());
+// full screen: a button, plus automatically on the first tap on a touch screen
+{const root=document.documentElement,go=root.requestFullscreen||root.webkitRequestFullscreen,on=()=>document.fullscreenElement||document.webkitFullscreenElement,ok=go&&(document.fullscreenEnabled||document.webkitFullscreenEnabled),enter=()=>{try{const p=go.call(root,{navigationUI:'hide'});p&&p.catch(()=>{})}catch(e){}};
+ if(ok){$('full').hidden=false;$('full').onclick=()=>on()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):enter();
+  if(matchMedia('(pointer:coarse)').matches){const first=e=>{if(e.target.closest('select,#sys'))return;removeEventListener('click',first,true);if(!on())enter()};addEventListener('click',first,true)}}}
 onkeydown=e=>{if(phase==='fly'&&(e.key===' '||e.key.startsWith('Arrow'))){e.preventDefault();keys[e.key]=true}};onkeyup=e=>keys[e.key]=false;addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
-$('aa').onpointerdown=()=>keys.aa=true;$('aa').onpointerup=$('aa').onpointerleave=$('aa').onpointercancel=()=>keys.aa=false;
 const FOV=40,TAN=Math.tan(FOV*Math.PI/360),cineDir=(az,el)=>new THREE.Vector3(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az));
 // everything damaged in this attack: wreckage, broken members and displaced joints
 function ruins(){const P=[],hit=w.beams.filter(b=>b.dead&&!b.ghost&&b.round===w.round).map(b=>w.nodes[b.a]),mid=k=>hit.reduce((a,n)=>a+n[k],0)/hit.length,cx=mid('sx'),cz=mid('sz');
@@ -400,8 +455,8 @@ function ruins(){const P=[],hit=w.beams.filter(b=>b.dead&&!b.ghost&&b.round===w.
  if(P.length<8)return P;const m=k=>P.map(p=>p[k]).sort((a,b)=>a-b)[P.length>>1],x=m('x'),y=m('y'),z=m('z');
  return P.map(p=>[Math.hypot(p.x-x,p.y-y,p.z-z),p]).sort((a,b)=>a[0]-b[0]).slice(0,Math.ceil(P.length*.86)).map(a=>a[1])}
 // centre and distance at which all points just fill the frame from a given direction
-function frameUp(P,az,el){const d=cineDir(az,el),r=new THREE.Vector3(-Math.sin(az),0,Math.cos(az)),u=new THREE.Vector3().crossVectors(r,d);if(u.y<0)u.negate();const q=P.map(p=>[p.x*r.x+p.z*r.z,p.x*u.x+p.y*u.y+p.z*u.z,p.x*d.x+p.y*d.y+p.z*d.z]),lo=[0,1,2].map(i=>Math.min(...q.map(a=>a[i]))),hi=[0,1,2].map(i=>Math.max(...q.map(a=>a[i]))),c=[0,1,2].map(i=>(lo[i]+hi[i])/2);
- const dist=Math.max(...q.map(a=>Math.max((Math.abs(a[1]-c[1])+4)/TAN,(Math.abs(a[0]-c[0])+4)/(TAN*16/9))+a[2]-c[2]))*1.12;
+function frameUp(P,az,el){const A=RW/RH,W=widen(A);const d=cineDir(az,el),r=new THREE.Vector3(-Math.sin(az),0,Math.cos(az)),u=new THREE.Vector3().crossVectors(r,d);if(u.y<0)u.negate();const q=P.map(p=>[p.x*r.x+p.z*r.z,p.x*u.x+p.y*u.y+p.z*u.z,p.x*d.x+p.y*d.y+p.z*d.z]),lo=[0,1,2].map(i=>Math.min(...q.map(a=>a[i]))),hi=[0,1,2].map(i=>Math.max(...q.map(a=>a[i]))),c=[0,1,2].map(i=>(lo[i]+hi[i])/2);
+ const dist=Math.max(...q.map(a=>Math.max((Math.abs(a[1]-c[1])+4)/(TAN*W),(Math.abs(a[0]-c[0])+4)/(TAN*W*A))+a[2]-c[2]))*1.12;
  return{at:new THREE.Vector3().addScaledVector(r,c[0]).addScaledVector(u,c[1]).addScaledVector(d,c[2]),dist:Math.max(34,Math.min(1100,dist))}}
 // how much scenery hides the scene from there
 function hiddenBy(P,az,el){const g=frameUp(P,az,el),eye=g.at.clone().addScaledVector(cineDir(az,el),g.dist);if(eye.y<4||inSolid(eye))return 9;const T=w.map==='tower',bx=T?25:9,bz=T?25:52,lo=T?0:27,hi=w.nodes[w.core].y+(T?3:14),inBase=(p,m=0)=>Math.abs(p.x)<bx+m&&Math.abs(p.z)<bz+m&&p.y>lo-m&&p.y<hi+m;let n=inBase(eye,14)?6:0;for(let i=0;i<14;i++){const p=P[(i*P.length/14)|0];for(let k=1;k<30;k++){const t=.03+k/31*.97;tmp.set(p.x+(eye.x-p.x)*t,p.y+1.5+(eye.y-p.y)*t,p.z+(eye.z-p.z)*t);if(inSolid(tmp)){n++;break}if(!inBase(p)&&inBase(tmp)){n+=.6;break}}}return n}
@@ -416,10 +471,10 @@ function direct(dt){const home=phase==='idle'||cine&&cine.home,v=MAPS[w.map].vie
  cine.at.lerp(g.at,k);cine.az+=Math.atan2(Math.sin(cine.gaz-cine.az),Math.cos(cine.gaz-cine.az))*turnK;cine.el+=(cine.gel-cine.el)*turnK;cine.dist+=(g.dist-cine.dist)*(1-Math.exp(-dt*2.2));cine.fov+=(FOV-cine.fov)*turnK;
  cine.eye.copy(cine.at).addScaledVector(cineDir(cine.az,cine.el),cine.dist);const roof=solidAt(w,cine.eye.x,cine.eye.y,cine.eye.z);cine.eye.y=Math.max(roof?roof.y+4:4,cine.eye.y);cam.position.copy(cine.eye);cam.lookAt(cine.at);return cine.fov}
 let drag=null;
-cv.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;aim.yaw+=(e.clientX-drag.x)*.004;aim.pitch=Math.max(-.2,Math.min(1.3,aim.pitch-(e.clientY-drag.y)*.004));drag.x=e.clientX;drag.y=e.clientY};
+cv.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;aimBy(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY};
 cv.onpointerup=cv.onpointercancel=()=>drag=null;
 cv.onpointerdown=e=>{const r=cv.getBoundingClientRect(),at=p=>{const v=V(p).project(cam);return v.z>1?1e9:Math.hypot((v.x+1)/2*r.width+r.left-e.clientX,(1-v.y)/2*r.height+r.top-e.clientY)};
- if(phase==='fly'){if(human()){cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY}}return}
+ if(phase==='fly'){const two=$('mode').value==='two',wide=r.width>r.height;if(human()&&(!two||(wide?e.clientX-r.left>r.width/2:e.clientY-r.top>r.height/2))){cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY}}return}
  if(phase!=='idle'||bot('def'))return;
  let best,bd=18;for(const b of w.beams){if(b.ghost)continue;const d=at(V(w.nodes[b.a]).add(V(w.nodes[b.b])).multiplyScalar(.5));if(d<bd){bd=d;best=b}}
  if(!best)return place(e);const p=w.nodes[best.a],q=w.nodes[best.b];
@@ -452,15 +507,15 @@ function frame(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;cool-=dt;clock
  else fov=direct(dt);
   turret.rotation.y=-aim.yaw;barrels.rotation.z=aim.pitch;if(!human()&&plane){turret.rotation.y=-Math.atan2(plane.z-gun.position.z,plane.x-gun.position.x);barrels.rotation.z=Math.atan2(plane.y-gun.position.y,Math.hypot(plane.x-gun.position.x,plane.z-gun.position.z))}
  marker.visible=phase==='idle';marker.position.set(gun.position.x,gun.position.y+14,gun.position.z);
- const action=phase==='fly',split=action&&$('mode').value==='two',gunner=action&&$('mode').value==='defend',cross=$('cross');
- $('aa').hidden=!human();document.querySelector('.pad').hidden=$('gun').hidden=bot('atk');cross.hidden=!(human()&&action);cross.style.left=split?'75%':'50%';cross.style.top='50%';
- const view=(x,width)=>{gl.setViewport(x,0,width,1080);gl.setScissor(x,0,width,1080);cam.fov=fov;cam.aspect=width/1080;cam.updateProjectionMatrix();cam.updateMatrixWorld();gl.render(scene,cam)};
+ const action=phase==='fly',split=action&&$('mode').value==='two',gunner=action&&$('mode').value==='defend';
+ hud();
+ const view=(x,y,width,height)=>{const a=width/height;gl.setViewport(x,y,width,height);gl.setScissor(x,y,width,height);cam.fov=Math.atan(Math.tan(fov*Math.PI/360)*widen(a))*360/Math.PI;cam.aspect=a;cam.updateProjectionMatrix();cam.updateMatrixWorld();gl.render(scene,cam)};
  if(!skyBaked){skyBaked=true;const cc=new THREE.CubeCamera(1,6000,skyRT);cc.position.set(0,100,0);gl.setScissorTest(false);cc.update(gl,skyScene);scene.background=skyRT.texture}
  FX.t.value+=dt;flushFX();
  gl.shadowMap.needsUpdate=(frameNo++%6)===0;gl.setScissorTest(true);
- if(split){view(0,960);gunCam();view(960,960)}else{if(gunner)gunCam();view(0,1920)}
+ if(split){const w2=RW>>1,h2=RH>>1,wide=RW>RH;wide?view(0,0,w2,RH):view(0,h2,RW,RH-h2);gunCam();wide?view(w2,0,RW-w2,RH):view(0,0,RW,h2)}else{if(gunner)gunCam();view(0,0,RW,RH)}
  requestAnimationFrame(frame)}
 {const c=gl.getContext&&gl.getContext(),x=c&&c.getExtension('WEBGL_debug_renderer_info'),name=c?String(c.getParameter(x?x.UNMASKED_RENDERER_WEBGL:c.RENDERER)):'';
- if(name)$('gpu').textContent=/swiftshader|llvmpipe|software/i.test(name)?`Software rendering (${name}). Turn on hardware or graphics acceleration in your browser settings, then reload.`:`Graphics: ${name}`}
+ if(name)$('gpu').textContent=/swiftshader|llvmpipe|software/i.test(name)?'Slow software rendering. Turn on graphics acceleration in your browser settings, then reload.':''}
 reset();requestAnimationFrame(frame);
 </script></body></html>
