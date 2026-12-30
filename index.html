@@ -10,14 +10,14 @@ button,select{font:600 1rem Barlow,system-ui,sans-serif;padding:10px 14px;border
 #fire{background:var(--hot);color:#fff}button:disabled{opacity:.4}
 label{display:block;margin:6px 0}input{width:100%;accent-color:var(--hot)}
 #msg{font-weight:600;min-height:3em}
-.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.pad button{padding:18px 4px;margin:0;touch-action:none;user-select:none;-webkit-user-select:none}</style></head><body>
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.pad button{padding:18px 4px;margin:0;touch-action:none;user-select:none;-webkit-user-select:none}#cross{position:absolute;width:34px;height:34px;margin:-17px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 3px #000;pointer-events:none;background:linear-gradient(#ff3b1f,#ff3b1f) center/2px 100% no-repeat,linear-gradient(#ff3b1f,#ff3b1f) center/100% 2px no-repeat}#cross[hidden]{display:none}.pad[hidden],#gun[hidden]{display:none}</style></head><body>
 <h1>Base Defense</h1>
 <select id="mode" aria-label="Game mode"><option value="attack">You attack, bot defends</option><option value="defend">You defend, bot attacks</option><option value="two">Two players, one device</option></select><select id="map" aria-label="Map"><option value="tower">Map 1: Skyscraper</option><option value="bridge">Map 2: Ravine bridge</option></select><button id="restart">New game</button>
-<canvas id="c" width="1920" height="1080"></canvas><p id="msg" aria-live="polite"></p>
+<div style="position:relative"><canvas id="c" width="1920" height="1080"></canvas><div id="cross" hidden></div></div><button id="aa" style="width:100%;padding:18px;touch-action:none;user-select:none;-webkit-user-select:none">Fire AA gun</button><p id="msg" aria-live="polite"></p>
 <div id="arms"></div>
 <div class="pad"><button data-k="ArrowLeft">Left</button><button data-k="ArrowUp">Climb</button><button data-k="ArrowDown">Dive</button><button data-k="ArrowRight">Right</button></div>
 <button id="gun" data-k=" " style="width:100%">Fire missile</button>
-<p>Attacker: steer with the buttons or arrow keys. Defender: tap the aircraft to fire flak. Before the attack, tap beams to reinforce them. Bring down the orange core to win.</p>
+<p>Attacker: steer with the buttons or arrow keys. Defender: before the attack, tap the ground or a roof to place the AA gun, or tap a beam to reinforce it. In the attack, drag the view to aim and hold Fire AA gun (keyboard: WASD and F).</p>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script id="sim">
 // E: Young's modulus (Pa), rho: kg/m3, A: section (m2), t/c: tensile/compressive strength (Pa)
@@ -190,15 +190,14 @@ const say=t=>$('msg').textContent=t,bot=side=>$('mode').value===(side==='def'?'a
 function remove(a){a.forEach(m=>scene.remove(m))}
 function reset(){const key=$('map').value,M=MAPS[key];debris.forEach(d=>scene.remove(d.m));debris=[];if(w){remove(rods);remove(balls);remove(shots);remove(puffs.map(p=>p.m));craft&&scene.remove(craft)}
  w=world(key);left={...M.arms};money=1200;plane=craft=null;shots=[];puffs=[];balls=[];after=0;
- rods=w.beams.map(()=>{const m=new THREE.Mesh(box,MATS.steel);m.castShadow=true;scene.add(m);return m});buildPanels();buildScenery();
+ rods=w.beams.map(()=>{const m=new THREE.Mesh(box,MATS.steel);m.castShadow=true;scene.add(m);return m});buildPanels();buildScenery();gun.position.set(...MAPS[key].flak);if(key==='tower')gun.position.y=0;aim.yaw=Math.PI;aim.pitch=.15;
  weigh(w);for(let i=0;i<2400;i++)step(w,true);idle()}
 function idle(){phase='idle';
  if(fallen(w))return end('The core is down. Attacker wins.');
  const have=Object.keys(left).filter(k=>left[k]);if(!have.length)return end('The core still stands. Defender wins.');
- say(`Attacker: choose a weapon. Defender budget: ${money}.`);arms(have);
- if(bot('atk'))setTimeout(((g)=>()=>g===w&&phase==='idle'&&launch(have[0]))(w),1500)}
+ say(`Attacker: choose a weapon. Defender budget: ${money}.`);arms(have);}
 function end(t){phase='over';say(t);arms([])}
-function arms(have){$('arms').innerHTML='';for(const k of have){const b=document.createElement('button');b.textContent=`${WEAPONS[k].name} (${left[k]})`;b.disabled=bot('atk');b.onclick=()=>launch(k);$('arms').append(b)}}
+function arms(have){$('arms').innerHTML='';if(bot('atk')&&have.length){const b=document.createElement('button');b.textContent='Start the attack';b.onclick=()=>launch(have[0]);$('arms').append(b);return}for(const k of have){const b=document.createElement('button');b.textContent=`${WEAPONS[k].name} (${left[k]})`;b.disabled=bot('atk');b.onclick=()=>launch(k);$('arms').append(b)}}
 function launch(type){if(phase!=='idle')return;const W=WEAPONS[type];left[type]--;arms([]);phase='fly';clock=0;cool=gcool=0;
  plane={type,x:-700,y:MAPS[w.map].spawn,z:(Math.random()-.5)*200,aim:MAPS[w.map].target.map(v=>v+(Math.random()-.5)*(w.map==='tower'?80:48)),v:W.v,hp:W.hp,pitch:0,yaw:0,roll:0,q:0,bias:0,ammo:W.gun||0};plane.yaw=Math.atan2(-plane.z,700);plane.pitch=0;
  craft=model(type);scene.add(craft);
@@ -211,7 +210,7 @@ function wreck(explode){const ps=parts(plane),W=WEAPONS[plane.type],old=craft;cr
   for(const o of [...old.children]){o.getWorldPosition(tmp);let near=balls[0];for(const m of balls)if(m.position.distanceTo(tmp)<near.position.distanceTo(tmp))near=m;scene.add(o);old.localToWorld(o.position);o.quaternion.premultiply(old.quaternion);near.attach(o)}}
  plane=null;phase='wreck';after=5}
 function shoot(from,dir,speed,kind){const m=mesh(sph,kind==='flak'?'#222':'#e8e8e8');m.scale.setScalar(.8);m.position.copy(from);m.u={v:dir.normalize().multiplyScalar(speed),kind,life:kind==='flak'?2.5:4};shots.push(m)}
-function flak(){if(!plane||cool>0)return;cool=.6;const from=new THREE.Vector3(...MAPS[w.map].flak),t=V(plane).distanceTo(from)/600,c=parts(plane)[2],
+function flak(){if(!plane||cool>0)return;cool=.6;const from=gun.position.clone().add(new THREE.Vector3(0,2,0)),t=V(plane).distanceTo(from)/600,c=parts(plane)[2],
  aim=new THREE.Vector3(c.x+c.vx*t,c.y+c.vy*t,c.z+c.vz*t),err=V(plane).distanceTo(from)*(bot('def')?.06:.015);
  aim.x+=(Math.random()-.5)*err;aim.y+=(Math.random()-.5)*err;aim.z+=(Math.random()-.5)*err;shoot(from,aim.sub(from),600,'flak')}
 const Z=new THREE.Vector3(0,0,1);let debris=[];
@@ -221,6 +220,17 @@ function damage(){const loose=craft.children.filter(o=>o.userData.loose);if(!loo
   else{o.material=o.material.clone();o.material.color.multiplyScalar(.3);o.userData.hit=1}}}
 const inSolid=p=>w.solid.some(b=>p.y<b.y&&Math.abs(p.x-b.x)<b.w/2&&Math.abs(p.z-b.z)<b.d/2),seg=new THREE.Line3(),near=new THREE.Vector3(),
 nearBeam=(p,r)=>{const v=new THREE.Vector3(p.x,p.y,p.z);return w.beams.find(b=>{if(b.dead)return false;seg.start.copy(w.nodes[b.a]);seg.end.copy(w.nodes[b.b]);return seg.closestPointToPoint(v,true,near).distanceTo(v)<r})};
+const gun=new THREE.Group(),turret=new THREE.Group(),barrels=new THREE.Group(),aim={yaw:Math.PI,pitch:.15};scene.add(gun);gun.add(turret);turret.add(barrels);
+{const olive=new THREE.MeshStandardMaterial({color:'#56603f'}),metal=new THREE.MeshStandardMaterial({color:'#2b2f33'}),part=(g,m,p,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
+ part(new THREE.CylinderGeometry(2.2,2.6,.7,20),olive,gun,0,.35,0);part(new THREE.BoxGeometry(2.4,1.1,2.4),olive,turret,0,1.2,0);barrels.position.y=1.9;
+ for(const z of [-.6,.6]){part(new THREE.CylinderGeometry(.14,.18,4.2,10),metal,barrels,2,0,z).rotation.z=-Math.PI/2;part(new THREE.BoxGeometry(1.4,.5,.4),metal,barrels,-.2,0,z)}}
+const marker=mesh(new THREE.ConeGeometry(3,6,12),'#ffd23f');marker.rotation.x=Math.PI;
+const human=()=>!bot('def'),aimDir=()=>new THREE.Vector3(Math.cos(aim.pitch)*Math.cos(aim.yaw),Math.sin(aim.pitch),Math.cos(aim.pitch)*Math.sin(aim.yaw));
+function gunCam(){const d=aimDir();cam.position.set(gun.position.x-Math.cos(aim.yaw)*10,gun.position.y+4,gun.position.z-Math.sin(aim.yaw)*10);cam.lookAt(cam.position.clone().add(d))}
+function fireAA(){if(cool>0)return;cool=.12;const d=aimDir(),eye=new THREE.Vector3(gun.position.x-Math.cos(aim.yaw)*10,gun.position.y+4,gun.position.z-Math.sin(aim.yaw)*10),
+ point=eye.clone().addScaledVector(d,plane?eye.distanceTo(V(plane)):400),from=gun.position.clone().add(new THREE.Vector3(0,1.9,0)).addScaledVector(d,4);shoot(from,point.sub(from),800,'flak')}
+function place(e){const r=cv.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);
+ const hit=ray.intersectObjects(scenery)[0];if(!hit)return;gun.position.copy(hit.point);say('AA gun placed. Start the attack when ready.')}
 function fly(dt){const W=WEAPONS[plane.type],hurt=.4+.6*plane.hp/W.hp;clock+=dt;
  let turn=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),climb=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);
  if(bot('atk')){const [ax,ay,az]=plane.aim,x=ax-plane.x,y=ay-plane.y,z=az-plane.z,d=Math.hypot(x,z),e=Math.atan2(z,x)-plane.yaw,a=Math.atan2(Math.sin(e),Math.cos(e)),pe=Math.atan2(y,d)-plane.pitch;
@@ -237,7 +247,7 @@ function fly(dt){const W=WEAPONS[plane.type],hurt=.4+.6*plane.hp/W.hp;clock+=dt;
  const c=Math.cos(plane.pitch),f=new THREE.Vector3(c*Math.cos(plane.yaw),Math.sin(plane.pitch),c*Math.sin(plane.yaw));
  plane.x+=f.x*plane.v*dt;plane.y+=f.y*plane.v*dt;plane.z+=f.z*plane.v*dt;
  if(keys[' ']&&plane.ammo>0&&gcool<=0){gcool=1;plane.ammo--;shoot(V(plane).addScaledVector(f,10),f.clone(),350,'aam')}
- if(bot('def')&&V(plane).length()<450&&Math.random()<dt*1.2)flak();
+ if(bot('def')&&gun.position.distanceTo(V(plane))<550&&Math.random()<dt*1.2)flak();
  if(plane.hp<W.hp&&Math.random()<dt*15)puff(plane,1.5,'#444',1);
  if(parts(plane).some(q=>q.y<q.r||inSolid(q)||nearBeam(q,q.r+.8)))wreck(true);
  else if(clock>30||V(plane).length()>900){scene.remove(craft);craft=plane=null;phase='wreck';after=1}}
@@ -248,17 +258,23 @@ function bullets(dt){for(const m of [...shots]){const u=m.u;let hit=false;
   if(u.kind==='aam'&&i%4===0)puff(p,.6,'#ccc',.4)}
  if(hit||(u.life-=dt)<0||m.position.y<0){scene.remove(m);shots.splice(shots.indexOf(m),1)}}}
 document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=()=>keys[b.dataset.k]=true;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[b.dataset.k]=false});
-onkeydown=e=>{if(phase==='fly'&&(e.key===' '||e.key.startsWith('Arrow'))){e.preventDefault();keys[e.key]=true}};onkeyup=e=>keys[e.key]=false;
+onkeydown=e=>{if(phase==='fly'&&(e.key===' '||e.key.startsWith('Arrow'))){e.preventDefault();keys[e.key]=true}};onkeyup=e=>keys[e.key]=false;addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
+$('aa').onpointerdown=()=>keys.aa=true;$('aa').onpointerup=$('aa').onpointerleave=$('aa').onpointercancel=()=>keys.aa=false;
+let drag=null;
+cv.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;aim.yaw+=(e.clientX-drag.x)*.004;aim.pitch=Math.max(-.2,Math.min(1.3,aim.pitch-(e.clientY-drag.y)*.004));drag.x=e.clientX;drag.y=e.clientY};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
 cv.onpointerdown=e=>{const r=cv.getBoundingClientRect(),at=p=>{const v=V(p).project(cam);return v.z>1?1e9:Math.hypot((v.x+1)/2*r.width+r.left-e.clientX,(1-v.y)/2*r.height+r.top-e.clientY)};
- if(phase==='fly'){if(!bot('def')&&at(plane)<70)flak();return}
- if(phase!=='idle'||bot('def'))return;let best,bd=18;for(const b of w.beams){const d=at(V(w.nodes[b.a]).add(V(w.nodes[b.b])).multiplyScalar(.5));if(d<bd){bd=d;best=b}}
- if(!best)return;const p=w.nodes[best.a],q=w.nodes[best.b];
+ if(phase==='fly'){if(human()){cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY}}return}
+ if(phase!=='idle'||bot('def'))return;
+ let best,bd=18;for(const b of w.beams){const d=at(V(w.nodes[b.a]).add(V(w.nodes[b.b])).multiplyScalar(.5));if(d<bd){bd=d;best=b}}
+ if(!best)return place(e);const p=w.nodes[best.a],q=w.nodes[best.b];
  if(money<60||Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)>best.L*1.2||!best.dead&&best.up>1)return say(`Can't rebuild or reinforce that. Budget ${money}.`);
  money-=60;if(!best.dead){best.s*=2;best.up=(best.up||0)+1}Object.assign(best,{dead:false,hp:1,plastic:0,rest:best.L});weigh(w);say(`Beam reinforced. Budget ${money}.`)};
 $('restart').onclick=$('mode').onchange=$('map').onchange=reset;
 let last=0,acc=0;
 function frame(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;cool-=dt;gcool-=dt;
  if(phase==='fly')fly(dt);
+ if(human()&&phase==='fly'){aim.yaw+=((keys.KeyD?1:0)-(keys.KeyA?1:0))*dt;aim.pitch=Math.max(-.2,Math.min(1.3,aim.pitch+((keys.KeyW?1:0)-(keys.KeyS?1:0))*dt));if(keys.aa||keys.KeyF)fireAA()}
  acc+=dt;while(acc>DT){acc-=DT;if(phase!=='idle')step(w)}
  if(phase!=='idle')collide(w);
  bullets(dt);
@@ -272,6 +288,13 @@ function frame(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;cool-=dt;gcool
  if(plane){craft.position.copy(V(plane));craft.rotation.set(plane.roll,-plane.yaw,plane.pitch,'YZX');const k=plane.type==='jumbo'?110:40,c=Math.cos(plane.yaw),s=Math.sin(plane.yaw);
   cam.position.set(plane.x-c*k,Math.max(5,plane.y+k*.35),plane.z-s*k);cam.lookAt(plane.x+c*40,plane.y,plane.z+s*40)}
  else{const v=MAPS[w.map].view;cam.position.set(v[0],v[1],v[2]);cam.lookAt(v[3],v[4],v[5])}
- cam.updateMatrixWorld();gl.render(scene,cam);requestAnimationFrame(frame)}
+  turret.rotation.y=-aim.yaw;barrels.rotation.z=aim.pitch;if(!human()&&plane){turret.rotation.y=-Math.atan2(plane.z-gun.position.z,plane.x-gun.position.x);barrels.rotation.z=Math.atan2(plane.y-gun.position.y,Math.hypot(plane.x-gun.position.x,plane.z-gun.position.z))}
+ marker.visible=phase==='idle';marker.position.set(gun.position.x,gun.position.y+14,gun.position.z);
+ const action=phase==='fly'||phase==='wreck',split=action&&$('mode').value==='two',gunner=action&&$('mode').value==='defend',cross=$('cross');
+ $('aa').hidden=!human();document.querySelector('.pad').hidden=$('gun').hidden=bot('atk');cross.hidden=!(human()&&action);cross.style.left=split?'75%':'50%';cross.style.top='50%';
+ const view=(x,width)=>{gl.setViewport(x,0,width,1080);gl.setScissor(x,0,width,1080);cam.aspect=width/1080;cam.updateProjectionMatrix();cam.updateMatrixWorld();gl.render(scene,cam)};
+ gl.setScissorTest(true);
+ if(split){view(0,960);gunCam();view(960,960)}else{if(gunner)gunCam();view(0,1920)}
+ requestAnimationFrame(frame)}
 reset();requestAnimationFrame(frame);
 </script></body></html>
