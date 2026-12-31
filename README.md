@@ -30,6 +30,9 @@ Colour grading and glow (on by default): five looks (Natural, Golden, Cold, Cine
 
 Performance: a plane has its own shadow map, drawn for every frame from the same position as the plane, while the shadows of the surroundings are only redrawn when something changes. Parts that do not move are drawn as one piece per material, forest behind the camera is skipped, and distant cars are simplified. With automatic resolution on, the picture gets slightly less sharp when the frame rate stays below 42.
 
+## City
+The town plan is generated from a fixed seed, so the city is the same every game. Streets follow a grid with uneven spacing that bends more the further it is from the tower, and the outline is a wavy shape. Every block gets its own kind of buildings: towers on a low base, stepped towers, twin towers, slabs, closed courtyards, rows of flats on grass, halls, small lots or a park. The skyline peaks in a band around the tower (up to 165 m) and drops to about 10 to 30 m at the edge. A street runs round the outside of the city, with flats and houses along it that connect to the suburbs. For the physics a building is one or more upright boxes, turned with its street, each made of cells that can break out; the strength of a cell depends on its size.
+
 ## Landscape
 The farmland around the skyscraper city is generated, not a photo: the land is cut in two again and again, first by country roads and then by field borders. Every field is its own surface with exact edges. A shader draws its rows, mowing lines, dry and green streaks, machine tracks, the strip along the edge with turning loops, and a border of ditch, track or rough grass. Whole parcels are wooded, and farms and rows of trees stand along the roads. The ravine map has plain grass for now.
 
