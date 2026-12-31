@@ -20,7 +20,7 @@ Defaults: right stick to fly and aim, left stick for yaw, R2 to fire, Options fo
 All gamepad buttons and keyboard keys can be changed under Options. With two players, a second gamepad goes to the other player.
 
 ## Graphics options
-4K resolution (off by default) and anti-aliasing (on by default), next to the sliders for light and shadows.
+4K resolution (off by default), anti-aliasing and detailed materials (both on by default), next to the sliders for light and shadows. Detailed materials are physically based: normal, roughness, metalness and occlusion maps are computed at start-up, so the game stays a single file.
 
 ## GitHub Pages
 Settings > Pages > Deploy from a branch > main, / (root).
