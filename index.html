@@ -123,6 +123,7 @@ body[data-pad~=b][data-phase=idle]:not([data-mode=attack]):not(.menu) #dot{displ
 </div>
 <div class="page" data-of="look">
 <label class="row"><span>4K resolution<small>Sharper, but much heavier to draw</small></span><input type="checkbox" role="switch" data-opt="uhd"></label>
+<label class="row"><span>Automatic resolution<small>A little less sharp when the game gets slow</small></span><input type="checkbox" role="switch" data-opt="adapt"></label>
 <label class="row"><span>Anti-aliasing<small>Smooth edges</small></span><input type="checkbox" role="switch" data-opt="aa"></label>
 <label class="row"><span>Detailed materials<small>Rivets, rust, wear and real metal</small></span><input type="checkbox" role="switch" data-opt="pbr"></label>
 <label class="row"><span>Colour grading and glow<small>Off is faster</small></span><input type="checkbox" role="switch" data-opt="grade"></label>
@@ -281,12 +282,13 @@ const $=id=>document.getElementById(id),cv=$('c');
 const saved0=(()=>{try{return JSON.parse(localStorage.getItem('base-defense')||'{}')||{}}catch(e){return{}}})(),startAA=saved0.aa!==false&&!(saved0.grade!==false&&typeof WebGL2RenderingContext!=='undefined');let uhd=saved0.uhd===true;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,16/9,1,6000),gl=new THREE.WebGLRenderer({canvas:cv,antialias:startAA,powerPreference:'high-performance'});
 const LONG0=1920,SHORT0=1080;let RW=LONG0,RH=SHORT0;
-function fit(){const K=uhd?2:1,LONG=LONG0*K,SHORT=SHORT0*K,a=Math.max(.3,innerWidth/Math.max(1,innerHeight));
+let sharp1=1;
+function fit(){const K=(uhd?2:1)*sharp1,LONG=LONG0*K,SHORT=SHORT0*K,a=Math.max(.3,innerWidth/Math.max(1,innerHeight));
  if(a>=1){RH=Math.min(SHORT,Math.round(LONG/a));RW=Math.round(RH*a)}else{RW=Math.min(SHORT,Math.round(LONG*a));RH=Math.round(RW/a)}gl.setSize(RW,RH,false)}
 fit();addEventListener('resize',fit);
 // narrow screens see a little more height so the scene still fits across
 const widen=a=>Math.min(1.8,Math.pow(Math.max(1,1.1/a),.6));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.shadowMap.autoUpdate=false;scene.background=new THREE.Color('#bcd3dd');scene.add(new THREE.HemisphereLight(0xcfe0ff,0x7d735f,.82));
-const SUN=new THREE.Vector3(-3,2.7,1.9).normalize(),clock3={value:0},GFX={uSun:{value:SUN},uSpec:{value:1},uRefl:{value:0},uShade:{value:1},uScat:{value:1},uRefr:{value:0},uTime:clock3,uEnv:{value:null},uSky:{value:null},uZone:{value:null},uTown:{value:0},uHdr:{value:0}};
+const SUN=new THREE.Vector3(-3,2.7,1.9).normalize(),clock3={value:0},GFX={uSun:{value:SUN},uSpec:{value:1},uRefl:{value:0},uShade:{value:1},uScat:{value:1},uRefr:{value:0},uTime:clock3,uEnv:{value:null},uSky:{value:null},uZone:{value:null},uTown:{value:0},uHdr:{value:0},uPlaneMap:{value:null},uPlaneMat:{value:new THREE.Matrix4()},uPlaneK:{value:0}};
 // one air model for sky, ground, water and smoke, so the horizon always matches
 const AIR=`uniform vec3 uSun;uniform float uScat;
 vec3 skyTint(vec3 d){float y=max(d.y,0.),s=max(dot(d,uSun),0.);vec3 c=mix(vec3(.62,.70,.78),vec3(.10,.27,.55),pow(y+.0001,.6));return c+uScat*vec3(1.,.76,.48)*(.16*pow(s+.0001,5.)+.30*pow(s+.0001,40.))*(1.-.5*y);}
@@ -307,7 +309,11 @@ THREE.MeshStandardMaterial.prototype.customProgramCacheKey=function(){return pla
    DirectionalLightShadow s0=directionalLightShadows[0],s1=directionalLightShadows[1];vec3 q=abs(vDirectionalShadowCoord[0].xyz/vDirectionalShadowCoord[0].w-.5);float edge=smoothstep(.42,.48,max(q.x,max(q.y,q.z)));
    float near=edge<1.?getShadow(directionalShadowMap[0],s0.shadowMapSize,s0.shadowBias,s0.shadowRadius,vDirectionalShadowCoord[0]):1.;
    float far=edge>0.?getShadow(directionalShadowMap[1],s1.shadowMapSize,s1.shadowBias,s1.shadowRadius,vDirectionalShadowCoord[1]):1.;
-   sunlit=mix(near,far,edge);directLight.color*=mix(1.,sunlit,min(uShade,1.));}
+   sunlit=mix(near,far,edge);
+   // the plane's own shadow, on itself and on what lies below it; softer and fainter further away
+   if(uPlaneK>0.){vec3 nW=inverseTransformDirection(geometry.normal,viewMatrix),pc=(uPlaneMat*vec4(vW+nW*(uPlaneK*2.+.015),1.)).xyz;
+    if(pc.x>.01&&pc.x<.99&&pc.y>.01&&pc.y<.99&&pc.z<1.){float z=pc.z-(uPlaneK*1.5+.02)*.001,s=0.,away=max(0.,pc.z*1000.-115.);float o=(1.+min(5.,away*.02))/1024.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)s+=step(z,unpackRGBAToDepth(texture2D(uPlaneMap,pc.xy+vec2(float(i),float(j))*o)));sunlit*=mix(1.,s/9.,exp(-away/240.));}}
+   directLight.color*=mix(1.,sunlit,min(uShade,1.));}
   #endif
   RE_Direct(directLight,geometry,material,reflectedLight);
  #endif`+C.slice(e);
@@ -329,7 +335,7 @@ THREE.MeshStandardMaterial.prototype.customProgramCacheKey=function(){return pla
   #endif
   vW=(modelMatrix*wp0).xyz;
 `);
-  sh.fragmentShader=using()+'#ifdef DETAIL\nvarying vec2 vDet;\n#endif\nvarying vec3 vW;uniform float uSpec,uRefl,uShade,uRefr,uHdr;uniform samplerCube uEnv;\n'+AIR+`
+  sh.fragmentShader=using()+'#ifdef DETAIL\nvarying vec2 vDet;\n#endif\nvarying vec3 vW;uniform float uSpec,uRefl,uShade,uRefr,uHdr,uPlaneK;uniform mat4 uPlaneMat;uniform sampler2D uPlaneMap;uniform samplerCube uEnv;\n'+AIR+`
   #ifdef GROUND
   uniform sampler2D uZone;
   #endif
@@ -503,7 +509,7 @@ function fortKit(){if(fort)return fort;
   delta(p,W(12.6),Y(0,.35),44);star(p,W(12),Y(1,.4),44);star(p,W(12),Y(2,.4),44)});
  // tail fin: left half of the picture is the right side, the other half is mirrored for the left side
  const fin=sheet(1024,512,(g,p)=>{plates(g,1024,512,16,9);for(const s of [0,1])p((q,c)=>{q.save();q.beginPath();q.rect(s*512,0,512,512);q.clip();const X=x=>(x+11.6)*60,Y=y=>512-(y-.4)*110;if(s){q.translate(1024,0);q.scale(-1,1)}
-   const T=(d,x,y,h)=>{q.font=`bold ${h}px sans-serif`;q.textAlign='center';q.fillText(d,x,y)};q.fillStyle=c('#2a62b4');q.beginPath();q.moveTo(X(-11.7),Y(4.75));q.lineTo(X(-10.75),Y(5));q.lineTo(X(-6.1),Y(.7));q.lineTo(X(-8.6),Y(.3));q.lineTo(X(-11.7),Y(3.2));q.fill();
+   const T=(d,x,y,h)=>{q.font=`bold ${h}px sans-serif`;q.textAlign='center';q.save();q.translate(x,y);if(s)q.scale(-1,1);q.fillText(d,0,0);q.restore()};q.fillStyle=c('#2a62b4');q.beginPath();q.moveTo(X(-11.7),Y(4.75));q.lineTo(X(-10.75),Y(5));q.lineTo(X(-6.1),Y(.7));q.lineTo(X(-8.6),Y(.3));q.lineTo(X(-11.7),Y(3.2));q.fill();
    q.save();q.translate(X(-9.45),Y(3.55));q.scale(1,1.5);q.fillStyle=c('#15181c');q.beginPath();q.moveTo(4,-42);q.lineTo(48,26);q.lineTo(-44,26);q.fill();q.fillStyle=c('#f4f6f8');T('U',2,22,44);q.restore();
    q.save();q.translate(X(-9.35),Y(2.42));q.scale(1,1.7);q.fillStyle=c('#e9edf1');q.fillRect(-42,-17,84,20);q.fillStyle=c('#15181c');T('483514',0,0,22);q.restore();q.save();q.translate(X(-8.95),Y(1.72));q.scale(1,1.7);T('F',0,0,30);q.restore();q.restore()})});
  const plain1=sheet(512,512,g=>plates(g,512,512,6,8)),S=(color,roughness,metalness=.1,set='panels')=>pbr(set,{color,rough:set==='panels'?roughness*2:1.5,metal:1,bumpy:.5,air:true,tile:[1.6,.8],was:[roughness,metalness],side:THREE.DoubleSide});
@@ -563,7 +569,7 @@ function spray(from,dir,own){const e=.024,m=new THREE.Mesh(box,tracer2);dir.x+=r
 let bombGeo=null;const bombMat=pbr('panels',{color:'#4b5036',rough:.95,metal:1,bumpy:.4,air:true,was:[.5,.2]});
 function bombShape(){return bombGeo||(bombGeo=fuse([[new THREE.SphereGeometry(.36,12,10).scale(2.6,1,1)],[new THREE.CylinderGeometry(.2,.3,.8,10),[-.95,0,0,0,0,Math.PI/2]],[new THREE.BoxGeometry(.5,.95,.05),[-1.3,0,0,Math.PI/4]],[new THREE.BoxGeometry(.5,.95,.05),[-1.3,0,0,-Math.PI/4]]]))}
 const bombStart=f=>({p:V(plane).add(tmp.set(0,-2,0)),v:f.clone().multiplyScalar(plane.v).add(new THREE.Vector3(0,plane.vs-3,0))});
-function release(f){const {p,v}=bombStart(f),m=new THREE.Mesh(bombShape(),bombMat);p.x-=f.z*(plane.ammo%2?.6:-.6);p.z+=f.x*(plane.ammo%2?.6:-.6);v.x+=rnd(.7);v.z+=rnd(.7);m.castShadow=true;m.position.copy(p);m.scale.setScalar(1.25);m.quaternion.setFromUnitVectors(FORE,tmp.copy(v).normalize());m.u={v,kind:'bomb',life:30,age:0,fall:Math.max(.5,fallPoint(f).t)};scene.add(m);shots.push(m);play('thud',plane,.35,60,2.4,.03)}
+function release(f){const {p,v}=bombStart(f),m=new THREE.Mesh(bombShape(),bombMat);p.x-=f.z*(plane.ammo%2?.6:-.6);p.z+=f.x*(plane.ammo%2?.6:-.6);v.x+=rnd(.7);v.z+=rnd(.7);m.position.copy(p);m.scale.setScalar(1.25);m.quaternion.setFromUnitVectors(FORE,tmp.copy(v).normalize());m.u={v,kind:'bomb',life:30,age:0,fall:Math.max(.5,fallPoint(f).t)};scene.add(m);shots.push(m);play('thud',plane,.35,60,2.4,.03)}
 // where a bomb released now would land
 function fallPoint(f){const {p,v}=bombStart(f),q=new THREE.Vector3(),h=.06;let base=false,t=0;for(let i=0;i<500;i++){t+=h;q.copy(p);v.y-=G*h;p.addScaledVector(v,h);if(inBase(p,14)){const c=paneHit(q.x,q.y,q.z,p.x,p.y,p.z);if(c){p.copy(c.point);base=true;break}if(nearBeam(p,2.5)){base=true;break}}if(p.y<Math.max(1,canopy(p.x,p.z))||inSolid(p))break}return{p,d:Math.hypot(p.x-plane.x,p.z-plane.z),base,far:false,t}}
 // ---------- F-16: blended body, strakes and bubble canopy, drawn in real metres and scaled up a little ----------
@@ -756,8 +762,8 @@ function hinges(g,mid){for(const o of g.children){const c=new THREE.Vector3(),u=
   o.geometry.computeBoundingBox();o.geometry.boundingBox.getCenter(c);o.geometry.translate(-c.x,-c.y,-c.z);o.position.add(c.multiply(o.scale).applyQuaternion(o.quaternion));o.userData.q=o.quaternion.clone();if(u.ctl)u.home=o.position.clone()}}
 function zones(g,type,L){const J=type==='jumbo',F=type==='f16',B=type==='b17';
  g.updateMatrixWorld();
- for(const o of g.children){o.castShadow=o.receiveShadow=true;const u=o.userData={...o.userData},{x,y,z}=o.position,az=Math.abs(z),S=z>0?'R':'L';u.box=new THREE.Box3().setFromObject(o);
-  if(u.blur)o.castShadow=o.receiveShadow=false;
+ for(const o of g.children){o.castShadow=false;o.receiveShadow=true;const u=o.userData={...o.userData},{x,y,z}=o.position,az=Math.abs(z),S=z>0?'R':'L';u.box=new THREE.Box3().setFromObject(o);
+  if(u.blur)o.receiveShadow=false;
   u.zone=u.zone||(u.ctl==='rud'||u.fin?'fin':u.tail?'stab'+S:u.ctl||u.wing?'wing'+S:J&&y<-1.55&&az>8?'eng'+(z<0?(az>15?1:2):(az>15?4:3)):az>(J?5:F||B?1.3:.5)?'wing'+S:
    F&&(x<-6&&y<1||y<-.9&&x>-1)||type==='missile'&&(x<-2||y<-.3)?'eng1':x>L*(J?.33:F?.12:B?.3:.25)?'nose':'body')}
  return g}
@@ -819,12 +825,32 @@ const sideways=new THREE.Vector3().crossVectors(SUN,new THREE.Vector3(0,1,0)).no
 function cover(l,p,r){const c=l.shadow.camera,t=2*r/l.shadow.mapSize.x,a=p.dot(sideways),b=p.dot(upward);l.target.position.copy(p).addScaledVector(sideways,Math.round(a/t)*t-a).addScaledVector(upward,Math.round(b/t)*t-b);l.position.copy(l.target.position).addScaledVector(SUN,760);l.target.updateMatrixWorld();l.updateMatrixWorld();
  if(c.right!==r){c.left=c.bottom=-r;c.right=c.top=r;c.updateProjectionMatrix()}l.shadow.normalBias=t*1.3;l.shadow.needsUpdate=true;gl.shadowMap.needsUpdate=true}
 const at0=new THREE.Vector3();
-function shadows(){if(!GFX.uShade.value||plain&&frameNo%6)return;const T=w.map==='tower',busy=w.awake>0&&phase!=='idle';if(frameNo%(busy?10:80)===1)cover(sunWide,at0.set(0,T?85:12,0),T?470:250);
- if(frameNo%(cfg.detail>2?1:cfg.detail>1?2:4))return;let r=T?260:78;
- if(phase==='fly'&&plane&&GAME.mode==='attack'){r={jumbo:75,b17:34,f16:24}[plane.type]||14;const near=Math.hypot(plane.x,plane.z)<430&&plane.y<430;at0.set(plane.x,plane.y,plane.z);if(near){at0.addScaledVector(path,70);r=Math.max(r,95)}}
- else if(phase==='fly'&&jet()&&guard){at0.set(guard.x,guard.y,guard.z);r=24;if(Math.hypot(guard.x,guard.z)<430&&guard.y<430){at0.addScaledVector(chaseB.path,70);r=95}}
- else if(phase==='fly'&&plane){at0.copy(gun.position).addScaledVector(aimDir(),42);r=66}
- else if((phase==='wreck'||phase==='over')&&cine&&cine.at&&!cine.home){at0.copy(cine.at);r=Math.max(42,Math.min(300,cine.dist*.55))}else at0.set(0,T?120:26,0);cover(sun,at0,Math.ceil(r/4)*4)}
+const coverAt=new THREE.Vector3();let coverKey='',wideDue=0,coverDue=0;
+function shadows(){if(!GFX.uShade.value||plain&&frameNo%6)return;const T=w.map==='tower',busy=w.awake>0&&phase!=='idle'||stir>0||debris.some(d=>!d.rest);if(frameNo<2){wideDue=2;coverDue=3}if(busy){wideDue=2;coverDue=3}
+ if(wideDue&&frameNo%10===1){wideDue--;cover(sunWide,at0.set(0,T?85:12,0),T?470:250)}
+ if(frameNo%(cfg.detail>2?1:cfg.detail>1?2:4))return;let r=T?260:78,key='';const P=phase==='fly'&&(GAME.mode==='attack'?plane:jet()&&guard);at0.set(0,T?120:26,0);
+ if(P){const d=Math.hypot(P.x,P.z);if(T&&P.y<700){if(d<430&&P.y<430){at0.set(P.x,P.y,P.z).addScaledVector(GAME.mode==='attack'?path:chaseB.path,70);r=96}else if(d<640){at0.y=Math.max(60,Math.min(330,P.y));r=152}}}
+ else if(phase==='fly'&&plane){at0.copy(gun.position).addScaledVector(aimDir(),42);r=68;key=turret.rotation.y.toFixed(2)+barrels.rotation.z.toFixed(2)}
+ else if((phase==='wreck'||phase==='over')&&cine&&cine.at&&!cine.home){at0.copy(cine.at);r=Math.max(42,Math.min(300,cine.dist*.55))}
+ r=Math.ceil(r/4)*4;key+=r+'_'+Math.round(gun.position.x*4)+'_'+Math.round(gun.position.z*4)+gun.visible;if(key===coverKey&&at0.distanceTo(coverAt)<r*.1&&!coverDue&&frameNo%60)return;if(coverDue)coverDue--;coverKey=key;coverAt.copy(at0);cover(sun,at0,r)}
+// ---------- planes: few draw calls, and a shadow of their own ----------
+// The parts of a plane stay separate for hits and damage, but whatever does not move is drawn as one piece per material.
+const shells={},planeRT=new THREE.WebGLRenderTarget(1024,1024,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,stencilBuffer:false}),planeCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1000),depthOnly=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide,blending:THREE.NoBlending});
+function weldParts(list){const P=[],N=[],U=[];let n=0;for(const o of list){const g=o.geometry,q=(g.index?g.toNonIndexed():g.clone()).applyMatrix4(o.matrix);P.push(q.attributes.position.array);N.push(q.attributes.normal.array);U.push(q.attributes.uv.array);n+=q.attributes.position.count}
+ const join=(L,k)=>{const a=new Float32Array(n*k);let at=0;for(const x of L){a.set(x,at);at+=x.length}return new THREE.BufferAttribute(a,k)},g=new THREE.BufferGeometry();g.setAttribute('position',join(P,3));g.setAttribute('normal',join(N,3));g.setAttribute('uv',join(U,2));g.computeBoundingSphere();return g}
+function pack(C,type){const D=C.userData;if(D.pack||clock3.value<(D.hold||0))return;const groups=new Map(),whole=!D.hurt;C.updateMatrixWorld();
+ for(const o of C.children){const u=o.userData,m=o.material;if(!o.isMesh||u.ctl||u.spin||u.blur||u.turret||m.transparent||m.vertexColors||!o.geometry.attributes.uv)continue;const k=m.uuid;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o)}
+ const G=new THREE.Group(),list=[],own=[];let i=0;for(const L of groups.values()){const key=type+(D.tint||'')+i++;if(L.length<2)continue;let g=whole&&shells[key];if(!g){g=weldParts(L);whole?shells[key]=g:own.push(g)}const m=new THREE.Mesh(g,L[0].material);m.receiveShadow=true;G.add(m);for(const o of L){o.layers.set(5);o.matrixAutoUpdate=false;list.push(o)}}
+ if(!list.length){D.pack={list,own,G};return}const host=list[0];G.matrixAutoUpdate=false;G.matrix.copy(host.matrix).invert();host.add(G);D.pack={list,own,G,host};D.ghost=null}
+// back to separate parts, before something is hit or breaks off
+function unpack(C){const p=C.userData.pack;C.userData.hurt=true;C.userData.hold=clock3.value+1.2;C.userData.ghost=null;if(!p)return;for(const o of p.list){o.layers.set(0);o.matrixAutoUpdate=true}if(p.host)p.host.remove(p.G);p.own.forEach(g=>g.dispose());C.userData.pack=null}
+// what the sun sees of a plane: shares shapes and positions with the real one, so it can never lag behind
+function ghostOf(C){const D=C.userData;if(D.ghost)return D.ghost;const S=new THREE.Scene(),R=new THREE.Group();S.overrideMaterial=depthOnly;R.matrixAutoUpdate=false;R.matrix=C.matrixWorld;S.add(R);const add=(g,mx)=>{const m=new THREE.Mesh(g,depthOnly);m.matrixAutoUpdate=false;if(mx)m.matrix=mx;m.frustumCulled=false;R.add(m)};
+ if(D.pack)for(const m of D.pack.G.children)add(m.geometry);for(const o of C.children){const u=o.userData;if(!o.isMesh||u.spin||u.blur||o.material.transparent||D.pack&&o.layers.mask!==1)continue;add(o.geometry,o.matrix)}return D.ghost=S}
+const PLANE_R={f16:11,b17:18,jumbo:41,missile:4.4},toUnit=new THREE.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),oldClear=new THREE.Color();
+// drawn anew for every view, right before the picture, from exactly the same position
+function planeShadow(C,type){GFX.uPlaneK.value=0;if(!C||plain||!GFX.uShade.value)return;const r=PLANE_R[type]||12,c=planeCam;C.updateMatrixWorld();c.left=c.bottom=-r;c.right=c.top=r;c.up.copy(upward);c.position.copy(C.position).addScaledVector(SUN,80);c.lookAt(C.position);c.updateProjectionMatrix();c.updateMatrixWorld();
+ gl.getClearColor(oldClear);const a=gl.getClearAlpha();gl.setClearColor(0xffffff,1);gl.setRenderTarget(planeRT);gl.render(ghostOf(C),c);gl.setRenderTarget(null);gl.setClearColor(oldClear,a);GFX.uPlaneMat.value.multiplyMatrices(toUnit,c.projectionMatrix).multiply(c.matrixWorldInverse);GFX.uPlaneMap.value=planeRT.texture;GFX.uPlaneK.value=r/512}
 // what shiny surfaces mirror: the surroundings, drawn once per map (plain 8-bit images, no float textures)
 const probe=new THREE.WebGLCubeRenderTarget(512,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});let probeIn=0;
 function bakeProbe(){const hide=[...rods,skinMesh,slabMesh,core,marker,gun,craft,escort,FX.mesh,parked&&parked.mesh].filter(o=>o&&o.visible);hide.forEach(o=>o.visible=false);const keep=GFX.uRefl.value,v=GFX.uRefr.value;GFX.uRefl.value=GFX.uRefr.value=0;GFX.uEnv.value=skyRT.texture;const c=new THREE.CubeCamera(1,4500,probe);w.map==='tower'?c.position.set(-62,78,58):c.position.set(-70,5,0);gl.setScissorTest(false);c.update(gl,scene);hide.forEach(o=>o.visible=true);GFX.uRefl.value=keep;GFX.uRefr.value=v;GFX.uEnv.value=probe.texture}
@@ -1026,7 +1052,7 @@ function forest(){if(woods)return woods;woods=[];const clump=(list)=>{const P=[]
  const cells=new Map(),EDGE=1900,WILD=5500;const P=plan();for(let n=0;n<17500;n++){let x,z,SZ=475;if(n<1500){const a=Math.random()*6.283,r=gardens(a)+14+Math.pow(Math.random(),1.6)*170;x=Math.cos(a)*r;z=Math.sin(a)*r}else{const near=n<3600?1150:n<6100?EDGE:WILD;x=rnd(near);z=rnd(near);if(n>=6100){SZ=950;if(Math.max(Math.abs(x),Math.abs(z))<EDGE)continue}}if(!P.woody(x,z)||n>=1500&&fbm(x*.005+3,z*.005+7)<.36)continue;for(const u of [-9,0,9])for(const v of [-9,0,9]){const m=P.barAt(x+u,z+v);if(m>=0)P.tall[m]=1}
   const k=(Math.random()<.35+.5*fbm(x*.004+20,z*.004)?0:1),i=Math.floor(x/SZ),j=Math.floor(z/SZ),key=SZ+'_'+i+'_'+j+'_'+k;if(!cells.has(key))cells.set(key,{k,SZ,cx:(i+.5)*SZ,cz:(j+.5)*SZ,at:[]});cells.get(key).at.push([x,z])}
  const o=new THREE.Object3D(),tint=new THREE.Color();for(const c of cells.values()){const geo=G0=>{const g=new THREE.BufferGeometry();for(const a of ['position','normal','color'])g.setAttribute(a,G0.attributes[a]);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,8,0),c.SZ*.74+20);return g},m=new THREE.InstancedMesh(geo(kinds[c.k]),mat,c.at.length),m2=new THREE.InstancedMesh(geo(simple[c.k]),mat,c.at.length);m.position.set(c.cx,LOW-.3,c.cz);m2.position.copy(m.position);m2.instanceMatrix=m.instanceMatrix;m2.visible=false;m.twin=m2;m.near=c.SZ<500?430:640;m.SZ=c.SZ;
-  c.at.forEach(([x,z],i)=>{const s=.85+Math.random()*.6;o.position.set(x-c.cx,0,z-c.cz);o.rotation.y=Math.random()*6.28;o.scale.set(s,s*(.85+Math.random()*.35),s);o.updateMatrix();m.setMatrixAt(i,o.matrix);const l=.75+Math.random()*.5;m.setColorAt(i,tint.setRGB(l*(.95+Math.random()*.2),l,l*.9))});m2.instanceColor=m.instanceColor;woods.push(m,m2)}
+  c.at.forEach(([x,z],i)=>{const s=.85+Math.random()*.6;o.position.set(x-c.cx,0,z-c.cz);o.rotation.y=Math.random()*6.28;o.scale.set(s,s*(.85+Math.random()*.35),s);o.updateMatrix();m.setMatrixAt(i,o.matrix);const l=.75+Math.random()*.5;m.setColorAt(i,tint.setRGB(l*(.95+Math.random()*.2),l,l*.9))});m2.instanceColor=m.instanceColor;m.frustumCulled=m2.frustumCulled=true;woods.push(m,m2)}
  return woods}
 // ---------- streets with depth ----------
 function sharp(size,draw){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
@@ -1058,6 +1084,7 @@ function furnish(){shapes();const spots=[],posts=[],blocks=[];for(let i=-6;i<=6;
  spots.push(...commuters());
  const pave=many(new THREE.BoxGeometry(48.7,.3,48.7),new THREE.MeshStandardMaterial({map:paving,color:'#bdb8ae',roughness:.95}),blocks.length,false),curb=many(curbShape,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9}),blocks.length);blocks.forEach(([x,z],n)=>{D3.position.set(x,.13,z);D3.rotation.set(0,0,0);D3.scale.set(1,1,1);D3.updateMatrix();pave.setMatrixAt(n,D3.matrix);D3.position.y=0;D3.updateMatrix();curb.setMatrixAt(n,D3.matrix)});
  const cars=many(carShape,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.26,metalness:.25}),spots.length,cfg.detail>1),tint=new THREE.Color();parked={mesh:cars,list:spots.map(p=>({...p,y:0,vx:0,vy:0,vz:0,spin:0,roll:0,rv:0,hp:1,tall:Math.random()<.22?1.28:1,len:.94+Math.random()*.14,crush:1,on:false,paint:PAINT[Math.random()*PAINT.length|0]}))};parked.list.forEach((c,n)=>{c.n=n;putCar(c,n);cars.setColorAt(n,tint.set(c.paint))});
+ {const g=weld([[slab3(4.5,.75,1.8,0,.65,0),'#ffffff'],[slab3(2.1,.6,1.5,-.2,1.3,0),'#59626a']]),m=many(g,cars.material,spots.length,false);m.instanceMatrix=cars.instanceMatrix;m.instanceColor=cars.instanceColor;m.visible=false;parked.far=m}
  const post=many(lampShape,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.3}),posts.length);lamps={mesh:post,list:posts.map(p=>({...p,y:1,lean:0,lv:0,to:0,on:false}))};lamps.list.forEach(putLamp);
  const rock=many(chunkShape,pbr('concrete',{paint:true,color:'#d8d3c8',metric:.25,rough:1.1,was:[1,0]}),260);rubble={mesh:rock,list:[],next:0};for(let n=0;n<260;n++)rock.setMatrixAt(n,hidden)}
 function putCar(c,n){D3.position.set(c.x,c.y+(Math.abs(c.roll)>1.7?1.45*c.tall*c.crush:0),c.z);D3.rotation.set(c.roll,-c.yaw,0,'YXZ');D3.scale.set(c.len,c.tall*c.crush,1);D3.updateMatrix();parked.mesh.setMatrixAt(n,D3.matrix);parked.mesh.instanceMatrix.needsUpdate=true}
@@ -1205,7 +1232,8 @@ function cityStep(dt){stir=0;if(!w.grid||!parked)return;traffic(dt);
  // a gun on a roof goes down with it
  const g=roofAt(gun.position.x,gun.position.z);if(gun.position.y>g+.05){gunFall+=9.81*dt;gun.position.y=Math.max(g,gun.position.y-gunFall*dt)}else gunFall=0}
 let clock4=0;
-function thin(){if(woods&&w.map==='tower')for(const m of woods)if(m.twin){const d=Math.max(Math.abs(cam.position.x-m.position.x),Math.abs(cam.position.z-m.position.z)),near=d<m.near;m.visible=near;m.twin.visible=!near&&d<3100+m.SZ*.5}}
+function thin(){if(woods&&w.map==='tower')for(const m of woods)if(m.twin){const d=Math.max(Math.abs(cam.position.x-m.position.x),Math.abs(cam.position.z-m.position.z)),near=d<m.near;m.visible=near;m.twin.visible=!near&&d<3100+m.SZ*.5}
+ if(parked&&parked.far){const d=Math.hypot(cam.position.x,cam.position.y,cam.position.z);parked.mesh.visible=d<720;parked.far.visible=!parked.mesh.visible;lamps.mesh.visible=d<1100}}
 function buildScenery(){remove(scenery);scenery=[];const put=(w_,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w_,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;scene.add(o);scenery.push(o)},tiles=(a,b)=>{const u=scenery[scenery.length-1].geometry.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*a,u.getY(i)*b)},std=(map,color='#fff',metalness=0,roughness=.9)=>new THREE.MeshStandardMaterial({map,color,metalness,roughness});
  const city=w.map==='tower';{const m=std(TEX.grass,city?'#6c7a55':'#fff');if(city)m.defines={STANDARD:'',GROUND:''};put(21000,1,21000,0,city?LOW-.5:-1,0,m);tiles(2.1,2.1)}if(city){GFX.uZone.value=aerial();for(const m of forest()){scene.add(m);scenery.push(m)}suburb()}
  for(const b of w.solid){if(b.cliff){cliff(b);put(b.w,.6,b.d,0,b.y+.3,b.z,std(TEX.grass));tiles(2.5,2.5);put(14,.3,b.d,0,b.y+.7,b.z,std(TEX.road));tiles(1,2.5)}
@@ -1354,7 +1382,7 @@ function finish(T,split,dt){const W=Math.max(8,RW>>2),H=Math.max(8,RH>>2);if(!ch
 function picTarget(){const need=grading()||cfg.aa!==startAA&&!(cfg.aa&&!gl.capabilities.isWebGL2);if(post&&(!need||post.width!==RW||post.height!==RH||post.soft!==cfg.aa)){post.dispose();post=null}
  if(need&&!post){const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,stencilBuffer:true};post=cfg.aa&&gl.capabilities.isWebGL2?new THREE.WebGLMultisampleRenderTarget(RW,RH,o):new THREE.WebGLRenderTarget(RW,RH,o);post.soft=cfg.aa}return post}
 function showTarget(T){quad.material=copyMat;gl.setRenderTarget(null);gl.setScissorTest(false);gl.setViewport(0,0,RW,RH);copyMat.uniforms.map.value=T.texture;gl.render(copyScene,copyCam)}
-const cfg={mode:'attack',map:'tower',defence:'gun',botPick:'manual',arms:{tower:{...MAPS.tower.arms},bridge:{...MAPS.bridge.arms}},flight:'normal',invFly:false,invAim:false,fly:1,aim:1,lowFx:false,uhd:false,aa:true,pbr:true,grade:true,tone:'natural',toneMix:1,bloom:.4,ev:0,autoEv:true,pad:{...PADSET},padSide:'atk',keyset:{atk:{...KEYSET.atk},def:{...KEYSET.def}},menuKey:'Escape',fps:true,vol:.8,spec:.6,refl:.6,shade:.8,detail:2,scat:.6,refr:.5},GAME={mode:'attack',map:'tower',defence:'gun'};
+const cfg={mode:'attack',map:'tower',defence:'gun',botPick:'manual',arms:{tower:{...MAPS.tower.arms},bridge:{...MAPS.bridge.arms}},flight:'normal',invFly:false,invAim:false,fly:1,aim:1,lowFx:false,uhd:false,aa:true,adapt:true,pbr:true,grade:true,tone:'natural',toneMix:1,bloom:.4,ev:0,autoEv:true,pad:{...PADSET},padSide:'atk',keyset:{atk:{...KEYSET.atk},def:{...KEYSET.def}},menuKey:'Escape',fps:true,vol:.8,spec:.6,refl:.6,shade:.8,detail:2,scat:.6,refr:.5},GAME={mode:'attack',map:'tower',defence:'gun'};
 const TOTAL=3,carried=A=>Object.values(A).reduce((a,b)=>a+b,0);
 try{const o=JSON.parse(localStorage.getItem('base-defense')||'{}');readBinds(o);for(const k in cfg)if(!['arms','pad','keyset','menuKey','padSide'].includes(k)&&typeof o[k]===typeof cfg[k])cfg[k]=o[k];if(!['attack','defend','two'].includes(cfg.mode))cfg.mode='attack';if(!MAPS[cfg.map])cfg.map='tower';if(cfg.defence!=='jet'&&!(cfg.defence==='random'&&cfg.mode==='attack'))cfg.defence='gun';if(cfg.botPick!=='random')cfg.botPick='manual';if(cfg.flight!=='expert')cfg.flight='normal';
  for(const m in cfg.arms)for(const k in cfg.arms[m]){const n=o.arms&&o.arms[m]&&o.arms[m][k];if(Number.isInteger(n))cfg.arms[m][k]=Math.max(0,Math.min(TOTAL,n))}for(const m in cfg.arms)if(carried(cfg.arms[m])>TOTAL)cfg.arms[m]={...MAPS[m].arms}}catch(e){}
@@ -1404,10 +1432,10 @@ function wreck(explode){const shot=plane.hp<=0,ps=parts(plane),W=WEAPONS[plane.t
  else{play(shot?'boom':'thud',plane,four(plane.type)?1.2:.9,160,.75,0);play('crush',plane,.85,150,1,0);burst(shot?FIRE:DUST,plane,shot?26:18,shot?18:14,big*1.3,shot?1.2:4,2,2);burst(SMOKE,plane,16,10,big*1.4,5,2.2);burst(SPARK,plane,24,30,.3,1.4,0,6);
   scatter(ps,old,shot,big)}
  aftermath(shot?`${W.name} shot down!`:`${W.name} impact!`)}
-function scatter(ps,old,shot,big,own){if(old.userData.burner)old.userData.burner.H.visible=false;for(const c of ps){c.own=own;if(shot){c.vx+=rnd(8);c.vy+=rnd(8);c.vz+=rnd(8)}w.balls.push(c);const m=new THREE.Group();c.mesh=m;m.position.copy(V(c));scene.add(m);balls.push(m)}
+function scatter(ps,old,shot,big,own){unpack(old);old.updateMatrixWorld();if(old.userData.burner)old.userData.burner.H.visible=false;for(const c of ps){c.own=own;if(shot){c.vx+=rnd(8);c.vy+=rnd(8);c.vz+=rnd(8)}w.balls.push(c);const m=new THREE.Group();c.mesh=m;m.position.copy(V(c));scene.add(m);balls.push(m)}
   // fuel in the wings and centre section burns
   ps.forEach((c,i)=>{if(i===2||i===3||i>4&&i<7)ignite(c,big,18)});
-  for(const o of [...old.children]){o.getWorldPosition(tmp);let near=ps[0].mesh,best=1e9;for(const c of ps){const d=c.mesh.position.distanceTo(tmp);if(d<best){best=d;near=c.mesh}}scene.add(o);old.localToWorld(o.position);o.quaternion.premultiply(old.quaternion);near.attach(o)}}
+  for(const o of [...old.children]){o.getWorldPosition(tmp);let near=ps[0].mesh,best=1e9;for(const c of ps){const d=c.mesh.position.distanceTo(tmp);if(d<best){best=d;near=c.mesh}}scene.add(o);old.localToWorld(o.position);o.quaternion.premultiply(old.quaternion);near.attach(o);o.castShadow=!o.userData.blur;o.receiveShadow=false}}
 // true once nothing is falling, sliding or still in the air
 function settled(dt){waited+=dt;w.awake=2;quiet=moving(w)||stir||shots.length||debris.some(d=>!d.rest)?0:quiet+dt;return quiet>1.5||waited>60}
 function shoot(from,dir,speed,kind){const m=mesh(sph,kind==='flak'?'#222':'#e8e8e8');m.scale.setScalar(.8);m.position.copy(from);m.u={v:dir.normalize().multiplyScalar(speed),kind,life:kind==='flak'?2.5:4};shots.push(m);if(kind==='flak'){gunHot=.45;emit(FIRE,from.x,from.y,from.z,m.u.v.x*.03,m.u.v.y*.03,m.u.v.z*.03,.75,.09,.5);emit(SMOKE,from.x,from.y,from.z,m.u.v.x*.01,1,m.u.v.z*.01,.4,1.1,2);play('gun',from,.42,38,1,.02)}}
@@ -1428,12 +1456,12 @@ const PART={wingL:['Left wing','rolls and sinks to the left'],wingR:['Right wing
  eng1:['Engine','losing thrust'],eng2:['Engine 2','losing thrust, pulls left'],eng3:['Engine 3','losing thrust, pulls right'],eng4:['Engine 4','losing thrust, pulls right']};
 const BITE={jumbo:{wing:.2,eng:.5,stab:.25,fin:.25,nose:.25,body:.1},f16:{wing:.34,eng:.34,stab:.5,fin:.5,nose:.4,body:.25},b17:{wing:.2,eng:.5,stab:.3,fin:.3,nose:.34,body:.12},missile:{wing:.6,eng:.6,stab:.6,fin:.6,nose:.7,body:.4}};
 // a whole section breaks away as one tumbling piece
-function shed(list){list=list.filter(o=>o.parent===craft);if(!list.length)return;craft.updateMatrixWorld();const g=new THREE.Group(),c=new THREE.Vector3();list.forEach(o=>c.add(o.getWorldPosition(tmp)));g.position.copy(c.divideScalar(list.length));scene.add(g);g.updateMatrixWorld();list.forEach(o=>g.attach(o));
+function shed(list){list=list.filter(o=>o.parent===craft);if(!list.length)return;craft.updateMatrixWorld();const g=new THREE.Group(),c=new THREE.Vector3();list.forEach(o=>c.add(o.getWorldPosition(tmp)));g.position.copy(c.divideScalar(list.length));scene.add(g);g.updateMatrixWorld();list.forEach(o=>{g.attach(o);o.castShadow=true;o.receiveShadow=false});
  const v=new THREE.Vector3(1,0,0).applyQuaternion(craft.quaternion).multiplyScalar(plane.v*.75);v.x+=rnd(6);v.y+=rnd(6);v.z+=rnd(6);debris.push({m:g,v,fire:plane.type==='jumbo'?1.8:plane.type==='b17'?1.1:.7})}
 const local=new THREE.Vector3();
 // nearest component to a shell burst, or null when it is out of fuse range
 function struck(p,reach=3){if(plane.type==='f16')reach*=.78;if(p.distanceTo(craft.position)>48)return null;local.copy(p);craft.worldToLocal(local);let best=null,bd=reach;for(const o of craft.children){const d=o.userData.box.distanceToPoint(local);if(d<bd){bd=d;best=o}}return best}
-function damage(o,share=1){const z=o.userData.zone,D=plane.dmg,was=D[z]||0,J=four(plane.type);D[z]=Math.min(1,was+BITE[plane.type][z.replace(/[LR1-4]$/,'')]*share);
+function damage(o,share=1){unpack(craft);const z=o.userData.zone,D=plane.dmg,was=D[z]||0,J=four(plane.type);D[z]=Math.min(1,was+BITE[plane.type][z.replace(/[LR1-4]$/,'')]*share);
  const c=o.userData.box.getCenter(new THREE.Vector3());plane.burn[z]=c;const all=craft.children.filter(q=>q.userData.zone===z);
  for(const q of all)if(!q.userData.hit&&q.position.distanceTo(o.position)<(plane.type==='b17'?2:J?5:1.6)){q.material=q.material.clone();q.material.color.multiplyScalar(.3);q.userData.hit=1}
  if(z.startsWith('wing')||z.startsWith('stab')||z==='fin'){craft.userData[z]=craft.userData[z]||all.length;const keep=craft.userData[z]*(1-Math.max(0,D[z]-.35)/.65*.75),tip=q=>z==='fin'?q.position.y:Math.abs(q.position.z);
@@ -1465,7 +1493,9 @@ const spinner=new THREE.Group();let gunHot=0,whirl=0;barrels.position.y=1.9;barr
  put(B(.1,.3,.05),black,barrels,.25,.68,0);
  // rotor: six barrels in clamps
  along(.075,.075,3.7,dark,spinner,2.1);for(const [x,r,t] of [[.46,.44,.2],[1.45,.36,.09],[2.6,.36,.09],[3.75,.37,.13]]){along(r,r,t,x<1?steel:dark,spinner,x,0,0,24);}
- for(let i=0;i<6;i++){const a=i*Math.PI/3,y=Math.cos(a)*.255,z=Math.sin(a)*.255;along(.092,.105,3.75,steel,spinner,2.3,y,z,12);along(.118,.118,.26,dark,spinner,4.12,y,z,12);along(.062,.062,.02,black,spinner,4.255,y,z,10);put(rod(.05,.05,.24,6),steel,spinner,.46,Math.cos(a+.52)*.38,Math.sin(a+.52)*.38,0,0,-Q)}}
+ for(let i=0;i<6;i++){const a=i*Math.PI/3,y=Math.cos(a)*.255,z=Math.sin(a)*.255;along(.092,.105,3.75,steel,spinner,2.3,y,z,12);along(.118,.118,.26,dark,spinner,4.12,y,z,12);along(.062,.062,.02,black,spinner,4.255,y,z,10);put(rod(.05,.05,.24,6),steel,spinner,.46,Math.cos(a+.52)*.38,Math.sin(a+.52)*.38,0,0,-Q)}
+ // about eighty parts become one piece per material and moving section
+ for(const G of [gun,turret,barrels,spinner]){const by=new Map();for(const o of G.children)if(o.isMesh){o.updateMatrix();const k=o.material.uuid;by.has(k)||by.set(k,[]);by.get(k).push(o)}for(const L of by.values()){const o=new THREE.Mesh(weldParts(L),L[0].material);o.castShadow=o.receiveShadow=true;L.forEach(x=>G.remove(x));G.add(o)}}}
 const marker=mesh(new THREE.ConeGeometry(3,6,12),'#ffd23f');marker.rotation.x=Math.PI;
 const human=()=>!bot('def'),aimDir=()=>new THREE.Vector3(Math.cos(aim.pitch)*Math.cos(aim.yaw),Math.sin(aim.pitch),Math.cos(aim.pitch)*Math.sin(aim.yaw));
 function gunCam(){const d=aimDir();cam.position.set(gun.position.x-Math.cos(aim.yaw)*10,gun.position.y+4,gun.position.z-Math.sin(aim.yaw)*10);cam.lookAt(cam.position.clone().add(d))}
@@ -1637,7 +1667,7 @@ const ALLY={...WEAPONS.f16,v:150};let guard=null,escort=null,downFor=0,ccool=0;c
 const orbitOf=()=>w.map==='tower'?{r:215,y:485}:{r:190,y:185};
 // appears on a circle above the target, already banked into the turn
 function enlist(){dismiss();const R=orbitOf(),a=Math.random()*6.283;guard={type:'f16',x:Math.cos(a)*R.r,y:R.y,z:Math.sin(a)*R.r,v:ALLY.v,hp:ALLY.hp,pitch:0,yaw:a+Math.PI/2,roll:.55,q:0,vs:0,ct:0,cc:0,dmg:{},burn:{},ammo:0,auto:true,wob:Math.random()*9};
- escort=model('f16');for(const o of escort.children)if(o.userData.zone==='fin'&&o.userData.loose){o.material=o.material.clone();o.material.color.set('#2f6fb3')}scene.add(escort);seat(guard,escort);downFor=0}
+ escort=model('f16');for(const o of escort.children)if(o.userData.zone==='fin'&&o.userData.loose){o.material=o.material.clone();o.material.color.set('#2f6fb3')}escort.userData.tint='blue';scene.add(escort);seat(guard,escort);downFor=0}
 function dismiss(){if(escort)scene.remove(escort);guard=escort=null;downFor=0}
 function seat(P,C){C.position.set(P.x,P.y,P.z);C.rotation.set(P.roll,-P.yaw,P.pitch,'YZX');C.updateMatrixWorld()}
 const bend=a=>Math.atan2(Math.sin(a),Math.cos(a)),lim=v=>Math.max(-1,Math.min(1,v));
@@ -1808,9 +1838,14 @@ addEventListener('keydown',e=>{if(e.code!==cfg.menuKey&&e.key!=='Escape'||e.repe
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),orbit={a:2.6,at:new THREE.Vector3()};
 function circle(dt){const T=GAME.map==='tower',wide=RW>RH;if(!calm.matches)orbit.a+=dt*.05;const d=T?610:165;orbit.at.set(0,T?165:30,0);cam.position.set(Math.cos(orbit.a)*d,T?270:85,Math.sin(orbit.a)*d);
  if(wide)orbit.at.x+=Math.sin(orbit.a)*-d*.16,orbit.at.z+=Math.cos(orbit.a)*d*.16;else orbit.at.y-=d*.2;cam.lookAt(orbit.at);return 50}
-let testIn=5,last=0,acc=0,frameNo=0,fpsT=0,fpsN=0;
+let still=0,testIn=5,last=0,acc=0,frameNo=0,fpsT=0,fpsN=0;
+// when the device cannot keep up, draw a little less sharp; go back if that does not help or is no longer needed
+const STEPS=[1,.85,.72],pace={at:0,low:0,high:0,was:0,wait:0,lock:false,ups:0};
+function adapt(f){if(!cfg.adapt||uhd){if(pace.at){pace.at=0;sharp1=1;fit()}return}if(paused||document.hidden||phase==='menu'||pace.lock)return;const go=k=>{pace.at=k;sharp1=STEPS[k];pace.low=pace.high=0;pace.wait=3;fit()};
+ if(pace.wait){if(--pace.wait)return;if(pace.was){const gain=f/pace.was;pace.was=0;if(gain<1.08){go(pace.at-1);pace.lock=true;return}}}
+ pace.low=f<42?pace.low+1:0;pace.high=f>56?pace.high+1:0;if(pace.low>2&&pace.at<2){if(pace.ups)pace.lock=true;pace.was=pace.lock?0:f;go(pace.at+1)}else if(pace.high>14&&pace.at&&pace.ups<1){pace.ups++;go(pace.at-1)}}
 function frame(t){padStep(t);const dt=paused?0:Math.min(.033,(t-last)/1000||0);last=t;cool-=dt;clock3.value=t*.001;gcool-=dt;
- fpsN++;if(t-fpsT>1000){$('fps').textContent=`${Math.round(fpsN*1000/(t-fpsT))} fps`;fpsT=t;fpsN=0}
+ fpsN++;if(t-fpsT>1000){$('fps').textContent=`${Math.round(fpsN*1000/(t-fpsT))} fps`;adapt(Math.round(fpsN*1000/(t-fpsT)));fpsT=t;fpsN=0}
  if(phase==='fly')fly(dt);
  if(dt>0)escortStep(dt);
  if(human()&&phase==='fly'&&!jet()){swingGun((lim((keyAct('def','right')-keyAct('def','left'))*.75+aimer.x+curved(padAct('def','right')-padAct('def','left'),1.8))*1.7+pair('def','yawR','yawL',1.6)*.45)*cfg.aim,lim((keyAct('def','up')-keyAct('def','down'))*.85+aimer.y+curved(padAct('def','up')-padAct('def','down'),1.8))*1.15*cfg.aim*(cfg.invAim?-1:1),dt);if(keys.aa||pushed('def','fire'))fireAA()}
@@ -1824,11 +1859,11 @@ function frame(t){padStep(t);const dt=paused?0:Math.min(.033,(t-last)/1000||0);l
  if(phase==='fly'&&w.loose){if(moving(w)||debris.some(d=>!d.rest))w.awake=2;else w.loose=false}
  offer();
  if(phase==='wreck'&&settled(dt)){w.loose=false;w.awake=0;if(!fallen(w)&&Object.values(left).some(n=>n)){w.balls=[];w.beams.forEach(b=>b.chunk=null);remove(balls);balls=[];debris.forEach(d=>scene.remove(d.m));debris=[];fires=fires.filter(f=>f.at.city||w.nodes.includes(f.at));cine=cine&&{...cine,home:true}}money+=150;idle()}
- w.beams.forEach((b,i)=>{const m=dummy,p=dp.copy(w.nodes[b.a]),d=dd.copy(w.nodes[b.b]).sub(p),len=d.length(),g=girth(b),c=b.chunk;
+still=phase==='fly'&&w.awake<=0&&!w.loose?still+1:0;if(still<4){let gone=false;w.beams.forEach((b,i)=>{const m=dummy,p=dp.copy(w.nodes[b.a]),d=dd.copy(w.nodes[b.b]).sub(p),len=d.length(),g=girth(b),c=b.chunk;
   m.position.copy(p).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(UP,d.normalize());m.scale.set(b.dead?.3:g,len,b.dead?.3:g);let slot=b.dead?1:0,show=!b.ghost&&(!b.dead||phase==='idle');
-  if(b.dead&&c&&phase!=='idle'){c.spin+=Math.min(4,Math.hypot(c.vx,c.vy,c.vz)*.2)*dt;m.position.copy(c);m.quaternion.setFromUnitVectors(UP,dd.set(...c.d).normalize());m.rotateX(c.spin);m.scale.set(g,b.L,g);slot=0;show=true}
+  if(b.dead&&c&&phase!=='idle'){c.spin+=Math.min(4,Math.hypot(c.vx,c.vy,c.vz)*.2)*dt;m.position.copy(c);m.quaternion.setFromUnitVectors(UP,dd.set(...c.d).normalize());m.rotateX(c.spin);m.scale.set(g,b.L,g);slot=0;show=true}if(show&&slot)gone=true;
   for(let k=0;k<2;k++){m.updateMatrix();rods[k].setMatrixAt(i,show&&k===slot?m.matrix:hidden)}});
- rods.forEach(m=>m.instanceMatrix.needsUpdate=true);
+ rods.forEach(m=>m.instanceMatrix.needsUpdate=true);rods[1].visible=gone}
  drawPanels();core.position.copy(V(w.nodes[w.core]));w.balls.forEach((c,i)=>{const m=c.mesh;if(!m)return;m.position.copy(V(c));const v=Math.hypot(c.vx,c.vy,c.vz);if(v>1){m.rotation.x+=v*dt*.01*(i%3-1);m.rotation.z+=v*dt*.008}});
  for(const p of w.bits.slice(0,60))emit(Math.random()<.35?SPARK:DUST,p.x,p.y,p.z,p.vx,p.vy,p.vz,.35+Math.random()*.5,1.4,2);w.bits=[];
  for(const h of w.hits){const wet=w.map==='bridge'&&h.y<4&&Math.abs(h.z)<46;play(wet?'splash':'thud',h,Math.min(.8,.12+h.v*.018)*((h.k||1)>1?1.2:1),90,wet?1:.8,.07);const k=Math.min(3,h.v/12)*(h.k||1);burst(wet?STEAM:DUST,h,wet?7:5,3+k*3,1.6+k*1.5,wet?1.6:4+k*.4,2.2,wet?6+k*2:1+k*.5)}w.hits=[];
@@ -1842,12 +1877,13 @@ function frame(t){padStep(t);const dt=paused?0:Math.min(.033,(t-last)/1000||0);l
  const action=phase==='fly',split=action&&GAME.mode==='two',gunner=action&&GAME.mode==='defend';
  hud();
  const T=picTarget();
- const view=(x,y,width,height)=>{thin();if(!ear.set){ear.set=true;tmp.copy(cam.position).sub(ear.p);if(dt>0){tmp.divideScalar(dt);if(tmp.length()>400)tmp.set(0,0,0);ear.v.lerp(tmp,.25)}ear.p.copy(cam.position);ear.r.set(1,0,0).applyQuaternion(cam.quaternion)}const a=width/height;if(T){T.viewport.set(x,y,width,height);T.scissor.set(x,y,width,height);T.scissorTest=true;gl.setRenderTarget(T)}else{gl.setViewport(x,y,width,height);gl.setScissor(x,y,width,height)}cam.fov=Math.atan(Math.tan(fov*Math.PI/360)*widen(a))*360/Math.PI;cam.aspect=a;cam.updateProjectionMatrix();cam.updateMatrixWorld();GFX.uHdr.value=T&&grading()?1:0;gl.render(scene,cam);GFX.uHdr.value=0};
+ const view=(x,y,width,height,C,kind)=>{planeShadow(C,kind);thin();if(!ear.set){ear.set=true;tmp.copy(cam.position).sub(ear.p);if(dt>0){tmp.divideScalar(dt);if(tmp.length()>400)tmp.set(0,0,0);ear.v.lerp(tmp,.25)}ear.p.copy(cam.position);ear.r.set(1,0,0).applyQuaternion(cam.quaternion)}const a=width/height;if(T){T.viewport.set(x,y,width,height);T.scissor.set(x,y,width,height);T.scissorTest=true;gl.setRenderTarget(T)}else{gl.setViewport(x,y,width,height);gl.setScissor(x,y,width,height)}cam.fov=Math.atan(Math.tan(fov*Math.PI/360)*widen(a))*360/Math.PI;cam.aspect=a;cam.updateProjectionMatrix();cam.updateMatrixWorld();GFX.uHdr.value=T&&grading()?1:0;gl.render(scene,cam);GFX.uHdr.value=GFX.uPlaneK.value=0};
  bakeSky();
+ if(craft&&plane)pack(craft,plane.type);if(escort)pack(escort,'f16');
  FX.t.value+=dt;flushFX();
  frameNo++;shadows();if(sunWide.shadow.map){RIVER.map.value=sunWide.shadow.map.texture;RIVER.mat.value=sunWide.shadow.matrix}
  if(probeIn&&--probeIn===0&&GFX.uRefl.value&&!plain)bakeProbe();gl.setScissorTest(true);
- if(split){const w2=RW>>1,h2=RH>>1,wide=RW>RH;wide?view(0,0,w2,RH):view(0,h2,RW,RH-h2);sight();guardCam(dt);fov=55;wide?view(w2,0,RW-w2,RH):view(0,0,RW,h2);marks()}else{if(gunner){guardCam(dt);tilt=0}view(0,0,RW,RH);sight();if(gunner)marks()}
+ if(split){const w2=RW>>1,h2=RH>>1,wide=RW>RH;const own=[craft,plane&&plane.type],foe=jet()&&escort?[escort,'f16']:own;wide?view(0,0,w2,RH,...own):view(0,h2,RW,RH-h2,...own);sight();guardCam(dt);fov=55;wide?view(w2,0,RW-w2,RH,...foe):view(0,0,RW,h2,...foe);marks()}else{if(gunner){guardCam(dt);tilt=0}const mine=gunner&&jet()&&escort||!craft&&escort?[escort,'f16']:[craft,plane&&plane.type];view(0,0,RW,RH,...mine);sight();if(gunner)marks()}
  if(T)grading()?finish(T,split?(RW>RH?1:2):0,dt):showTarget(T);
  radar();compasses();
  if(testIn&&--testIn===0)selfTest();

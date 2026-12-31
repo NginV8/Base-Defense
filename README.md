@@ -26,6 +26,8 @@ All gamepad buttons and keyboard keys can be changed under Options. With two pla
 
 Colour grading and glow (on by default): five looks (Natural, Golden, Cold, Cinema, Newsreel) made as 32x32x32 colour tables, or your own .cube file (1D or 3D), with sliders for look strength, glow and exposure and a switch for automatic exposure. Light above white is stored in the alpha channel, so the glow only comes from the sun, flames and glints. On a device that cannot run it, the game turns it off by itself.
 
+Performance: a plane has its own shadow map, drawn for every frame from the same position as the plane, while the shadows of the surroundings are only redrawn when something changes. Parts that do not move are drawn as one piece per material, forest behind the camera is skipped, and distant cars are simplified. With automatic resolution on, the picture gets slightly less sharp when the frame rate stays below 42.
+
 ## GitHub Pages
 Settings > Pages > Deploy from a branch > main, / (root).
 
