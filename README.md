@@ -15,7 +15,8 @@ Choose mode, map, the defence (AA gun or F-16) and which three weapons the attac
 - Defender's F-16: choose it instead of the AA gun in the menu or between attacks. It circles above the target until you take the stick. Hold Fire cannon to shoot (unlimited ammunition) and aim ahead of a moving target. If it is lost, a new one arrives after 5 seconds.
 - Compass at the top of the screen: your heading, with an orange mark towards the target (attacker) or a yellow mark towards the attacker (defender). Attackers start at a random point around the target.
 - A bot's F-16 or B-17 that runs out of missiles or bombs does not leave: it flies into the structure, aiming for a beam near existing damage.
-- A fire in the tower or bridge keeps burning, with a column of smoke hundreds of metres high, until the structure has come down.
+- A fire in the tower or bridge keeps burning, with a column of smoke hundreds of metres high, until the structure has come down. City blocks and houses that are hit keep burning for the rest of the game.
+- Trees can be hit: they topple in the direction of the blow, one by one, and tear at a plane that flies between them.
 
 ## Gamepad
 Pair a DualShock 4 (hold PS and Share) or DualSense (hold PS and Create) in the Bluetooth settings of the phone or computer, then press any button in the game. Browsers cannot pair a controller themselves. USB and Xbox controllers work too.
@@ -33,4 +34,4 @@ Performance: a plane has its own shadow map, drawn for every frame from the same
 Settings > Pages > Deploy from a branch > main, / (root).
 
 ## Physics notes
-3D pin-jointed steel members with real density and strength values, yielding and breaking under load. Stiffness is scaled to 5%, blast and impact limits are tuned for play, and standing members do not collide with each other. City blocks resist a falling skyscraper with a crushing force per cell, so the tower bends and breaks over them while they are crushed and collapse in turn. Aircraft damage is tracked per part (wings, tailplanes, fin, engines, cockpit, fuselage) and changes lift, thrust, drag and control.
+3D pin-jointed steel members with real density and strength values, yielding and breaking under load. Stiffness is scaled to 5%, blast and impact limits are tuned for play, and every member has its real length and thickness: standing parts, broken beams and wreckage hit, push and break each other. City blocks resist a falling skyscraper with a crushing force per cell, so the tower bends and breaks over them while they are crushed and collapse in turn. Aircraft damage is tracked per part (wings, tailplanes, fin, engines, cockpit, fuselage) and changes lift, thrust, drag and control.

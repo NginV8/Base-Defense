@@ -163,7 +163,7 @@ const MAT={
 const SOFT=.05, G=9.81, DT=1/600;
 const MAPS={
  tower:{name:'100-storey tower',arms:{missile:1,f16:1,b17:1},spawn:950,far:2900,level:520,target:[0,200,0],view:[-520,260,420,0,180,0],flak:[90,5,90],boom:1.5,bomb:[7,1],drop:25},
- bridge:{name:'Truss bridge',arms:{jumbo:1,missile:1,f16:1,b17:0},spawn:650,far:2700,level:300,target:[0,35,0],view:[-120,70,90,0,25,0],flak:[45,32,70],boom:.8,bomb:[8,1.25],drop:12}};
+ bridge:{name:'Truss bridge',arms:{jumbo:1,missile:1,f16:1,b17:0},spawn:650,far:2700,level:300,target:[0,35,0],view:[-120,70,90,0,25,0],flak:[45,32,70],boom:.9,bomb:[8,1.25],drop:12}};
 // the city grows out from the tower to an uneven edge; one cell is a 75 m block
 const townR=a=>75*(4.7+.55*Math.sin(2*a+.9)+.5*Math.sin(3*a+2.2)+.42*Math.sin(5*a+.4)+.2*Math.sin(9*a+2)),inTown=(i,k)=>Math.max(Math.abs(i),Math.abs(k))<3||Math.max(Math.abs(i),Math.abs(k))<7&&Math.hypot(i,k)*75<townR(Math.atan2(k,i));
 function world(map='bridge'){
@@ -184,7 +184,7 @@ function world(map='bridge'){
     add(B[i][0],B[i+1][1],1);quads.push([B[i][0],B[i][1],B[i+1][1],B[i+1][0]]);if(T[i]&&T[i+1])add(T[i][0],T[i+1][1],1)}}
   for(const e of [0,1]){add(B[0][e],T[1][e],4);add(T[9][e],B[10][e],4)}
   core=B[5][0];for(const z of [-200,200])solid.push({x:0,z:Math.sign(z)*5275,w:21000,d:10450,y:29.5,cliff:1})}
- const w={nodes,beams,quads,solid,map,core,balls:[],bits:[],hits:[],cracks:[],hurt:[],broken:[],round:0,tick:0};if(map==='tower'){w.grid=Array(169);for(const b of solid)w.grid[(b.x/75+6)*13+b.z/75+6]=b}nodes.forEach((n,i)=>n.i=i);weigh(w);return w}
+ const w={nodes,beams,quads,solid,map,core,balls:[],bits:[],hits:[],cracks:[],hurt:[],broken:[],round:0,tick:0};if(map==='tower'){w.grid=Array(169);for(const b of solid)w.grid[(b.x/75+6)*13+b.z/75+6]=b}nodes.forEach((n,i)=>n.i=i);beams.forEach((b,i)=>b.i=i);weigh(w);return w}
 function weigh(w){w.nodes.forEach(n=>n.m=5);w.beams.forEach(b=>{if(b.dead)return;const M=MAT[b.mat],h=M.rho*M.A*b.s*b.L/2;w.nodes[b.a].m+=h;w.nodes[b.b].m+=h});w.nodes[w.core].m+=3000}
 // solid scenery (city blocks, cliffs) that contains a point
 function solidAt(w,x,y,z){let b;if(w.grid){if(y>115)return;const i=Math.round(x/75)+6,k=Math.round(z/75)+6;if(i<0||k<0||i>12||k>12)return;b=w.grid[i*13+k]}else b=w.solid[z<0?0:1];
@@ -212,10 +212,65 @@ function resolve(w,c,bounce){const b=solidAt(w,c.x,c.y,c.z);if(!b)return false;i
  if(up<=dx&&up<=dz){thud(w,c,-c.vy);c.y=b.y;if(c.vy<0)c.vy=c.vy<-1.5?-c.vy*bounce:0;return true}
  if(dx<dz){const s=Math.sign(c.x-b.x)||1;thud(w,c,Math.abs(c.vx));c.x=b.x+s*b.w/2;if(c.vx*s<0)c.vx*=-bounce}else{const s=Math.sign(c.z-b.z)||1;thud(w,c,Math.abs(c.vz));c.z=b.z+s*b.d/2;if(c.vz*s<0)c.vz*=-bounce}
  return false}
-function snap(w,b){b.dead=true;if(b.ghost)return;if(w.cracks.length<20){const p=w.nodes[b.a],q=w.nodes[b.b];w.cracks.push({x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,s:b.s})}b.round=w.round;w.awake=Math.max(w.awake||0,6);const p=w.nodes[b.a],q=w.nodes[b.b],M=MAT[b.mat],h=M.rho*M.A*b.s*b.L/2;
+function snap(w,b){b.dead=true;if(b.ghost)return;w.torn=true;if(w.cracks.length<20){const p=w.nodes[b.a],q=w.nodes[b.b];w.cracks.push({x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,s:b.s})}b.round=w.round;w.awake=Math.max(w.awake||0,6);const p=w.nodes[b.a],q=w.nodes[b.b],M=MAT[b.mat],h=M.rho*M.A*b.s*b.L/2;
  if(w.balls.filter(c=>c.beam).length<130){const hp=Math.min(h,p.m-5),hq=Math.min(h,q.m-5),m=hp+hq;
-  if(m>1){const mix=k=>(p[k]*hp+q[k]*hq)/m;w.balls.push({beam:b,x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,vx:mix('vx'),vy:mix('vy'),vz:mix('vz'),r:.5,m,d:[q.x-p.x,q.y-p.y,q.z-p.z],spin:0});b.chunk=w.balls[w.balls.length-1];p.m-=hp;q.m-=hq}}
+  if(m>1){const mix=k=>(p[k]*hp+q[k]*hq)/m;w.balls.push({beam:b,x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,vx:mix('vx'),vy:mix('vy'),vz:mix('vz'),r:.5,m,d:[q.x-p.x,q.y-p.y,q.z-p.z],spin:0});b.chunk=w.balls[w.balls.length-1];rod(b.chunk,b,p,q);p.m-=hp;q.m-=hq}}
  for(let i=0;i<8;i++){const t=Math.random(),r=()=>Math.random()*6-3;w.bits.push({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,z:p.z+(q.z-p.z)*t,vx:p.vx+r(),vy:p.vy+r()+3,vz:p.vz+r(),col:MAT[b.mat].col,life:1.5})}}
+// ---------- parts that meet ----------
+// Every member is a bar with its real length and thickness. Loose pieces are stiff rods that tumble; standing members hit each other too.
+const thick=b=>MAT[b.mat].w*Math.sqrt(b.s)*1.1,hit3={s:0,t:0,x:0,y:0,z:0,d:0};
+// closest points of the bars A+s*u and B+t*v (s and t from 0 to 1); x,y,z points from B to A
+function nearest(ax,ay,az,ux,uy,uz,bx,by,bz,vx,vy,vz){const rx=ax-bx,ry=ay-by,rz=az-bz,a=ux*ux+uy*uy+uz*uz||1e-9,e=vx*vx+vy*vy+vz*vz||1e-9,f=vx*rx+vy*ry+vz*rz,c=ux*rx+uy*ry+uz*rz,b=ux*vx+uy*vy+uz*vz,D=a*e-b*b;
+ let s=D>1e-6*a*e?(b*f-c*e)/D:.5,t;s=s<0?0:s>1?1:s;t=(b*s+f)/e;if(t<0){t=0;s=-c/a}else if(t>1){t=1;s=(b-c)/a}s=s<0?0:s>1?1:s;
+ const H=hit3;H.s=s;H.t=t;H.x=rx+ux*s-vx*t;H.y=ry+uy*s-vy*t;H.z=rz+uz*s-vz*t;H.d=Math.sqrt(H.x*H.x+H.y*H.y+H.z*H.z);return H}
+// a loose rod: o is the distance from its middle along its axis
+const lever=(c,o,nx,ny,nz)=>{const k=c.ux*nx+c.uy*ny+c.uz*nz;return 1/c.m+o*o*(1-k*k)/c.I};
+function push2(c,o,jx,jy,jz){c.vx+=jx/c.m;c.vy+=jy/c.m;c.vz+=jz/c.m;const k=o/c.I;c.wx+=(c.uy*jz-c.uz*jy)*k;c.wy+=(c.uz*jx-c.ux*jz)*k;c.wz+=(c.ux*jy-c.uy*jx)*k}
+const spX=(c,o)=>c.vx+(c.wy*c.uz-c.wz*c.uy)*o,spY=(c,o)=>c.vy+(c.wz*c.ux-c.wx*c.uz)*o,spZ=(c,o)=>c.vz+(c.wx*c.uy-c.wy*c.ux)*o;
+function rod(c,b,p,q){const d=Math.hypot(...c.d)||1;c.ux=c.d[0]/d;c.uy=c.d[1]/d;c.uz=c.d[2]/d;c.L=b.L;c.r=thick(b);c.I=c.m*(b.L*b.L/12+c.r*c.r/4);
+ // it keeps the turn its two ends already had, plus a little
+ const x=q.vx-p.vx,y=q.vy-p.vy,z=q.vz-p.vz,r=()=>(Math.random()-.5)*.25;c.wx=(c.uy*z-c.uz*y)/d+r();c.wy=(c.uz*x-c.ux*z)/d+r();c.wz=(c.ux*y-c.uy*x)/d+r()}
+const probe3={};
+function rodStep(w,c,sweep){const N=w.nodes;c.vy-=G*DT;c.x+=c.vx*DT;c.y+=c.vy*DT;c.z+=c.vz*DT;
+ {const x=c.wy*c.uz-c.wz*c.uy,y=c.wz*c.ux-c.wx*c.uz,z=c.wx*c.uy-c.wy*c.ux;c.ux+=x*DT;c.uy+=y*DT;c.uz+=z*DT;const l=Math.sqrt(c.ux*c.ux+c.uy*c.uy+c.uz*c.uz);c.ux/=l;c.uy/=l;c.uz/=l;const k=c.wx*c.ux+c.wy*c.uy+c.wz*c.uz;c.wx=(c.wx-k*c.ux)*.9997;c.wy=(c.wy-k*c.uy)*.9997;c.wz=(c.wz-k*c.uz)*.9997}
+ let down=0;const h=c.L/2,low=c.y-Math.abs(c.uy)*h;
+ if(low<c.r)for(const o of [-h,h]){const pen=c.r-c.y-c.uy*o;if(pen<=0)continue;down++;const vy=spY(c,o);if(vy<0){if(o<0||c.uy*h<c.r)thud(w,c,-vy);const j=-(vy<-2?1.15:1)*vy/lever(c,o,0,1,0);push2(c,o,0,j,0);const vx=spX(c,o),vz=spZ(c,o),v=Math.sqrt(vx*vx+vz*vz);if(v>.01){const nx=vx/v,nz=vz/v,f=Math.min(.55*j+.5*c.m*G*DT,v/lever(c,o,nx,0,nz));push2(c,o,-nx*f,0,-nz*f)}}c.y+=pen*.4}
+ if(w.tick%2===0&&low<116&&(w.grid?c.y<116+h:true))for(const o of [0,-h,h,-h*.5,h*.5]){const P=probe3;P.x=c.x+c.ux*o;P.y=c.y+c.uy*o;P.z=c.z+c.uz*o;if(P.y<0||!solidAt(w,P.x,P.y,P.z))continue;const vx=P.vx=spX(c,o),vy=P.vy=spY(c,o),vz=P.vz=spZ(c,o),x=P.x,y=P.y,z=P.z;P.m=1/(1/c.m+o*o/c.I);P.beam=c.beam;P.fx=undefined;
+  if(resolve(w,P,.12)){down++;P.vx*=.985;P.vz*=.985}push2(c,o,(P.vx-vx)*P.m,(P.vy-vy)*P.m,(P.vz-vz)*P.m);c.x+=(P.x-x)*.5;c.y+=(P.y-y)*.5;c.z+=(P.z-z)*.5}
+ const v=Math.sqrt(c.vx*c.vx+c.vy*c.vy+c.vz*c.vz),turn=Math.sqrt(c.wx*c.wx+c.wy*c.wy+c.wz*c.wz)*h;
+ if(down||c.lean0){const k=v+turn<2.5?.992:.9995;c.vx*=k;c.vy*=k;c.vz*=k;c.wx*=k;c.wy*=k;c.wz*=k}
+ c.still=(down||c.lean0)&&v+turn<.55?(c.still||0)+DT:0;if(c.still>.5&&down){c.sleep=true;c.vx=c.vy=c.vz=c.wx=c.wy=c.wz=0;return}
+ if(sweep||!c.near){const R=c.r+3+(v+turn)*DT*12+h;c.near=w.beams.filter(b=>{if(b.dead||b.ghost||b===c.beam)return false;const p=N[b.a],q=N[b.b],m=b.L*.5+R,x=(p.x+q.x)/2-c.x,y=(p.y+q.y)/2-c.y,z=(p.z+q.z)/2-c.z;return x*x+y*y+z*z<m*m});c.lean0=c.touch;c.touch=false}
+ if(w.tick%3)return;
+ for(const b of c.near){if(b.dead)continue;const p=N[b.a],q=N[b.b],H=nearest(c.x-c.ux*h,c.y-c.uy*h,c.z-c.uz*h,c.ux*c.L,c.uy*c.L,c.uz*c.L,p.x,p.y,p.z,q.x-p.x,q.y-p.y,q.z-p.z),min=(c.r+thick(b))*.94,d=H.d;if(d>=min||d<1e-4)continue;
+  const nx=H.x/d,ny=H.y/d,nz=H.z/d,o=(H.s-.5)*c.L,t=H.t,s=1-t,ip=p.fixed?0:s/p.m,iq=q.fixed?0:t/q.m,rx=spX(c,o)-p.vx*s-q.vx*t,ry=spY(c,o)-p.vy*s-q.vy*t,rz=spZ(c,o)-p.vz*s-q.vz*t,vn=rx*nx+ry*ny+rz*nz,K=lever(c,o,nx,ny,nz)+ip*s+iq*t,pen=min-d;c.touch=true;
+  if(vn<pen*2){const need=MAT[b.mat].hit*b.s*b.hp;let j=((vn<-2?-1.1:-1)*vn+Math.min(1.5,pen*2))/K;const breaks=j>need;if(breaks)j=need;if(j>MAT[b.mat].hit*b.s*.12)b.hp-=j/(MAT[b.mat].hit*b.s);
+   let jx=j*nx,jy=j*ny,jz=j*nz;const tx=rx-vn*nx,ty=ry-vn*ny,tz=rz-vn*nz,tv=Math.sqrt(tx*tx+ty*ty+tz*tz);if(tv>.05){const f=Math.min(.4*j,tv/K*.5)/tv;jx-=tx*f;jy-=ty*f;jz-=tz*f}
+   push2(c,o,jx,jy,jz);p.vx-=jx*ip;p.vy-=jy*ip;p.vz-=jz*ip;q.vx-=jx*iq;q.vy-=jy*iq;q.vz-=jz*iq;if(vn<-6)thud(w,c,-vn);if(breaks||b.hp<=.01){snap(w,b);continue}}
+  const k=Math.min(.35,pen*.5);c.x+=nx*k;c.y+=ny*k;c.z+=nz*k}}
+// loose pieces against each other; a sphere is a piece without length
+function meet(w){const B=w.balls;for(let i=0;i<B.length;i++){const a=B[i],la=a.L||0;for(let k=i+1;k<B.length;k++){const b=B[k];if(a.sleep&&b.sleep||!a.L&&!b.L)continue;const lb=b.L||0,R=(la+lb)/2+a.r+b.r,x=a.x-b.x,y=a.y-b.y,z=a.z-b.z;if(x*x+y*y+z*z>R*R)continue;
+  const A=la/2,E=lb/2,H=nearest(a.x-(a.ux||0)*A,a.y-(a.uy||0)*A,a.z-(a.uz||0)*A,(a.ux||0)*la,(a.uy||0)*la,(a.uz||0)*la,b.x-(b.ux||0)*E,b.y-(b.uy||0)*E,b.z-(b.uz||0)*E,(b.ux||0)*lb,(b.uy||0)*lb,(b.uz||0)*lb),min=(a.r+b.r)*.94,d=H.d;if(d>=min||d<1e-4)continue;
+  const nx=H.x/d,ny=H.y/d,nz=H.z/d,o=(H.s-.5)*la,t=(H.t-.5)*lb,ax=la?spX(a,o):a.vx,ay=la?spY(a,o):a.vy,az=la?spZ(a,o):a.vz,bx=lb?spX(b,t):b.vx,by=lb?spY(b,t):b.vy,bz=lb?spZ(b,t):b.vz,vn=(ax-bx)*nx+(ay-by)*ny+(az-bz)*nz,pen=min-d;
+  const sa=a.sleep&&vn>-1.5,sb=b.sleep&&vn>-1.5;if(!sa&&a.sleep){a.sleep=false;a.still=0}if(!sb&&b.sleep){b.sleep=false;b.still=0}const ka=sa?0:la?lever(a,o,nx,ny,nz):1/a.m,kb=sb?0:lb?lever(b,t,nx,ny,nz):1/b.m,K=ka+kb;if(!K)continue;
+  if(vn<pen*2){const j=((vn<-2?-1.12:-1)*vn+Math.min(1.5,pen*2))/K;let jx=j*nx,jy=j*ny,jz=j*nz;const tx=ax-bx-vn*nx,ty=ay-by-vn*ny,tz=az-bz-vn*nz,tv=Math.sqrt(tx*tx+ty*ty+tz*tz);if(tv>.05){const f=Math.min(.4*j,tv/K*.5)/tv;jx-=tx*f;jy-=ty*f;jz-=tz*f}
+   const go=(c,l,o1,s)=>{if(l)push2(c,o1,jx*s,jy*s,jz*s);else{c.vx+=jx*s/c.m;c.vy+=jy*s/c.m;c.vz+=jz*s/c.m}};if(!sa)go(a,la,o,1);if(!sb)go(b,lb,t,-1);if(vn<-7)thud(w,a,-vn)}
+  const m=Math.min(.35,pen*.5),qa=sa?0:sb?1:b.m/(a.m+b.m),qb=sb?0:1-qa;a.x+=nx*m*qa;a.y+=ny*m*qa;a.z+=nz*m*qa;b.x-=nx*m*qb;b.y-=ny*m*qb;b.z-=nz*m*qb;if(!sa)a.touch=true;if(!sb)b.touch=true}}}
+// standing members against each other: candidates are looked up twelve times a second, contacts sixty times
+function pairs(w){const N=w.nodes,L=[],cells=new Map(),C=26,old=w.pairs||[],out=[];for(const b of w.beams){if(b.dead||b.ghost)continue;const p=N[b.a],q=N[b.b],o={b,x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,vx:(p.vx+q.vx)/2,vy:(p.vy+q.vy)/2,vz:(p.vz+q.vz)/2};o.turn=Math.sqrt((p.vx-q.vx)**2+(p.vy-q.vy)**2+(p.vz-q.vz)**2)/2;const X=Math.floor(o.x/C),Y=Math.floor(o.y/C),Z=Math.floor(o.z/C),k=X*1e6+Y*1e3+Z;o.X=X;o.Y=Y;o.Z=Z;o.i=L.length;L.push(o);let l=cells.get(k);if(!l)cells.set(k,l=[]);l.push(o)}
+ const seen=new Set(),gap=(a,b)=>{const p=N[a.a],q=N[a.b],r=N[b.a],s=N[b.b];return nearest(p.x,p.y,p.z,q.x-p.x,q.y-p.y,q.z-p.z,r.x,r.y,r.z,s.x-r.x,s.y-r.y,s.z-r.z).d-thick(a)-thick(b)},n=w.beams.length;
+ for(const P of old)if(!P[0].dead&&!P[1].dead&&gap(P[0],P[1])<1){out.push(P);seen.add(P[0].i*n+P[1].i)}
+ for(const o of L)for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let k=-1;k<2;k++){const l=cells.get((o.X+i)*1e6+(o.Y+j)*1e3+o.Z+k);if(l)for(const m of l){if(m.i<=o.i)continue;const vx=o.vx-m.vx,vy=o.vy-m.vy,vz=o.vz-m.vz,rel=Math.sqrt(vx*vx+vy*vy+vz*vz)+o.turn+m.turn;if(rel<.8)continue;const a=o.b,b=m.b;if(a.a===b.a||a.a===b.b||a.b===b.a||a.b===b.b)continue;
+  const x=o.x-m.x,y=o.y-m.y,z=o.z-m.z,far=1+rel*.12,R=(a.L+b.L)/2+4+far;if(x*x+y*y+z*z>R*R||seen.has(a.i*n+b.i))continue;if(gap(a,b)<far)out.push([a,b])}}
+ w.pairs=out}
+function press2(w){const N=w.nodes;for(const [a,b] of w.pairs){if(a.dead||b.dead)continue;const p=N[a.a],q=N[a.b],r=N[b.a],e=N[b.b],H=nearest(p.x,p.y,p.z,q.x-p.x,q.y-p.y,q.z-p.z,r.x,r.y,r.z,e.x-r.x,e.y-r.y,e.z-r.z),min=(thick(a)+thick(b))*.94,d=H.d;if(d>=min||d<1e-4)continue;
+  const nx=H.x/d,ny=H.y/d,nz=H.z/d,s=1-H.s,t=H.s,u=1-H.t,v=H.t,ip=p.fixed?0:s/p.m,iq=q.fixed?0:t/q.m,ir=r.fixed?0:u/r.m,ie=e.fixed?0:v/e.m,K=ip*s+iq*t+ir*u+ie*v;if(!K)continue;
+  const rx=p.vx*s+q.vx*t-r.vx*u-e.vx*v,ry=p.vy*s+q.vy*t-r.vy*u-e.vy*v,rz=p.vz*s+q.vz*t-r.vz*u-e.vz*v,vn=rx*nx+ry*ny+rz*nz,pen=min-d,want=-vn+Math.min(2,pen*4);if(want<=0)continue;
+  // each member can only take so much before it breaks; the weaker one gives way first
+  const na=MAT[a.mat].hit*a.s*a.hp,nb=MAT[b.mat].hit*b.s*b.hp;let j=want/K;const top=Math.min(na,nb),breaks=j>top;if(breaks)j=top;for(const m of [a,b]){const cap=MAT[m.mat].hit*m.s;if(j>cap*.3)m.hp-=j/cap*.6}
+  let jx=j*nx,jy=j*ny,jz=j*nz;const tx=rx-vn*nx,ty=ry-vn*ny,tz=rz-vn*nz,tv=Math.sqrt(tx*tx+ty*ty+tz*tz);if(tv>.05){const f=Math.min(.45*j,tv/K*.5)/tv;jx-=tx*f;jy-=ty*f;jz-=tz*f}
+  p.vx+=jx*ip;p.vy+=jy*ip;p.vz+=jz*ip;q.vx+=jx*iq;q.vy+=jy*iq;q.vz+=jz*iq;r.vx-=jx*ir;r.vy-=jy*ir;r.vz-=jz*ir;e.vx-=jx*ie;e.vy-=jy*ie;e.vz-=jz*ie;
+  if(vn<-7&&w.hits.length<20)w.hits.push({x:p.x*s+q.x*t,y:p.y*s+q.y*t,z:p.z*s+q.z*t,v:-vn,k:1.6});if(a.hp<=.01||breaks&&na<=nb)snap(w,a);if(b.hp<=.01||breaks&&nb<na)snap(w,b)}}
 function step(w,calm){
  const N=w.nodes,sweep=w.tick++%10===0;if(sweep&&!calm&&w.grid&&!w.lean){const c=N[w.core];if(c.sx!==undefined&&(Math.hypot(c.x-c.sx,c.z-c.sz)>30||c.y0-c.y>22))w.lean=true}w.age=(w.age||0)+DT;w.rest=w.age>35?Math.max(.96,1-(w.age-35)*.002):1;
  if(sweep&&w.lean){for(const b of w.beams){if(b.dead)continue;const p=N[b.a],q=N[b.b],a=p.jolt||0,c=q.jolt||0,m=Math.max(a,c);if(!m)continue;b.g=Math.min(b.g||1,1-.94*Math.min(1,m));if(a<m*.87)p.jolt=m*.87;if(c<m*.87)q.jolt=m*.87}for(const n of N)if(n.jolt)n.jolt=n.jolt<.12?0:n.jolt*.8}
@@ -237,7 +292,8 @@ function step(w,calm){
  if(!calm&&sweep&&w.grid)for(const b of w.beams){if(b.dead||b.ghost)continue;const p=N[b.a],q=N[b.b];if(p.y>118&&q.y>118)continue;
   for(let t=.2;t<.9;t+=.2){const x=p.x+(q.x-p.x)*t,y=p.y+(q.y-p.y)*t,z=p.z+(q.z-p.z)*t,k=y>0&&solidAt(w,x,y,z);if(!k)continue;const u=1-t,vx=p.vx*u+q.vx*t,vy=p.vy*u+q.vy*t,vz=p.vz*u+q.vz*t,ip=p.fixed?0:u/p.m,iq=q.fixed?0:t/q.m,m=1/(ip*u+iq*t||1e-9),f=press(w,k,x,y,z,vx,vy,vz,m,HOLD*.3*DT*10)*m;
    p.vx-=vx*f*ip;p.vy-=vy*f*ip;p.vz-=vz*f*ip;q.vx-=vx*f*iq;q.vy-=vy*f*iq;q.vz-=vz*f*iq;p.held=q.held=w.tick}}
- for(const c of w.balls){if(c.sleep)continue;
+ if(!calm&&sweep&&w.torn){if(w.tick%50===1||!w.pairs)pairs(w);if(w.pairs.length)press2(w)}if(sweep&&w.balls.length>1)meet(w);
+ for(const c of w.balls){if(c.sleep)continue;if(c.L){rodStep(w,c,sweep);continue}
  c.vy-=G*DT;c.x+=c.vx*DT;c.y+=c.vy*DT;c.z+=c.vz*DT;let down=false;
  if(c.y<c.r){thud(w,c,-c.vy);c.y=c.r;c.vy=c.vy<-1.5?c.vy*-.3:0;down=true}else if(c.y<115)down=resolve(w,c,.25);
  const v=Math.hypot(c.vx,c.vy,c.vz);
@@ -259,7 +315,7 @@ function step(w,calm){
   p.vx-=j*nx*ip;p.vy-=j*ny*ip;p.vz-=j*nz*ip;q.vx-=j*nx*iq;q.vy-=j*ny*iq;q.vz-=j*nz*iq;
   if(breaks||b.hp<=.01)snap(w,b);else{c.x+=nx*(min-d);c.y+=ny*(min-d);c.z+=nz*(min-d)}}}
 }
-function collide(w){const B=w.balls;for(let i=0;i<B.length;i++)for(let k=i+1;k<B.length;k++){const a=B[i],b=B[k],x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,min=a.r+b.r,d2=x*x+y*y+z*z;if(d2>=min*min||!d2)continue;
+function collide(w){const B=w.balls;for(let i=0;i<B.length;i++)for(let k=i+1;k<B.length;k++){const a=B[i],b=B[k];if(a.L||b.L)continue;const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,min=a.r+b.r,d2=x*x+y*y+z*z;if(d2>=min*min||!d2)continue;
  const d=Math.sqrt(d2),vn=((b.vx-a.vx)*x+(b.vy-a.vy)*y+(b.vz-a.vz)*z)/d;if(vn>=0)continue;const j=-1.2*vn/(1/a.m+1/b.m)/d;
  a.vx-=j*x/a.m;a.vy-=j*y/a.m;a.vz-=j*z/a.m;b.vx+=j*x/b.m;b.vy+=j*y/b.m;b.vz+=j*z/b.m;if(vn<-.5)a.sleep=b.sleep=false}}
 const fast=(o,v)=>o.vx*o.vx+o.vy*o.vy+o.vz*o.vz>v*v;
@@ -941,6 +997,8 @@ function haze(d,sr,t0,T,cut,env,amp,floor=60){const low=6.28318*floor/sr;const s
 const rough=(deep,grain)=>{const one=(hz,sr=44100)=>{let y=0,z=0;const k=1-Math.exp(-6.28318*hz/sr);return()=>{y+=k*(Math.random()*2-1-y);z+=k*(y-z);return z/Math.sqrt(k)*2.2}},a=one(5),b=one(28);return()=>Math.max(.12,1+deep*a()+grain*b())};
 const swell=(rise,fall)=>(u,t)=>(1-Math.exp(-Math.pow(t/rise,1.5)))*Math.exp(-t/fall);
 const RECIPES={
+ // wood giving way: a few dry cracks, then the crown rushing down
+ timber:()=>clip(1.7,(d,sr)=>{for(let i=0;i<7;i++)gust(d,sr,Math.pow(Math.random(),1.7)*.5,.09,()=>700+Math.random()*900,1.5,puff(.0015,.012+Math.random()*.012),3.2*(1-i/11));gust(d,sr,.15,1.5,sweep([[0,900],[.6,1700],[1,700]]),1.7,(u,t)=>Math.pow(Math.sin(Math.min(1,u)*Math.PI),1.5),.55);haze(d,sr,.95,.7,sweep([[0,420],[1,160]]),swell(.02,.14),4)},44100),
  // a plane shot down: a soft, dull boom far away with a deep push under it
  down:()=>clip(3.4,(d,sr)=>{const w=rough(.5,.5),v=rough(.6,.25);haze(d,sr,0,3,sweep([[0,640],[.25,290],[1,130]]),(u,t)=>swell(.024,.52)(u,t)*w(),9);haze(d,sr,0,.7,sweep([[0,1400],[1,460]]),swell(.012,.09),3.4);
   haze(d,sr,0,3.4,sweep([[0,210],[.3,140],[1,90]]),(u,t)=>swell(.04,.8)(u,t)*v(),9.5,36)},44100),
@@ -965,7 +1023,7 @@ function audioStart(){if(!(cfg.vol>0))return;if(ac){if(ac.state==='suspended'&&!
  brown=mk(d=>{let y=0,l1=0,l2=0,e=0;const a=2*Math.PI*45/rate;for(let i=0;i<n;i++){y=(y+.02*(Math.random()*2-1))/1.003;l1+=a*(y-l1);const h=y-l1;l2+=a*(h-l2);d[i]=h-l2;e+=d[i]*d[i]}e=.3/Math.sqrt(e/n);for(let i=0;i<n;i++)d[i]*=e;const f=rate>>3;for(let i=0;i<f;i++){const u=i/f;d[n-f+i]=d[n-f+i]*(1-u)+d[i]*u}});
  sway=mk(d=>{let y=0,z=0,m=0;const a=2*Math.PI*5/rate;for(let i=0;i<n;i++){y+=a*(Math.random()*2-1-y);z+=a*(y-z);d[i]=z;m=Math.max(m,Math.abs(z))}for(let i=0;i<n;i++)d[i]/=m;const f=rate>>2;for(let i=0;i<f;i++){const u=i/f;d[n-f+i]=d[n-f+i]*(1-u)+d[i]*u}});
  // build the clips one at a time so the game does not stutter
- const todo=[];for(let v=0;v<3;v++)for(const k in RECIPES)if(v<(['snap','crush','crumble','launch','down'].includes(k)?3:1))todo.push(k);const next=()=>{const k=todo.shift();if(!k)return;(clips[k]=clips[k]||[]).push(RECIPES[k]());setTimeout(next,8)};next()}
+ const todo=[];for(let v=0;v<3;v++)for(const k in RECIPES)if(v<(['snap','crush','crumble','launch','down','timber'].includes(k)?3:1))todo.push(k);const next=()=>{const k=todo.shift();if(!k)return;(clips[k]=clips[k]||[]).push(RECIPES[k]());setTimeout(next,8)};next()}
 // position in the stereo field, loudness and dullness for a sound at p
 function field(p,ref){const x=p.x-ear.p.x,y=p.y-ear.p.y,z=p.z-ear.p.z,d=Math.hypot(x,y,z)||1;return{d,pan:Math.max(-1,Math.min(1,(x*ear.r.x+y*ear.r.y+z*ear.r.z)/d*Math.min(1,d/12)*.92)),g:ref/(ref+Math.max(0,d-ref*.5)),cut:Math.max(500,19000*Math.exp(-d/650))}}
 function play(kind,p,vol,ref=60,rate=1,gap=.05,late=2.5){if(!ac||!clips[kind]||voices>(kind==='crush'?34:26)||paused)return;const now=ac.currentTime;if(now-(lastPlay[kind]||-9)<gap)return;lastPlay[kind]=now;const f=field(p,ref),v=vol*f.g;if(!(v>=.004)||!isFinite(f.pan))return;const L=clips[kind],src=ac.createBufferSource(),lp=ac.createBiquadFilter(),g=ac.createGain(),pan=ac.createStereoPanner();
@@ -1027,13 +1085,13 @@ function boom(p,R){play('boom',p,Math.min(2.4,.9+R*.08),150+R*5,Math.max(.7,1.35
 let fires=[];
 // something that keeps burning; "at" is any object with x,y,z, so fire follows a moving piece
 // a fire in the structure itself does not go out: it grows slowly and burns until the structure has come down
-const ignite=(at,size,secs)=>{if(w.nodes.includes(at)&&!fallen(w)){const K=fires.filter(f=>f.keep),n=K.find(f=>Math.hypot(f.at.x-at.x,f.at.y-at.y,f.at.z-at.z)<14);if(n){n.max=Math.min(4.6,n.max+size*.35);return}if(K.length<8){fires.unshift({at,size:size*.6,max:size*1.15,keep:true,left:1e9,all:1e9,n:Math.random()});return}}
+const ignite=(at,size,secs)=>{if(w.nodes.includes(at)&&!fallen(w)){const K=fires.filter(f=>f.keep&&!f.at.city),n=K.find(f=>Math.hypot(f.at.x-at.x,f.at.y-at.y,f.at.z-at.z)<14);if(n){n.max=Math.min(4.6,n.max+size*.35);return}if(K.length<8){fires.unshift({at,size:size*.6,max:size*1.15,keep:true,left:1e9,all:1e9,n:Math.random()});return}}
  if(fires.filter(f=>!f.keep).length<26)fires.push({at,size,left:secs,all:secs,n:Math.random()})};
 // one column of smoke for each group of fires in the structure, three at most
-function columns(dt){COL.due-=dt;if(COL.due>0||dt<=0)return;const G=[];for(const f of fires.filter(f=>f.keep).sort((a,b)=>b.size-a.size)){const g=G.find(g=>Math.hypot(g.x-f.at.x,g.y-f.at.y,g.z-f.at.z)<34);if(g)g.s=Math.min(6,g.s+f.size*.3);else if(G.length<3)G.push({x:f.at.x,y:f.at.y,z:f.at.z,s:f.size})}
+function columns(dt){COL.due-=dt;if(COL.due>0||dt<=0)return;const G=[];const main=f=>f.at.city?0:9;for(const f of fires.filter(f=>f.keep&&!f.at.home).sort((a,b)=>b.size+main(b)-a.size-main(a))){const g=G.find(g=>Math.hypot(g.x-f.at.x,(g.y-f.at.y)*(f.at.city?.2:1),g.z-f.at.z)<(f.at.city?55:34));if(g)g.s=Math.min(6,g.s+f.size*.3);else if(G.length<5)G.push({x:f.at.x,y:f.at.y,z:f.at.z,s:f.size})}
  COL.due=(cfg.lowFx?.62:.34)*Math.max(1,G.length*.62);if(!G.length)return;for(const g of G){const i=COL.n;COL.n=(i+1)%CN;const s=g.s;COL.a.setXYZW(i,g.x+rnd(s),g.y+s*1.4,g.z+rnd(s),FX.t.value-Math.random()*.4);COL.b.setXYZW(i,rnd(1.4),7+s*1.6+rnd(2),rnd(1.4),42+s*2.4+rnd(5));COL.c.setXYZW(i,2.2+s*1.5,8,Math.random(),6.4+rnd(1.2))}
  for(const k of ['a','b','c'])COL[k].needsUpdate=true}
-function burn(dt){if(fires.length&&fires[0].keep&&fallen(w))for(const f of fires)if(f.keep){f.keep=false;f.left=f.all=18+Math.random()*14}columns(dt);fires=fires.filter(f=>{if(f.keep)f.size+=(f.max-f.size)*Math.min(1,dt*.22);else f.left-=dt;const p=f.at,s=f.size,go=Math.hypot(p.vx||0,p.vy||0,p.vz||0);f.n+=dt*(f.left>3?14+Math.min(45,go*.6):6);while(f.n>1){f.n--;const u=Math.random()*dt;const sm=Math.random()<.42;emit(sm?SMOKE:FIRE,p.x-(p.vx||0)*u+rnd(s*.6),p.y-(p.vy||0)*u+rnd(s*.3)+(sm?s:0),p.z-(p.vz||0)*u+rnd(s*.6),rnd(1),sm?3:2,rnd(1),s*(sm?.8:.6)*(.6+Math.random()*.7),sm?4.5:.9,sm?2.4:.8)}return f.left>0})}
+function burn(dt){if(fallen(w))for(const f of fires)if(f.keep&&!f.at.city){f.keep=false;f.left=f.all=18+Math.random()*14}columns(dt);fires=fires.filter(f=>{if(f.keep){f.size+=(f.max-f.size)*Math.min(1,dt*.22);const a=f.at;if(a.block&&a.y>1.2&&(a.look=(a.look||0)-dt)<0){a.look=.7;const top=roofAt(a.x,a.z);if(a.y>top+.6)a.y=Math.max(1,top+.5)}}else f.left-=dt;const p=f.at,s=f.size,go=Math.hypot(p.vx||0,p.vy||0,p.vz||0);f.n+=dt*(f.left>3?14+Math.min(45,go*.6):6)*(p.city&&f.keep?(p.home?.45:.62):1);while(f.n>1){f.n--;const u=Math.random()*dt;const sm=Math.random()<.42;emit(sm?SMOKE:FIRE,p.x-(p.vx||0)*u+rnd(s*.6),p.y-(p.vy||0)*u+rnd(s*.3)+(sm?s:0),p.z-(p.vz||0)*u+rnd(s*.6),rnd(1),sm?3:2,rnd(1),s*(sm?.8:.6)*(.6+Math.random()*.7),sm?4.5:.9,sm?2.4:.8)}return f.left>0})}
 const core=mesh(new THREE.OctahedronGeometry(2),'#e8590c');
 const glassTex=tex('#8fa6b8',g=>{for(let y=0;y<256;y+=51){line(g,0,y,256,9,'#4a535c');for(let x=0;x<256;x+=32){const q=Math.pow(R(),1.6);line(g,x+3,y+11,27,38,`rgb(${58+q*60|0},${82+q*66|0},${104+q*72|0})`);line(g,x,y,3,51,'#c5cdd3')}}});
 let scenery=[];
@@ -1071,12 +1129,47 @@ function forest(){if(woods)return woods;woods=[];const clump=(list)=>{const P=[]
  const cone=(r,h,n=7)=>new THREE.ConeGeometry(r,h,n,1,true),blob=(r,d=1)=>{const g=new THREE.IcosahedronGeometry(r,d),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.82+.3*fbm(x*.6+9,y*.6+z*.5+9);p.setXYZ(i,x*k,y*k*.85,z*k)}g.computeVertexNormals();return g},trunk=new THREE.CylinderGeometry(.35,.55,5,4,1,true);
  const fir=(x,z,k)=>[[cone(3.8,8),x,6,z,k,'#1c2f1c','#3d5a31'],[cone(2.7,7.5),x,11.2,z,k,'#22381f','#4b6a38']],oak=(x,z,k)=>[[trunk,x,2.4,z,k,'#3a2c20','#4a3a2a'],[blob(4.6),x,8,z,k,'#203318','#547036']];
  const kinds=[clump([...fir(0,0,1.25),...fir(10,4,1),...fir(-8,7,1.1),...fir(5,-10,.9),...fir(-11,-6,1.2),...fir(13,-7,1.05)]),clump([...oak(0,1,1.2),...oak(11,-5,1),...oak(-10,-7,1.1),...fir(4,11,1),...fir(-9,8,.9)])],far1=(x,z,k)=>[[cone(3.8,15,4),x,8.5,z,k,'#1c2f1c','#4b6a38']],far2=(x,z,k)=>[[blob(5,0),x,7.6,z,k,'#203318','#547036']],
- simple=[clump([...far1(0,0,1.25),...far1(10,4,1),...far1(-8,7,1.1),...far1(5,-10,.9),...far1(-11,-6,1.2),...far1(13,-7,1.05)]),clump([...far2(0,1,1.2),...far2(11,-5,1),...far2(-10,-7,1.1),...far1(4,11,1),...far1(-9,8,.9)])],mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+ full=(r,h)=>new THREE.ConeGeometry(r,h,9),single=grove.geo[0]=clump([[trunk,0,2.2,0,1.05,'#3a2c20','#4a3a2a'],[full(3.8,8),0,6,0,1,'#1c2f1c','#3d5a31'],[full(2.7,7.5),0,11.2,0,1,'#22381f','#4b6a38']]),single2=grove.geo[1]=clump(oak(0,0,1)),simple=[clump([...far1(0,0,1.25),...far1(10,4,1),...far1(-8,7,1.1),...far1(5,-10,.9),...far1(-11,-6,1.2),...far1(13,-7,1.05)]),clump([...far2(0,1,1.2),...far2(11,-5,1),...far2(-10,-7,1.1),...far1(4,11,1),...far1(-9,8,.9)])],mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
  const cells=new Map(),EDGE=1900,WILD=5500;const P=plan();for(let n=0;n<17500;n++){let x,z,SZ=475;if(n<1500){const a=Math.random()*6.283,r=gardens(a)+14+Math.pow(Math.random(),1.6)*170;x=Math.cos(a)*r;z=Math.sin(a)*r}else{const near=n<3600?1150:n<6100?EDGE:WILD;x=rnd(near);z=rnd(near);if(n>=6100){SZ=950;if(Math.max(Math.abs(x),Math.abs(z))<EDGE)continue}}if(!P.woody(x,z)||n>=1500&&fbm(x*.005+3,z*.005+7)<.36)continue;for(const u of [-9,0,9])for(const v of [-9,0,9]){const m=P.barAt(x+u,z+v);if(m>=0)P.tall[m]=1}
   const k=(Math.random()<.35+.5*fbm(x*.004+20,z*.004)?0:1),i=Math.floor(x/SZ),j=Math.floor(z/SZ),key=SZ+'_'+i+'_'+j+'_'+k;if(!cells.has(key))cells.set(key,{k,SZ,cx:(i+.5)*SZ,cz:(j+.5)*SZ,at:[]});cells.get(key).at.push([x,z])}
  const o=new THREE.Object3D(),tint=new THREE.Color();for(const c of cells.values()){const geo=G0=>{const g=new THREE.BufferGeometry();for(const a of ['position','normal','color'])g.setAttribute(a,G0.attributes[a]);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,8,0),c.SZ*.74+20);return g},m=new THREE.InstancedMesh(geo(kinds[c.k]),mat,c.at.length),m2=new THREE.InstancedMesh(geo(simple[c.k]),mat,c.at.length);m.position.set(c.cx,LOW-.3,c.cz);m2.position.copy(m.position);m2.instanceMatrix=m.instanceMatrix;m2.visible=false;m.twin=m2;m.near=c.SZ<500?430:640;m.SZ=c.SZ;
-  c.at.forEach(([x,z],i)=>{const s=.85+Math.random()*.6;o.position.set(x-c.cx,0,z-c.cz);o.rotation.y=Math.random()*6.28;o.scale.set(s,s*(.85+Math.random()*.35),s);o.updateMatrix();m.setMatrixAt(i,o.matrix);const l=.75+Math.random()*.5;m.setColorAt(i,tint.setRGB(l*(.95+Math.random()*.2),l,l*.9))});m2.instanceColor=m.instanceColor;m.frustumCulled=m2.frustumCulled=true;woods.push(m,m2)}
+  c.at.forEach(([x,z],i)=>{const s=.85+Math.random()*.6;o.position.set(x-c.cx,0,z-c.cz);o.rotation.y=Math.random()*6.28;o.scale.set(s,s*(.85+Math.random()*.35),s);o.updateMatrix();m.setMatrixAt(i,o.matrix);const l=.75+Math.random()*.5;m.setColorAt(i,tint.setRGB(l*(.95+Math.random()*.2),l,l*.9));plant(grove.woods,{m,i,x,z,s:o.scale.x,sy:o.scale.y/o.scale.x,ry:o.rotation.y,k:c.k,col:[tint.r,tint.g,tint.b]})});m2.instanceColor=m.instanceColor;m.frustumCulled=m2.frustumCulled=true;woods.push(m,m2)}
  return woods}
+// ---------- trees that can be hit ----------
+// The forest is drawn in clumps. A clump that is touched turns into its separate trees, and those can topple one by one.
+const CLUMPS=[[[0,0,0,1.25],[0,10,4,1],[0,-8,7,1.1],[0,5,-10,.9],[0,-11,-6,1.2],[0,13,-7,1.05]],[[1,0,1,1.2],[1,11,-5,1],[1,-10,-7,1.1],[0,4,11,1],[0,-9,8,.9]]],TALL=[15,12.4,12.4],WIDE=[3.8,4.6,4.6],ROOM0=[620,620,320];
+const grove={woods:new Map(),yard:new Map(),geo:[],mesh:[],used:[0,0,0],moving:[],opened:[]},plot40=(x,z)=>(Math.floor(x/40)+500)*1000+Math.floor(z/40)+500;
+const plant=(map,r)=>{const k=plot40(r.x,r.z),l=map.get(k);l?l.push(r):map.set(k,[r])};
+const treesOf=r=>r.T||(r.T=r.yard?[{type:2,x:r.x,z:r.z,s:r.s,sy:r.sy,ry:r.ry,rec:r,slot:-1}]:CLUMPS[r.k].map(([type,x,z,k])=>{const c=Math.cos(r.ry),s=Math.sin(r.ry);return{type,x:r.x+(x*c+z*s)*r.s,z:r.z+(z*c-x*s)*r.s,s:r.s*k,sy:r.sy,ry:r.ry+x,rec:r,slot:-1}}));
+// every tree whose trunk stands within R of a point
+function treesNear(x,z,R,fn){if(w.map!=='tower'||!grove.mesh.length)return;const S=R+20;for(const map of [grove.woods,grove.yard])for(let i=Math.floor((x-S)/40);i<=Math.floor((x+S)/40);i++)for(let k=Math.floor((z-S)/40);k<=Math.floor((z+S)/40);k++){const l=map.get((i+500)*1000+k+500);if(l)for(const r of l){if(Math.abs(r.x-x)>S||Math.abs(r.z-z)>S)continue;for(const t of treesOf(r))if((t.x-x)**2+(t.z-z)**2<R*R)fn(t)}}}
+const fallQ=new THREE.Quaternion(),fallA=new THREE.Vector3();
+function putTree(t){D3.position.set(t.x,LOW-.25+(t.lean?WIDE[t.type]*t.s*.62*Math.pow(Math.min(1,t.lean/1.4),2):0),t.z);D3.rotation.set(0,t.ry,0,'XYZ');if(t.lean){fallA.set(Math.sin(t.dir),0,-Math.cos(t.dir));D3.quaternion.premultiply(fallQ.setFromAxisAngle(fallA,t.lean))}D3.scale.set(t.s,t.s*t.sy,t.s);D3.updateMatrix();const m=grove.mesh[t.type];m.setMatrixAt(t.slot,D3.matrix);m.instanceMatrix.needsUpdate=true}
+function tintTree(t,k=1){const m=grove.mesh[t.type],c=t.rec.col;m.setColorAt(t.slot,new THREE.Color(c[0]*k,c[1]*k*(k<1?.8:1),c[2]*k*(k<1?.7:1)));m.instanceColor.needsUpdate=true}
+// swap a clump for its separate trees; false when there is no room left
+function openUp(r){if(r.open)return true;const T=treesOf(r),need=[0,0,0];for(const t of T)need[t.type]++;if(need.some((n,k)=>grove.used[k]+n>ROOM0[k]))return false;r.open=true;grove.opened.push(r);r.was=new THREE.Matrix4();r.m.getMatrixAt(r.i,r.was);r.m.setMatrixAt(r.i,hidden);r.m.instanceMatrix.needsUpdate=true;
+ for(const t of T){t.slot=grove.used[t.type]++;grove.mesh[t.type].count=grove.used[t.type];putTree(t);tintTree(t)}return true}
+function regrow(){for(const r of grove.opened)if(!r.yard){r.m.setMatrixAt(r.i,r.was);r.m.instanceMatrix.needsUpdate=true;r.open=false;r.T=null}grove.opened=[];grove.moving=[];grove.used=[0,0,0];grove.yard.clear();grove.geo.forEach((g,k)=>{if(!grove.mesh[k]){const m=grove.mesh[k]=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}),ROOM0[k]);m.setColorAt(0,new THREE.Color(1,1,1));m.frustumCulled=false;m.castShadow=m.receiveShadow=true;scene.add(m)}grove.mesh[k].count=0;grove.mesh[k].visible=GAME.map==='tower'})}
+// m kilos at v metres per second in direction (dx,dz) knock a tree over
+function topple(t,dx,dz,v,m){if(t.down||!openUp(t.rec))return false;t.down=true;t.dir=Math.atan2(dz,dx)+rnd(.18);t.lean=.02;const big=t.s*t.s*t.s*2600;t.lv=.22+Math.min(2.4,v*.11*Math.min(1,m/big));grove.moving.push(t);const p={x:t.x,y:TALL[t.type]*t.s*.55,z:t.z};play('timber',p,.9,110,.8+Math.random()*.35,.07);burst(DUST,p,4,5,1.5,1.6,1.6);return true}
+// does something of size r at (x,y,z) touch a standing tree? topples it and returns it
+function hitTree(x,y,z,r,vx,vy,vz,m){if(y>30)return null;let hit=null;treesNear(x,z,r+8,t=>{if(hit||t.down)return;const h=TALL[t.type]*t.s*t.sy;if(y-r>h)return;const c=WIDE[t.type]*t.s,u=t.type?Math.sqrt(Math.max(0,1-((y/(t.s*t.sy)-8)/4.6)**2)):y>2*t.s?Math.max(0,1-y/h):0,R=r+Math.max(.5,c*u*.72);if((t.x-x)**2+(t.z-z)**2<R*R)hit=t});
+ if(!hit)return null;const v=Math.hypot(vx,vz),dx=v>1?vx:hit.x-x,dz=v>1?vz:hit.z-z;return topple(hit,dx,dz,Math.hypot(vx,vy,vz),m)?hit:null}
+function blastTrees(p,R){if(p.y>R+16)return;const L=R*2.3;treesNear(p.x,p.z,L,t=>{const d=Math.hypot(t.x-p.x,t.z-p.z)||.1;if(t.down||d>L*(.75+Math.random()*.25))return;if(topple(t,t.x-p.x,t.z-p.z,34*(1-d/L)+3,9e3)&&d<R*1.25){tintTree(t,.22);if(Math.random()<.16)sizzle({x:t.x+(t.x-p.x)/d*4,y:1.6,z:t.z+(t.z-p.z)/d*4,vx:0,vy:0,vz:0},1.5,38)}})}
+// wreckage and falling steel against trees: heavy things plough on, light things are stopped
+function woodStep(dt){if(w.map!=='tower'||!grove.mesh.length)return;
+ const run=(o,x,y,z,r,m,vx,vy,vz)=>{if(y>26||vx*vx+vy*vy+vz*vz<4)return;const t=hitTree(x,y,z,r,vx,vy,vz,m);if(!t)return;const k=Math.max(.35,1-t.s*t.s*t.s*1500/Math.max(m,1));o.vx*=k;o.vz*=k;o.vy*=.5+.5*k};
+ for(const c of w.balls){if(c.sleep||c.y>26+(c.L||0)/2)continue;if(c.L)for(const o of [-.45,0,.45])run(c,c.x+c.ux*c.L*o,c.y+c.uy*c.L*o,c.z+c.uz*c.L*o,c.r,c.m,c.vx,c.vy,c.vz);else run(c,c.x,c.y,c.z,c.r+.8,c.m,c.vx,c.vy,c.vz)}
+ for(const d of debris)if(!d.rest&&hitTree(d.m.position.x,d.m.position.y,d.m.position.z,1.5,d.v.x,d.v.y,d.v.z,900))d.v.multiplyScalar(.6);
+ if(w.awake>0&&w.torn)for(const b of w.beams){if(b.dead||b.ghost)continue;const p=w.nodes[b.a],q=w.nodes[b.b];if(p.y>24&&q.y>24||!fast(p,2)&&!fast(q,2)||Math.hypot(p.x,p.z)<230&&Math.hypot(q.x,q.z)<230)continue;for(const u of [.1,.35,.65,.9])hitTree(p.x+(q.x-p.x)*u,p.y+(q.y-p.y)*u,p.z+(q.z-p.z)*u,thick(b),(p.vx+q.vx)/2,(p.vy+q.vy)/2,(p.vz+q.vz)/2,p.m+q.m)}
+ for(const r of rubble.list)if(!r.rest&&r.y<9&&r.s>1.3&&fast(r,5))run(r,r.x,r.y,r.z,r.s*.5,r.s*r.s*r.s*1500,r.vx,r.vy,r.vz);
+ // the falling itself: slow at first, then faster, a small bounce on the branches
+ grove.moving=grove.moving.filter(t=>{const h=TALL[t.type]*t.s*t.sy,end=t.type?1.36:1.46;t.lv+=14.7/h*Math.sin(Math.max(.05,t.lean))*dt;t.lean+=t.lv*dt;stir++;const dx=Math.cos(t.dir),dz=Math.sin(t.dir);
+  if(!t.passed&&t.lean>.55){t.passed=true;const x=t.x+dx*h*.6,z=t.z+dz*h*.6;treesNear(x,z,3.2,o=>{if(!o.down&&o!==t&&Math.random()<.4)topple(o,dx,dz,3,900)})}
+  if(t.lean>end){t.lean=end;if(t.lv>.5){const p={x:t.x+dx*h*.55,y:1.2,z:t.z+dz*h*.55};play('thud',p,.5,80,1.25,.05);burst(DUST,p,6,5,2.2,2,2)}t.lv*=-.16;if(t.lv>-.09){putTree(t);return false}}putTree(t);return true})}
+// a plane between the trees: every tree it clips goes down, tears at the plane and slows it
+const CLIP={f16:1,b17:.75,jumbo:.45};
+function planeInTrees(P,Q,type){let n=0;if(w.map!=='tower'||P.y>70)return 0;for(const q of Q)if(q.y<28&&hitTree(q.x,q.y,q.z,Math.max(1,q.r),q.vx,q.vy,q.vz,Math.max(2e3,q.m))){n++;if(P===plane&&CLIP[type]){const o=struck(new THREE.Vector3(q.x,q.y,q.z),9);if(o)damage(o,.4)}}if(n){P.hp-=n*(CLIP[type]||9);P.v*=Math.pow(.965,n);P.roll+=rnd(.09)*n;play('crush',P,.5,90,1.3,.15)}return n}
 // ---------- streets with depth ----------
 function sharp(size,draw){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
 const grain=(g,S,n,a)=>{for(let i=0;i<n;i++){g.fillStyle=`rgba(${R()<.5?'0,0,0':'255,255,255'},${R()*a})`;g.fillRect(R()*S,R()*S,1+R()*2,1+R()*2)}};
@@ -1156,6 +1249,7 @@ function plan(){if(burbs)return burbs;let seed=20261;const q=()=>(seed=(seed*168
 const ang=(x,z)=>Math.atan2(z,x);
 function houseAt(x,z){if(!burbs)return null;const L=burbs.index.get(Math.floor(x/24)*1000+Math.floor(z/24));if(L)for(const h of L){const dx=x-h.x,dz=z-h.z,c=Math.cos(h.ry),s=Math.sin(h.ry);if(Math.abs(dx*c-dz*s)<h.w/2&&Math.abs(dx*s+dz*c)<h.d/2)return h}return null}
 // height of whatever stands on the ground outside the city blocks: trees or a house
+const roofs=(x,z)=>{if(w.map!=='tower'||!burbs)return 0;const h=houseAt(x,z);return h?(h.down?1.5:h.h):0};
 const canopy=(x,z)=>{if(w.map!=='tower'||!burbs)return 0;const n=burbs.barAt(x,z);if(n>=0&&burbs.tall[n])return 13;const h=houseAt(x,z);return h?(h.down?1.5:h.h):0};
 // the ground seen from above: gardens, fields, paths; blended over the grass by the ground shader
 function aerial(){const P=plan();if(P.map)return P.map;const S=2048,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),m=S/(2*ZONE),X=v=>(v+ZONE)*m,q=P.q,turned=(o,ry,f)=>{g.save();g.translate(X(o.x),X(o.z));g.rotate(-ry);g.scale(m,m);f();g.restore()};
@@ -1186,7 +1280,7 @@ function sectors(geo,mat,list,xz,each){for(let k=0;k<6;k++){const L=list.filter(
  const m=many(g,mat,L.length,cfg.detail>1);m.frustumCulled=true;L.forEach((o,n)=>each(m,o,n))}}
 function setHome(h){const o=h.mesh;D3.position.set(h.x,LOW-(h.down?.5:0),h.z);D3.rotation.set(h.down?h.lean:0,h.ry,h.down?h.lean*.7:0,'YXZ');D3.scale.set(h.down?1.12:1,(h.kind===4?h.h/11.4:1)*(h.down?.2:1),h.down?1.12:1);D3.updateMatrix();o.setMatrixAt(h.slot,D3.matrix);o.instanceMatrix.needsUpdate=true}
 // a house that is hit comes down in dust and rubble
-function flatten(h,vx=0,vz=0){if(h.down)return;h.down=true;h.lean=rnd(.09);setHome(h);h.mesh.setColorAt(h.slot,new THREE.Color(WALLS[h.tint]).multiplyScalar(.4));h.mesh.instanceColor.needsUpdate=true;const p={x:h.x,y:2.5,z:h.z};play('crumble',p,1,90,1.1,.08);play('crush',p,.6,80,1.2,.1);burst(DUST,p,14,9,4,3.6,2,4);burst(RUBBLE,p,16,10,.7,2.6,0,3);for(let i=0;i<7;i++)toss(h.x+rnd(4),2+Math.random()*3,h.z+rnd(4),vx*.3+rnd(8),3+Math.random()*6,vz*.3+rnd(8),.7+Math.random()*1.6);if(Math.random()<.5)sizzle({x:h.x,y:1.5,z:h.z,vx:0,vy:0,vz:0},1.5,14)}
+function flatten(h,vx=0,vz=0){if(h.down)return;h.down=true;h.lean=rnd(.09);setHome(h);h.mesh.setColorAt(h.slot,new THREE.Color(WALLS[h.tint]).multiplyScalar(.4));h.mesh.instanceColor.needsUpdate=true;const p={x:h.x,y:2.5,z:h.z};play('crumble',p,1,90,1.1,.08);play('crush',p,.6,80,1.2,.1);burst(DUST,p,14,9,4,3.6,2,4);burst(RUBBLE,p,16,10,.7,2.6,0,3);for(let i=0;i<7;i++)toss(h.x+rnd(4),2+Math.random()*3,h.z+rnd(4),vx*.3+rnd(8),3+Math.random()*6,vz*.3+rnd(8),.7+Math.random()*1.6);if(fires.filter(f=>f.at.home).length<6)blaze({x:h.x,y:1.5,z:h.z,vx:0,vy:0,vz:0,home:true},1.9)}
 function blastHomes(p,R){if(!burbs||p.y>R+10)return;for(const h of burbs.houses)if(!h.down&&Math.hypot(h.x-p.x,Math.max(0,p.y-h.h),h.z-p.z)<R*1.05+h.w*.35)flatten(h,(h.x-p.x)*2,(h.z-p.z)*2)}
 function suburb(){const P=plan(),std=(map,y)=>new THREE.MeshStandardMaterial({map,roughness:.93,polygonOffset:true,polygonOffsetFactor:y,polygonOffsetUnits:y}),lay=(g,m)=>{const o=new THREE.Mesh(g,m);o.receiveShadow=true;scene.add(o);scenery.push(o)};
  // city streets: one tile per block, plus the outer half of the street round the edge
@@ -1196,7 +1290,8 @@ function suburb(){const P=plan(),std=(map,y)=>new THREE.MeshStandardMaterial({ma
  lay(ribbon(P.roads.filter(r=>r.kind.startsWith('ring')),-.06),std(streetTex,-1));lay(ribbon(P.roads.filter(r=>r.kind==='side'||r.kind==='link'),-.075),std(streetTex,-1));lay(ribbon(P.roads.filter(r=>r.kind==='high'),-.03),std(highTex,-2));
  const kit=homeKit(),c=new THREE.Color();kit.forEach((g,k)=>sectors(g,pbr('courses',{vertexColors:true,metric:.34,rough:1,bumpy:.8,was:[.85,0]}),P.houses.filter(h=>h.kind===k),h=>[h.x,h.z],(m,h,n)=>{h.mesh=m;h.slot=n;h.down=false;m.setColorAt(n,c.set(WALLS[h.tint]))}));P.houses.forEach(setHome);for(const r of P.routes)r.jam=[];
  const leaf=(()=>{const g=new THREE.IcosahedronGeometry(4.6,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.8+.34*fbm(x*.6+9,y*.6+z*.5+9);p.setXYZ(i,x*k,y*k*.95,z*k)}g.computeVertexNormals();g.translate(0,8,0);const o=weld([[g,'#5c7a3c'],[new THREE.CylinderGeometry(.35,.55,5,4,1,true).translate(0,2.4,0),'#4a3a2a']]),q=o.attributes.position,C=o.attributes.color;for(let i=0;i<g.toNonIndexed().attributes.position.count&&i<q.count;i++){const s=.5+.6*Math.max(0,Math.min(1,(q.getY(i)-4)/8));C.setXYZ(i,C.getX(i)*s,C.getY(i)*s,C.getZ(i)*s)}return o})();
- sectors(leaf,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),P.trees,t=>t,(T,[x,z,s],n)=>{D3.position.set(x,LOW-.2,z);D3.rotation.set(0,n*1.7,0,'XYZ');D3.scale.set(s,s*(1+(n%5)*.06),s);D3.updateMatrix();T.setMatrixAt(n,D3.matrix);const l=.8+(n*37%50)/110;T.setColorAt(n,c.setRGB(l*(.95+(n%7)*.03),l,l*.85))})}
+ if(!grove.geo[2]){grove.geo[2]=leaf;regrow()}
+ sectors(leaf,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),P.trees,t=>t,(T,[x,z,s],n)=>{D3.position.set(x,LOW-.2,z);D3.rotation.set(0,n*1.7,0,'XYZ');D3.scale.set(s,s*(1+(n%5)*.06),s);D3.updateMatrix();T.setMatrixAt(n,D3.matrix);const l=.8+(n*37%50)/110;T.setColorAt(n,c.setRGB(l*(.95+(n%7)*.03),l,l*.85));plant(grove.yard,{yard:true,m:T,i:n,x,z,s,sy:1+(n%5)*.06,ry:n*1.7,col:[c.r,c.g,c.b]})})}
 // cars that drive the through roads until something hits them
 const onRoute=(r,s)=>{const f=Math.max(0,Math.min(r.pts.length-1.001,r.mid+s/8)),i=f|0,t=f-i,a=r.pts[i],b=r.pts[i+1];return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,(b[0]-a[0])/8,(b[1]-a[1])/8]};
 const REACH=5400;function commuters(){const L=[];burbs.routes.forEach((r,n)=>{for(const d of [1,-1])for(let i=0;i<15;i++)L.push({x:0,z:0,yaw:0,drive:{r,n,d,lane:i%3?1:0,s:-REACH+(i+Math.random()*.7)*REACH*2/15,v:0,top:19+Math.random()*9}})});return L}
@@ -1221,13 +1316,15 @@ function sheetGeo(A,I){const g=new THREE.BufferGeometry(),n=A.P.length/3,C=A.C.c
 function raiseCity(){const A=sheet();w.solid.forEach((b,n)=>{b.tone=new THREE.Color(TONES[(n*7)%5]);b.units=Array.from({length:2+(n*5)%3},(_,i)=>({x:((n*13+i*17)%20)-10,z:((n*7+i*11)%20)-10,w:3+((n+i*3)%5),d:3+((n*3+i)%4),h:1.6+((n+i)%4)*.7}));b.from=A.P.length;skinBlock(b,A,null);b.len=A.P.length-b.from});cityMesh=new THREE.Mesh(sheetGeo(A),cityGlass);cityMesh.castShadow=cityMesh.receiveShadow=true;scene.add(cityMesh);scenery.push(cityMesh);furnish()}
 function redraw(b){if(b.len){const p=cityMesh.geometry.attributes.position;p.array.fill(0,b.from,b.from+b.len);p.needsUpdate=true;b.len=0}const A=sheet(),I=sheet();skinBlock(b,A,I);if(b.mesh)b.mesh.geometry.dispose();else{b.mesh=new THREE.Mesh(new THREE.BufferGeometry(),[cityGlass,innards]);b.mesh.castShadow=b.mesh.receiveShadow=true;scene.add(b.mesh);scenery.push(b.mesh)}b.mesh.geometry=sheetGeo(A,I);b.dirty=false}
 // ---------- damage in the streets ----------
-let stir=0;const sizzle=(at,size,secs)=>{at.city=true;if(fires.filter(f=>f.at.city).length<9)ignite(at,size,secs)};
+let stir=0;const sizzle=(at,size,secs)=>{at.city=true;if(fires.filter(f=>f.at.city&&!f.keep).length<9)ignite(at,size,secs)};
+// a city block or house that is hit keeps burning; past fourteen fires the nearest one grows instead
+function blaze(at,size){at.city=true;const K=fires.filter(f=>f.keep&&f.at.city);let n=null,d0=K.length<14?16:1e9;for(const f of K){const d=Math.hypot(f.at.x-at.x,f.at.z-at.z);if(d<d0){d0=d;n=f}}if(n){n.max=Math.min(4,n.max+size*.12);return}fires.push({at,size:size*.5,max:size,keep:true,left:1e9,all:1e9,n:Math.random()})}
 function toss(x,y,z,vx,vy,vz,size){const L=rubble.list,r={x,y,z,vx,vy,vz,s:size,a:Math.random()*6,b:Math.random()*6,k:[.7+Math.random()*.7,.45+Math.random()*.6,.7+Math.random()*.7],w:rnd(5),rest:false};if(L.length<260)L.push(r);else{L[rubble.next]=r;rubble.next=(rubble.next+1)%260}}
 function hitCar(c,vx,vy,vz,m,press){const k=m/(m+1500);c.vx+=(vx-c.vx)*k*.75;c.vz+=(vz-c.vz)*k*.75;c.vy=Math.max(c.vy,vy);c.spin+=rnd(2.5)*k;c.on=true;if(press){c.crush=Math.max(.32,c.crush-press);c.hp-=press*1.3;play('crush',c,.55,45,1.25,.12);burst(GLASS,{x:c.x,y:1.2,z:c.z},5,5,.3,1.5,0,2)}}
 function scorch(c,n){if(c.hp<.55&&!c.burnt){c.burnt=true;parked.mesh.setColorAt(n,new THREE.Color(c.paint).multiplyScalar(.22));parked.mesh.instanceColor.needsUpdate=true;if(Math.random()<.6)sizzle(c,1.1,16)}}
 function tip(l,dir){if(!l.on&&!l.lean){l.on=true;l.to=dir;l.lv=.6+Math.random()}}
 // an explosion shoves cars, knocks over lamps and tears open nearby blocks
-function shake(p,R){if(!w.grid)return;blastCity(w,p,R);blastHomes(p,R);if(p.y>R*2.4)return;parked.list.forEach((c,n)=>{const dx=c.x-p.x,dz=c.z-p.z,dy=c.y+.8-p.y,d=Math.hypot(dx,dy,dz)||1,L=R*2.4;if(d<L){const f=1-d/L,v=24*f*f+3*f;c.vx+=dx/d*v;c.vz+=dz/d*v;c.vy+=v*.5+2*f;c.rv+=rnd(5)*f;c.spin+=rnd(4)*f;c.hp-=f*f*1.7;if(f>.55)c.crush=Math.max(.5,c.crush-.35*f);c.on=true;scorch(c,n)}});lamps.list.forEach(l=>{const dx=l.x-p.x,dz=l.z-p.z;if(Math.hypot(dx,p.y-4,dz)<R*1.7)tip(l,Math.atan2(dz,dx))})}
+function shake(p,R){if(!w.grid)return;blastCity(w,p,R);blastHomes(p,R);blastTrees(p,R);if(p.y>R*2.4)return;parked.list.forEach((c,n)=>{const dx=c.x-p.x,dz=c.z-p.z,dy=c.y+.8-p.y,d=Math.hypot(dx,dy,dz)||1,L=R*2.4;if(d<L){const f=1-d/L,v=24*f*f+3*f;c.vx+=dx/d*v;c.vz+=dz/d*v;c.vy+=v*.5+2*f;c.rv+=rnd(5)*f;c.spin+=rnd(4)*f;c.hp-=f*f*1.7;if(f>.55)c.crush=Math.max(.5,c.crush-.35*f);c.on=true;scorch(c,n)}});lamps.list.forEach(l=>{const dx=l.x-p.x,dz=l.z-p.z;if(Math.hypot(dx,p.y-4,dz)<R*1.7)tip(l,Math.atan2(dz,dx))})}
 // layers that lost most of their cells give way, and the storeys above come down on the ones below
 function prop(b){b.check=false;for(let j=1;j<b.ny;j++)for(let pass=0;pass<2;pass++)for(let n=0;n<16;n++){const c=j*16+n;if(!b.cells[c]||b.cells[c-16])continue;const i=n&3,k=n>>2,held=(ii,kk)=>ii>=0&&ii<4&&kk>=0&&kk<4&&b.cells[j*16+kk*4+ii]&&b.cells[(j-1)*16+kk*4+ii];if(!held(i+1,k)&&!held(i-1,k)&&!held(i,k+1)&&!held(i,k-1))breakCell(w,b,c,rnd(2),0,rnd(2))}
  if(b.fall)return;for(let j=0;j<b.ny-1;j++){let n=0,mx=0,mz=0;for(let q=0;q<16;q++)if(b.cells[j*16+q]){n++;mx+=(q&3)-1.5;mz+=(q>>2)-1.5}if(n<6||n<10&&Math.hypot(mx,mz)/n>.85){b.fall={j:j+1,s:0,v:0};play('crush',{x:b.x,y:j*b.H,z:b.z},1.1,120,.85,0);break}}}
@@ -1237,7 +1334,7 @@ function sinkBlock(b,dt){const f=b.fall;f.v+=9.81*.8*dt;f.s+=f.v*dt;b.dirty=true
 const roofAt=(x,z)=>{const b=w.grid?solidAt(w,x,.5,z)||w.grid[(Math.round(x/75)+6)*13+Math.round(z/75)+6]:null;if(!w.grid)return Math.abs(z)>50?30.1:0;if(!b||Math.abs(x-b.x)>=b.w/2||Math.abs(z-b.z)>=b.d/2)return inTown(Math.round(x/75),Math.round(z/75))?.28:0;if(!b.cells)return b.y;for(let j=b.ny-1;j>=0;j--)if(b.cells[cellAt(b,x,(j+.5)*b.H,z)])return(j+1)*b.H;return .28};
 let gunFall=0;
 function cityStep(dt){stir=0;if(!w.grid||!parked)return;traffic(dt);
- let loud=0;for(const e of w.broken.splice(0)){if(loud++<14){for(let i=0;i<3;i++)toss(e.x+rnd(4),e.y+rnd(3),e.z+rnd(4),e.vx+rnd(6),e.vy+rnd(4),e.vz+rnd(6),.8+Math.random()*2.3);for(let i=0;i<4;i++)emit(DUST,e.x+rnd(4),e.y+rnd(3),e.z+rnd(4),e.vx*.5+rnd(4),rnd(3),e.vz*.5+rnd(4),4.5,3.6,2);burst(GLASS,e,7,9,.55,3,0,1);burst(RUBBLE,e,6,8,.7,3,0,2);play('crumble',e,.8,110,1,.1);play('glass',e,.45,90,.9,.08)}for(const r of rubble.list)if(r.rest&&r.y>1.5&&Math.hypot(r.x-e.x,r.z-e.z)<30){r.rest=false;r.t=0}}
+ let loud=0;for(const e of w.broken.splice(0)){if(!e.b.lit||e.b.lit<2&&Math.random()<.06){e.b.lit=(e.b.lit||0)+1;blaze({x:e.x,y:e.y,z:e.z,vx:0,vy:0,vz:0,block:e.b},2.8)}if(loud++<14){for(let i=0;i<3;i++)toss(e.x+rnd(4),e.y+rnd(3),e.z+rnd(4),e.vx+rnd(6),e.vy+rnd(4),e.vz+rnd(6),.8+Math.random()*2.3);for(let i=0;i<4;i++)emit(DUST,e.x+rnd(4),e.y+rnd(3),e.z+rnd(4),e.vx*.5+rnd(4),rnd(3),e.vz*.5+rnd(4),4.5,3.6,2);burst(GLASS,e,7,9,.55,3,0,1);burst(RUBBLE,e,6,8,.7,3,0,2);play('crumble',e,.8,110,1,.1);play('glass',e,.45,90,.9,.08)}for(const r of rubble.list)if(r.rest&&r.y>1.5&&Math.hypot(r.x-e.x,r.z-e.z)<30){r.rest=false;r.t=0}}
  for(const b of w.hurt){if(b.check)prop(b);if(b.fall){sinkBlock(b,dt);stir++}if(b.dirty)redraw(b)}
  // rubble
  let moved=false;rubble.list.forEach((r,n)=>{if(r.rest)return;stir++;moved=true;r.vy-=9.81*dt;const oy=r.y;r.x+=r.vx*dt;r.y+=r.vy*dt;r.z+=r.vz*dt;r.a+=r.w*dt;r.b+=r.w*.7*dt;const floor=r.s*.3,b=solidAt(w,r.x,r.y-floor,r.z);
@@ -1257,7 +1354,7 @@ function cityStep(dt){stir=0;if(!w.grid||!parked)return;traffic(dt);
 let clock4=0;
 function thin(){if(woods&&w.map==='tower')for(const m of woods)if(m.twin){const d=Math.max(Math.abs(cam.position.x-m.position.x),Math.abs(cam.position.z-m.position.z)),near=d<m.near;m.visible=near;m.twin.visible=!near&&d<3100+m.SZ*.5}
  if(parked&&parked.far){const d=Math.hypot(cam.position.x,cam.position.y,cam.position.z);parked.mesh.visible=d<720;parked.far.visible=!parked.mesh.visible;lamps.mesh.visible=d<1100}}
-function buildScenery(){remove(scenery);scenery=[];const put=(w_,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w_,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;scene.add(o);scenery.push(o)},tiles=(a,b)=>{const u=scenery[scenery.length-1].geometry.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*a,u.getY(i)*b)},std=(map,color='#fff',metalness=0,roughness=.9)=>new THREE.MeshStandardMaterial({map,color,metalness,roughness});
+function buildScenery(){regrow();remove(scenery);scenery=[];const put=(w_,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w_,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;scene.add(o);scenery.push(o)},tiles=(a,b)=>{const u=scenery[scenery.length-1].geometry.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*a,u.getY(i)*b)},std=(map,color='#fff',metalness=0,roughness=.9)=>new THREE.MeshStandardMaterial({map,color,metalness,roughness});
  const city=w.map==='tower';{const m=std(TEX.grass,city?'#6c7a55':'#fff');if(city)m.defines={STANDARD:'',GROUND:''};put(21000,1,21000,0,city?LOW-.5:-1,0,m);tiles(2.1,2.1)}if(city){GFX.uZone.value=aerial();for(const m of forest()){scene.add(m);scenery.push(m)}suburb()}
  for(const b of w.solid){if(b.cliff){cliff(b);put(b.w,.6,b.d,0,b.y+.3,b.z,std(TEX.grass));tiles(2.5,2.5);put(14,.3,b.d,0,b.y+.7,b.z,std(TEX.road));tiles(1,2.5)}
   }
@@ -1649,7 +1746,8 @@ function fly(dt){const W=WEAPONS[plane.type],J=four(plane.type),D=k=>plane.dmg[k
  if(fallen(w)){leaving={m:craft,v:f.clone().multiplyScalar(plane.v).setY(Math.max(8,f.y*plane.v)),t:0};craft=null;return aftermath('The base is coming down!')}
  const P=parts(plane);let pane=null;for(const q of P){const v=Math.hypot(q.vx,q.vy,q.vz)||1,k=dt+q.r/v*.5;pane=paneHit(q.x-q.vx*dt*1.2,q.y-q.vy*dt*1.2,q.z-q.vz*dt*1.2,q.x+q.vx*(k-dt),q.y+q.vy*(k-dt),q.z+q.vz*(k-dt));if(pane)break}
  if(pane){shatter(pane.panel,{x:f.x*plane.v*.3,y:0,z:f.z*plane.v*.3});if(W.boom){plane.x=pane.point.x;plane.y=pane.point.y;plane.z=pane.point.z}wreck(true)}
- else if(P.some(q=>q.y<Math.max(q.r,canopy(q.x,q.z))||inSolid(q)||nearBeam(q,q.r+.8)))wreck(true);
+ else if(planeInTrees(plane,P,plane.type)&&plane.hp<=0){plane.hp=.01;wreck(true)}
+ else if(P.some(q=>q.y<Math.max(q.r,roofs(q.x,q.z))||inSolid(q)||nearBeam(q,q.r+.8)))wreck(true);
  else if(strayed(W,dt)){scene.remove(craft);craft=null;aftermath(`${W.name} left the area.`)}}
 // ---------- a bot attacker that wants to live ----------
 // span: how far it may swing round, turnIn: where it turns to the target, press: from here on it goes straight in, beat: seconds between jinks, size: half its width
@@ -1710,7 +1808,7 @@ function escortStep(dt){ccool-=dt;if(!jet()||phase==='menu')return;if(!guard){if
  if(phase==='fly'&&human()){turn=lim(aimer.x+pair('def','right','left',1.25/cfg.fly));climb=lim(aimer.y+pair('def','up','down',1.25/cfg.fly))*(cfg.invFly?-1:1);fire=!!(keys.aa||pushed('def','fire'));P.rud=lim(rudB.x+yawDrag.aa+pair('def','yawR','yawL',1.2/cfg.fly));if(turn||climb||fire||P.rud)P.auto=false;if(Math.hypot(P.x,P.z)>ROOM||P.y>2500)P.auto=true}else{P.auto=!(phase==='fly'&&plane);P.rud=0}if(P.auto)P.rud=0;
  P.expert=cfg.flight==='expert'&&human()&&!P.auto;let spread=.0016;if(P.auto)[turn,climb]=patrol(P);else if(!human()){[turn,climb,fire]=hunt(P);spread=.03}
  const f=motion(P,escort,ALLY,turn,climb,dt);if(P.hp<ALLY.hp*.55&&Math.random()<dt*30)emit(SMOKE,P.x-f.x*5,P.y-f.y*5,P.z-f.z*5,f.x*P.v*.3,f.y*P.v*.3,f.z*P.v*.3,1,1.8,2.4);if(fire)cannon(P,f,spread);seat(P,escort);burnStep(escort,P,ALLY,climb,dt);
- const Q=parts(P);for(const q of Q)if(q.y<Math.max(q.r,canopy(q.x,q.z))||inSolid(q)||nearBeam(q,q.r+.6)||paneHit(q.x-q.vx*dt*1.2,q.y-q.vy*dt*1.2,q.z-q.vz*dt*1.2,q.x+q.vx*.01,q.y+q.vy*.01,q.z+q.vz*.01))return fall('The defending F-16 crashed.');
+ const Q=parts(P);if(planeInTrees(P,Q,'f16')&&P.hp<=0)return fall('The defending F-16 crashed into the trees.');for(const q of Q)if(q.y<Math.max(q.r,roofs(q.x,q.z))||inSolid(q)||nearBeam(q,q.r+.6)||paneHit(q.x-q.vx*dt*1.2,q.y-q.vy*dt*1.2,q.z-q.vz*dt*1.2,q.x+q.vx*.01,q.y+q.vy*.01,q.z+q.vz*.01))return fall('The defending F-16 crashed.');
  if(plane&&Math.hypot(plane.x-P.x,plane.y-P.y,plane.z-P.z)<60)for(const a of parts(plane))for(const q of Q)if(Math.hypot(a.x-q.x,a.y-q.y,a.z-q.z)<a.r+q.r+.4){fall();plane.hp=0;wreck(true);say('Mid-air collision!');return}}
 function bullets(dt){for(const m of [...shots]){const u=m.u;let hit=false;
  for(let i=0;i<8&&!hit;i++){const ox=m.position.x,oy=m.position.y,oz=m.position.z;if(u.kind==='bomb'){u.age+=dt/8;u.v.y-=G*dt/8;if(!i)m.quaternion.setFromUnitVectors(FORE,tmp.copy(u.v).normalize())}m.position.addScaledVector(u.v,dt/8);const p=m.position,pane=u.kind==='aam'||u.kind==='bomb'&&inBase(p,14)?paneHit(ox,oy,oz,p.x,p.y,p.z):null;if(pane)p.copy(pane.point);
@@ -1876,7 +1974,7 @@ function frame(t){padStep(t);const dt=paused?0:Math.min(.033,(t-last)/1000||0);l
  if(human()&&phase==='fly'&&!jet()){swingGun((lim((keyAct('def','right')-keyAct('def','left'))*.75+aimer.x+curved(padAct('def','right')-padAct('def','left'),1.8))*1.7+pair('def','yawR','yawL',1.6)*.45)*cfg.aim,lim((keyAct('def','up')-keyAct('def','down'))*.85+aimer.y+curved(padAct('def','up')-padAct('def','down'),1.8))*1.15*cfg.aim*(cfg.invAim?-1:1),dt);if(keys.aa||pushed('def','fire'))fireAA()}
  acc+=dt;while(acc>DT){acc-=DT;if(phase!=='idle'&&w.awake>0){w.awake-=DT;step(w)}}
  if(phase!=='idle'){collide(w);if(w.balls.length)smash()}
- if(dt>0){clock4+=dt;cityStep(dt)}
+ if(dt>0){clock4+=dt;cityStep(dt);woodStep(dt)}
  bullets(dt);
  for(const d of debris){if(d.rest)continue;const p=d.m.position;d.v.y-=9.81*dt;d.v.multiplyScalar(1-.3*dt);p.addScaledVector(d.v,dt);d.m.rotation.x+=4*dt;d.m.rotation.z+=3*dt;const b=solidAt(w,p.x,p.y,p.z);
   if(p.y<.5||b){p.y=b?b.y+.3:.5;d.rest=true;w.hits.push({x:p.x,y:p.y,z:p.z,v:8})}else if(d.fire&&Math.random()<dt*22){const u=Math.random()*dt;emit(Math.random()<.6?SMOKE:FIRE,p.x-d.v.x*u,p.y-d.v.y*u,p.z-d.v.z*u,d.v.x*.2,1,d.v.z*.2,d.fire,1.8,1.8)}}
@@ -1886,7 +1984,7 @@ function frame(t){padStep(t);const dt=paused?0:Math.min(.033,(t-last)/1000||0);l
  if(phase==='wreck'&&settled(dt)){w.loose=false;w.awake=0;if(!fallen(w)&&Object.values(left).some(n=>n)){w.balls=[];w.beams.forEach(b=>b.chunk=null);remove(balls);balls=[];debris.forEach(d=>scene.remove(d.m));debris=[];fires=fires.filter(f=>f.at.city||w.nodes.includes(f.at));cine=cine&&{...cine,home:true}}money+=150;idle()}
 still=phase==='fly'&&w.awake<=0&&!w.loose?still+1:0;if(still<4){let gone=false;w.beams.forEach((b,i)=>{const m=dummy,p=dp.copy(w.nodes[b.a]),d=dd.copy(w.nodes[b.b]).sub(p),len=d.length(),g=girth(b),c=b.chunk;
   m.position.copy(p).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(UP,d.normalize());m.scale.set(b.dead?.3:g,len,b.dead?.3:g);let slot=b.dead?1:0,show=!b.ghost&&(!b.dead||phase==='idle');
-  if(b.dead&&c&&phase!=='idle'){c.spin+=Math.min(4,Math.hypot(c.vx,c.vy,c.vz)*.2)*dt;m.position.copy(c);m.quaternion.setFromUnitVectors(UP,dd.set(...c.d).normalize());m.rotateX(c.spin);m.scale.set(g,b.L,g);slot=0;show=true}if(show&&slot)gone=true;
+  if(b.dead&&c&&phase!=='idle'){m.position.copy(c);m.quaternion.setFromUnitVectors(UP,dd.set(c.ux,c.uy,c.uz));m.scale.set(g,b.L,g);slot=0;show=true}if(show&&slot)gone=true;
   for(let k=0;k<2;k++){m.updateMatrix();rods[k].setMatrixAt(i,show&&k===slot?m.matrix:hidden)}});
  rods.forEach(m=>m.instanceMatrix.needsUpdate=true);rods[1].visible=gone}
  drawPanels();core.position.copy(V(w.nodes[w.core]));w.balls.forEach((c,i)=>{const m=c.mesh;if(!m)return;m.position.copy(V(c));const v=Math.hypot(c.vx,c.vy,c.vz);if(v>1){m.rotation.x+=v*dt*.01*(i%3-1);m.rotation.z+=v*dt*.008}});
