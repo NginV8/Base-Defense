@@ -30,6 +30,9 @@ Colour grading and glow (on by default): five looks (Natural, Golden, Cold, Cine
 
 Performance: a plane has its own shadow map, drawn for every frame from the same position as the plane, while the shadows of the surroundings are only redrawn when something changes. Parts that do not move are drawn as one piece per material, forest behind the camera is skipped, and distant cars are simplified. With automatic resolution on, the picture gets slightly less sharp when the frame rate stays below 42.
 
+## Landscape
+The farmland around the city is generated, not a photo: the land is cut in two again and again, first by country roads and then by field borders. Every field gets its own crop, tracks and patches, whole parcels are wooded, and farms and rows of trees stand along the roads. The bridge map uses the same land.
+
 ## GitHub Pages
 Settings > Pages > Deploy from a branch > main, / (root).
 
