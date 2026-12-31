@@ -33,6 +33,9 @@ Performance: a plane has its own shadow map, drawn for every frame from the same
 ## Landscape
 The farmland around the skyscraper city is generated, not a photo: the land is cut in two again and again, first by country roads and then by field borders. Every field is its own surface with exact edges. A shader draws its rows, mowing lines, dry and green streaks, machine tracks, the strip along the edge with turning loops, and a border of ditch, track or rough grass. Whole parcels are wooded, and farms and rows of trees stand along the roads. The ravine map has plain grass for now.
 
+## Light and air
+The air is clear: distance shifts colours slightly to blue instead of covering them with white haze, and the land stays visible for about 8 km. In the city a height map of all buildings is turned into two things for every spot: how much open sky it sees, and up to what height its air lies in shade. The first makes light softer and darker down in the streets, the second draws sunbeams between the buildings when you look towards the sun. Both follow the damage: when a building comes down, light returns to the street. "Light scattering" in the options sets the strength.
+
 ## GitHub Pages
 Settings > Pages > Deploy from a branch > main, / (root).
 
