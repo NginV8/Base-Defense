@@ -926,7 +926,15 @@ function grit(d,sr,t0,len,cut,amp){const n0=Math.floor(t0*sr),n=Math.min(d.lengt
 function gust(d,sr,t0,T,at,wide,env,amp){let a1=0,a2=0,b1=0,b2=0;const s=Math.round(t0*sr),n=Math.min(d.length-s,Math.round(T*sr));for(let i=0;i<n;i++){const t=i/sr,u=t/T,g=Math.tan(Math.PI*Math.min(.45,at(u,t)/sr)),k=wide,h=1/(1+g*(g+k));
  const f=x=>{const v3=x-a2,v1=h*(a1+g*v3),v2=a2+g*v1;a1=2*v1-a1;a2=2*v2-a2;return k*v1},f2=x=>{const v3=x-b2,v1=h*(b1+g*v3),v2=b2+g*v1;b1=2*v1-b1;b2=2*v2-b2;return k*v1};d[s+i]+=f2(f(Math.random()*2-1))*env(u,t)*amp}}
 const sweep=P=>u=>{let i=0;while(i<P.length-2&&u>P[i+1][0])i++;const [a,f]=P[i],[b,g]=P[i+1],x=Math.max(0,Math.min(1,(u-a)/(b-a)));return f*Math.pow(g/f,x*x*(3-2*x))},puff=(rise,fall)=>(u,t)=>(1-Math.exp(-t/rise*2.3))*Math.exp(-t/fall)*Math.min(1,(1-u)*6);
+// noise with only its low part left, like a bang after a kilometre of air; no pitch anywhere
+function haze(d,sr,t0,T,cut,env,amp,floor=60){const low=6.28318*floor/sr;const s=Math.round(t0*sr),n=Math.min(d.length-s,Math.round(T*sr));let a=0,b=0,c=0,h=0,g=0;for(let i=0;i<n;i++){const t=i/sr,u=t/T,f=cut(u,t),k=1-Math.exp(-6.28318*f/sr);a+=k*(Math.random()*2-1-a);b+=k*(a-b);c+=k*(b-c);h+=low*(c-h);g+=low*(c-h-g);d[s+i]+=(c-h-g)*env(u,t)*amp*Math.sqrt(900/f)*Math.min(1,(1-u)*4)}}
+// uneven strength, as the bang reaches you along many paths: slow swells and rough grain on top of each other
+const rough=(deep,grain)=>{const one=(hz,sr=44100)=>{let y=0,z=0;const k=1-Math.exp(-6.28318*hz/sr);return()=>{y+=k*(Math.random()*2-1-y);z+=k*(y-z);return z/Math.sqrt(k)*2.2}},a=one(5),b=one(28);return()=>Math.max(.12,1+deep*a()+grain*b())};
+const swell=(rise,fall)=>(u,t)=>(1-Math.exp(-Math.pow(t/rise,1.5)))*Math.exp(-t/fall);
 const RECIPES={
+ // a plane shot down: a soft, dull boom far away with a deep push under it
+ down:()=>clip(3.4,(d,sr)=>{const w=rough(.5,.5),v=rough(.6,.25);haze(d,sr,0,3,sweep([[0,640],[.25,290],[1,130]]),(u,t)=>swell(.024,.52)(u,t)*w(),9);haze(d,sr,0,.7,sweep([[0,1400],[1,460]]),swell(.012,.09),3.4);
+  haze(d,sr,0,3.4,sweep([[0,210],[.3,140],[1,90]]),(u,t)=>swell(.04,.8)(u,t)*v(),9.5,36)},44100),
  // a missile leaving the wing: short, sharp and breathy
  launch:()=>clip(1.2,(d,sr)=>{gust(d,sr,0,1.2,sweep([[0,3000],[.12,3900],[1,1100]]),1.5,puff(.014,.24),2.4);gust(d,sr,0,1,sweep([[0,900],[1,340]]),1.4,puff(.012,.2),2.2);gust(d,sr,0,.16,()=>170,1.3,puff(.005,.05),3)},44100),
  // a member tearing: a crack, then the steel rings
@@ -948,11 +956,11 @@ function audioStart(){if(!(cfg.vol>0))return;if(ac){if(ac.state==='suspended'&&!
  brown=mk(d=>{let y=0,l1=0,l2=0,e=0;const a=2*Math.PI*45/rate;for(let i=0;i<n;i++){y=(y+.02*(Math.random()*2-1))/1.003;l1+=a*(y-l1);const h=y-l1;l2+=a*(h-l2);d[i]=h-l2;e+=d[i]*d[i]}e=.3/Math.sqrt(e/n);for(let i=0;i<n;i++)d[i]*=e;const f=rate>>3;for(let i=0;i<f;i++){const u=i/f;d[n-f+i]=d[n-f+i]*(1-u)+d[i]*u}});
  sway=mk(d=>{let y=0,z=0,m=0;const a=2*Math.PI*5/rate;for(let i=0;i<n;i++){y+=a*(Math.random()*2-1-y);z+=a*(y-z);d[i]=z;m=Math.max(m,Math.abs(z))}for(let i=0;i<n;i++)d[i]/=m;const f=rate>>2;for(let i=0;i<f;i++){const u=i/f;d[n-f+i]=d[n-f+i]*(1-u)+d[i]*u}});
  // build the clips one at a time so the game does not stutter
- const todo=[];for(let v=0;v<3;v++)for(const k in RECIPES)if(v<(['snap','crush','crumble','launch'].includes(k)?3:1))todo.push(k);const next=()=>{const k=todo.shift();if(!k)return;(clips[k]=clips[k]||[]).push(RECIPES[k]());setTimeout(next,8)};next()}
+ const todo=[];for(let v=0;v<3;v++)for(const k in RECIPES)if(v<(['snap','crush','crumble','launch','down'].includes(k)?3:1))todo.push(k);const next=()=>{const k=todo.shift();if(!k)return;(clips[k]=clips[k]||[]).push(RECIPES[k]());setTimeout(next,8)};next()}
 // position in the stereo field, loudness and dullness for a sound at p
 function field(p,ref){const x=p.x-ear.p.x,y=p.y-ear.p.y,z=p.z-ear.p.z,d=Math.hypot(x,y,z)||1;return{d,pan:Math.max(-1,Math.min(1,(x*ear.r.x+y*ear.r.y+z*ear.r.z)/d*Math.min(1,d/12)*.92)),g:ref/(ref+Math.max(0,d-ref*.5)),cut:Math.max(500,19000*Math.exp(-d/650))}}
-function play(kind,p,vol,ref=60,rate=1,gap=.05){if(!ac||!clips[kind]||voices>(kind==='crush'?34:26)||paused)return;const now=ac.currentTime;if(now-(lastPlay[kind]||-9)<gap)return;lastPlay[kind]=now;const f=field(p,ref),v=vol*f.g;if(!(v>=.004)||!isFinite(f.pan))return;const L=clips[kind],src=ac.createBufferSource(),lp=ac.createBiquadFilter(),g=ac.createGain(),pan=ac.createStereoPanner();
- src.buffer=L[Math.random()*L.length|0];src.playbackRate.value=rate*(.9+Math.random()*.2);lp.type='lowpass';lp.frequency.value=f.cut;g.gain.value=v;pan.pan.value=f.pan;src.connect(lp).connect(g).connect(pan).connect(out);voices++;src.onended=()=>{voices--;pan.disconnect()};src.start(now+Math.min(2.5,f.d/343))}
+function play(kind,p,vol,ref=60,rate=1,gap=.05,late=2.5){if(!ac||!clips[kind]||voices>(kind==='crush'?34:26)||paused)return;const now=ac.currentTime;if(now-(lastPlay[kind]||-9)<gap)return;lastPlay[kind]=now;const f=field(p,ref),v=vol*f.g;if(!(v>=.004)||!isFinite(f.pan))return;const L=clips[kind],src=ac.createBufferSource(),lp=ac.createBiquadFilter(),g=ac.createGain(),pan=ac.createStereoPanner();
+ src.buffer=L[Math.random()*L.length|0];src.playbackRate.value=rate*(.9+Math.random()*.2);lp.type='lowpass';lp.frequency.value=f.cut;g.gain.value=v;pan.pan.value=f.pan;src.connect(lp).connect(g).connect(pan).connect(out);voices++;src.onended=()=>{voices--;pan.disconnect()};src.start(now+Math.min(late,f.d/343))}
 // ---- continuous sounds
 const curve=(()=>{const c=new Float32Array(257);for(let i=0;i<257;i++)c[i]=Math.tanh((i/128-1)*3);return c})();
 function engine(kind){const t=ac.currentTime,srcs=[],N={},bus=ac.createGain(),lp=ac.createBiquadFilter(),pan=ac.createStereoPanner(),amp=ac.createGain();amp.gain.value=0;lp.type='lowpass';bus.connect(lp).connect(amp).connect(pan).connect(out);
@@ -1426,10 +1434,10 @@ function launch(type){heft.y=heft.p=heft.dy=heft.dp=0;const mid=phase==='wreck'&
 const tmp=new THREE.Vector3();
 let cine=null,focus=null,leaving=null,quiet=0,waited=0;
 function aftermath(text){letGo();w.age=0;plane=null;phase='wreck';quiet=waited=0;offered=false;arms([]);if(text)say(text)}
-function wreck(explode){const shot=plane.hp<=0,ps=parts(plane),W=WEAPONS[plane.type],old=craft,big={jumbo:4.5,b17:3,f16:2}[plane.type]||1;craft=null;old.updateMatrixWorld();scene.remove(old);focus={x:plane.x,y:plane.y,z:plane.z};w.awake=2;
+function wreck(explode){const shot=plane.hp<=0,ps=parts(plane),W=WEAPONS[plane.type],old=craft,big={jumbo:4.5,b17:3,f16:2}[plane.type]||1;craft=null;old.updateMatrixWorld();scene.remove(old);focus={x:plane.x,y:plane.y,z:plane.z};w.awake=2;if(shot)play('down',plane,1.5,650,1,.05,.5);
  if(W.boom){const R=W.boom*MAPS[w.map].boom;blast(w,plane,R);shake(plane,R);shatterNear(plane,R*1.15);boom(plane,shot?R*.5:R*.75);
   if(!shot)w.nodes.filter(n=>Math.hypot(n.x-focus.x,n.y-focus.y,n.z-focus.z)<R*1.3).slice(0,5).forEach(n=>ignite(n,3.2,14))}
- else{play(shot?'boom':'thud',plane,four(plane.type)?1.2:.9,160,.75,0);play('crush',plane,.85,150,1,0);burst(shot?FIRE:DUST,plane,shot?26:18,shot?18:14,big*1.3,shot?1.2:4,2,2);burst(SMOKE,plane,16,10,big*1.4,5,2.2);burst(SPARK,plane,24,30,.3,1.4,0,6);
+ else{if(!shot)play('thud',plane,four(plane.type)?1.2:.9,160,.75,0);play('crush',plane,.85,150,1,0);burst(shot?FIRE:DUST,plane,shot?26:18,shot?18:14,big*1.3,shot?1.2:4,2,2);burst(SMOKE,plane,16,10,big*1.4,5,2.2);burst(SPARK,plane,24,30,.3,1.4,0,6);
   scatter(ps,old,shot,big)}
  aftermath(shot?`${W.name} shot down!`:`${W.name} impact!`)}
 function scatter(ps,old,shot,big,own){unpack(old);old.updateMatrixWorld();if(old.userData.burner)old.userData.burner.H.visible=false;for(const c of ps){c.own=own;if(shot){c.vx+=rnd(8);c.vy+=rnd(8);c.vz+=rnd(8)}w.balls.push(c);const m=new THREE.Group();c.mesh=m;m.position.copy(V(c));scene.add(m);balls.push(m)}
@@ -1679,7 +1687,7 @@ function hunt(P){const c=Math.cos(plane.pitch),vx=c*Math.cos(plane.yaw)*plane.v,
  const near={jumbo:190,b17:110}[plane.type]||80;if(d<near){climb=plane.y>P.y+8?-1:1;if(P.y<90)climb=1}return[turn,climb,d>near&&d<620&&Math.abs(e)<.05&&Math.abs(pe)<.05]}
 const tracer=new THREE.MeshBasicMaterial({color:'#ffe2a0'}),FORE=new THREE.Vector3(1,0,0),ROUND=900;
 function cannon(P,f,spread){if(ccool>0)return;ccool=Math.max(ccool,-.045)+.05;const v=new THREE.Vector3(f.x+rnd(spread),f.y+rnd(spread),f.z+rnd(spread)).normalize(),m=new THREE.Mesh(box,tracer);m.scale.set(7,.13,.13);m.quaternion.setFromUnitVectors(FORE,v);m.position.set(P.x,P.y,P.z).addScaledVector(v,9);m.u={v:v.multiplyScalar(ROUND),kind:'cannon',life:1.25};scene.add(m);shots.push(m);play('gun',P,.3,70,1.9,.045);emit(FIRE,P.x+f.x*8,P.y+f.y*8,P.z+f.z*8,f.x*P.v,f.y*P.v,f.z*P.v,.55,.07,.4)}
-function fall(text){const P=guard,C=escort;C.updateMatrixWorld();scene.remove(C);lost.set(P.x,P.y,P.z);play('boom',P,.9,160,1,0);burst(FIRE,P,24,18,2.6,1.2,2);burst(SMOKE,P,14,10,2.8,5,2.2);burst(SPARK,P,20,30,.3,1.4,0,6);guard=escort=null;scatter(parts(P),C,true,2,true);w.awake=2;w.loose=true;downFor=5;shown='';if(text)say(text)}
+function fall(text){const P=guard,C=escort;C.updateMatrixWorld();scene.remove(C);lost.set(P.x,P.y,P.z);play('down',P,1.5,650,1,.05,.5);burst(FIRE,P,24,18,2.6,1.2,2);burst(SMOKE,P,14,10,2.8,5,2.2);burst(SPARK,P,20,30,.3,1.4,0,6);guard=escort=null;scatter(parts(P),C,true,2,true);w.awake=2;w.loose=true;downFor=5;shown='';if(text)say(text)}
 function escortStep(dt){ccool-=dt;if(!jet()||phase==='menu')return;if(!guard){if(phase==='idle')enlist();else if((downFor-=dt)<=0){enlist();shown=''}return}
  const P=guard;let turn=0,climb=0,fire=false;
  if(phase==='fly'&&human()){turn=lim(aimer.x+pair('def','right','left',1.25/cfg.fly));climb=lim(aimer.y+pair('def','up','down',1.25/cfg.fly))*(cfg.invFly?-1:1);fire=!!(keys.aa||pushed('def','fire'));P.rud=lim(rudB.x+yawDrag.aa+pair('def','yawR','yawL',1.2/cfg.fly));if(turn||climb||fire||P.rud)P.auto=false;if(Math.hypot(P.x,P.z)>ROOM||P.y>2500)P.auto=true}else{P.auto=!(phase==='fly'&&plane);P.rud=0}if(P.auto)P.rud=0;
