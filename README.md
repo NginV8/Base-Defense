@@ -23,6 +23,8 @@ All gamepad buttons and keyboard keys can be changed under Options. With two pla
 ## Graphics options
 4K resolution (off by default), anti-aliasing and detailed materials (both on by default), next to the sliders for light and shadows. Detailed materials are physically based: normal, roughness, metalness and occlusion maps are computed at start-up, so the game stays a single file.
 
+Colour grading and glow (on by default): five looks (Natural, Golden, Cold, Cinema, Newsreel) made as 32x32x32 colour tables, or your own .cube file (1D or 3D), with sliders for look strength, glow and exposure and a switch for automatic exposure. Light above white is stored in the alpha channel, so the glow only comes from the sun, flames and glints. On a device that cannot run it, the game turns it off by itself.
+
 ## GitHub Pages
 Settings > Pages > Deploy from a branch > main, / (root).
 
