@@ -1570,18 +1570,19 @@ function motion(P,C,W,turn,climb,dt){if(P.expert)return stunt(P,C,W,turn,climb,P
  return f}
 // how far and how long an attacker can fly: past the edge, or almost out of fuel, a countdown runs first
 const ROOM=4500,FUEL=300;
-function strayed(W,dt){if(bot('atk'))return clock>80||V(plane).length()>ROOM;const far=V(plane).length()>ROOM,was=plane.out||0;plane.out=far?was+dt:0;const n=Math.ceil(12-plane.out),left=Math.ceil(FUEL-clock);
+function strayed(W,dt){if(bot('atk'))return clock>(plane.ram?170:80)||V(plane).length()>ROOM;const far=V(plane).length()>ROOM,was=plane.out||0;plane.out=far?was+dt:0;const n=Math.ceil(12-plane.out),left=Math.ceil(FUEL-clock);
  if(far&&n!==Math.ceil(12-was))say(`Turn back to the target. You leave the area in ${n} s.`);else if(!far&&was)say('Back in the area.');else if(!far&&left<=15&&left!==plane.left)say(`Fuel is running out: ${plane.left=left} s.`);return plane.out>=12||clock>FUEL}
 function fly(dt){const W=WEAPONS[plane.type],J=four(plane.type),D=k=>plane.dmg[k]||0;clock+=dt;
  let turn=Math.max(-1,Math.min(1,stick.x+pair('atk','right','left',1.25/cfg.fly))),climb=Math.max(-1,Math.min(1,stick.y+pair('atk','up','down',1.25/cfg.fly)))*(cfg.invFly?-1:1);
- if(bot('atk')){if(plane.way){const q=plane.way,l=Math.hypot(q.x-plane.x,q.z-plane.z);if(l<Math.max(140,plane.v/W.turn*.55)||(q.x-plane.x)*Math.cos(plane.yaw)+(q.z-plane.z)*Math.sin(plane.yaw)<0&&l<700)plane.way=null}
+ if(bot('atk')){if(W.gun&&!plane.ram&&(!plane.ammo||clock>75)){plane.ram=true;plane.off=0;plane.aim=weakSpot(plane);if(plane.wit)plane.wit.nerve=Math.max(plane.wit.nerve,10);say(`${W.name} is ${plane.ammo?'done waiting':`out of ${W.bombs?'bombs':'missiles'}`} and flies at the ${w.map==='tower'?'tower':'bridge'}!`)}
+  const ram=plane.ram;if(plane.way){const q=plane.way,l=Math.hypot(q.x-plane.x,q.z-plane.z);if(l<Math.max(140,plane.v/W.turn*.55)||(q.x-plane.x)*Math.cos(plane.yaw)+(q.z-plane.z)*Math.sin(plane.yaw)<0&&l<700)plane.way=null}
   // too close to turn onto the target: fly on and come round for another pass, aimed a bit better
-  else if(!W.gun||W.bombs&&plane.ammo===W.gun){const [tx,,tz]=plane.aim,l=Math.hypot(tx-plane.x,tz-plane.z),R=plane.v/W.turn;if(l<R*2.2&&Math.abs(bend(Math.atan2(tz-plane.z,tx-plane.x)-plane.yaw))>1.1){plane.aim=plane.aim.map((v,n)=>v+(MAPS[w.map].target[n]-v)*.6);plane.way={x:plane.x+Math.cos(plane.yaw)*R*3.2,y:Math.max(plane.y,plane.aim[1]+(W.bombs?0:140)),z:plane.z+Math.sin(plane.yaw)*R*3.2}}}
+  else if(!W.gun||ram||W.bombs&&plane.ammo===W.gun){const [tx,,tz]=plane.aim,l=Math.hypot(tx-plane.x,tz-plane.z),R=plane.v/W.turn;if(l<R*2.2&&Math.abs(bend(Math.atan2(tz-plane.z,tx-plane.x)-plane.yaw))>1.1){const far=ram?W.bombs?4.6:6:3.2;plane.aim=ram?weakSpot(plane):plane.aim.map((v,n)=>v+(MAPS[w.map].target[n]-v)*.6);plane.way={x:plane.x+Math.cos(plane.yaw)*R*far,y:ram?plane.aim[1]+90:Math.max(plane.y,plane.aim[1]+(W.bombs?0:140)),z:plane.z+Math.sin(plane.yaw)*R*far}}}
   const way=plane.way,[ax,ay,az]=way?[way.x,way.y,way.z]:plane.aim,x=ax-plane.x,y=ay-plane.y,z=az-plane.z,d=Math.hypot(x,z),e=Math.atan2(z,x)-plane.yaw,a=Math.atan2(Math.sin(e),Math.cos(e)),pe=Math.atan2(y,d)-plane.pitch;
-  if(plane.type==='f16'&&!way){if(d<240&&!plane.off)plane.off=Math.sin(Math.atan2(gun.position.z-plane.z,gun.position.x-plane.x)-plane.yaw)>0?-1:1;else if(d>700)plane.off=0}const away=W.gun&&!way&&(plane.off||W.bombs&&d<150);const gone=bend(Math.atan2(plane.z,plane.x)-plane.yaw);turn=away?plane.off&&Math.abs(gone)>.5?(d<420&&Math.abs(gone)>2?plane.off:Math.sign(gone)):0:Math.max(-1,Math.min(1,a*4));climb=away?plane.off?Math.max(-1,Math.min(1,(.22*(plane.y<ay+130)-plane.pitch)*5)):1:Math.max(-1,Math.min(1,pe*5));if(W.gun&&!plane.ammo&&d<450&&!way){turn=0;climb=.2}if(W.gun&&d<540&&!way&&!away&&Math.abs(a)<(d<450?.1:.05))keys[' ']=true;else keys[' ']=false;
+  if(plane.type==='f16'&&!way&&!ram){if(d<240&&!plane.off)plane.off=Math.sin(Math.atan2(gun.position.z-plane.z,gun.position.x-plane.x)-plane.yaw)>0?-1:1;else if(d>700)plane.off=0}const away=W.gun&&!way&&!ram&&(plane.off||W.bombs&&d<150);const gone=bend(Math.atan2(plane.z,plane.x)-plane.yaw);turn=away?plane.off&&Math.abs(gone)>.5?(d<420&&Math.abs(gone)>2?plane.off:Math.sign(gone)):0:Math.max(-1,Math.min(1,a*4));climb=away?plane.off?Math.max(-1,Math.min(1,(.22*(plane.y<ay+130)-plane.pitch)*5)):1:Math.max(-1,Math.min(1,pe*5));if(W.gun&&!ram&&d<540&&!way&&!away&&Math.abs(a)<(d<450?.1:.05))keys[' ']=true;else keys[' ']=false;
   // bombing run: hold height over the target and start the row just before it
-  if(W.bombs){const c=Math.cos(plane.yaw),s2=Math.sin(plane.yaw),h=fallPoint(new THREE.Vector3(c*Math.cos(plane.pitch),Math.sin(plane.pitch),s2*Math.cos(plane.pitch))).p,s=(ax-h.x)*c+(az-h.z)*s2;turn=d>260||way?Math.max(-1,Math.min(1,a*3)):0;climb=Math.max(-1,Math.min(1,(Math.max(-.32,Math.atan2(MAPS[w.map].level-plane.y,420))-plane.pitch)*4));keys[' ']=plane.ammo<W.gun||!way&&s<58&&s>-40&&Math.abs(a)<.5}
-  [turn,climb]=dodge(plane,turn,climb,way?1e4:d,dt);if(W.gun)[turn,climb]=clear(plane,turn,climb)}
+  if(W.bombs&&!ram){const c=Math.cos(plane.yaw),s2=Math.sin(plane.yaw),h=fallPoint(new THREE.Vector3(c*Math.cos(plane.pitch),Math.sin(plane.pitch),s2*Math.cos(plane.pitch))).p,s=(ax-h.x)*c+(az-h.z)*s2;turn=d>260||way?Math.max(-1,Math.min(1,a*3)):0;climb=Math.max(-1,Math.min(1,(Math.max(-.32,Math.atan2(MAPS[w.map].level-plane.y,420))-plane.pitch)*4));keys[' ']=plane.ammo<W.gun||!way&&s<58&&s>-40&&Math.abs(a)<.5}
+  [turn,climb]=dodge(plane,turn,climb,way?1e4:d,dt);if(W.gun&&(!ram||way))[turn,climb]=clear(plane,turn,climb)}
  plane.expert=cfg.flight==='expert'&&!bot('atk');plane.rud=Math.max(-1,Math.min(1,rudA.x+yawDrag.gun+pair('atk','yawR','yawL',1.2/cfg.fly)))*(bot('atk')?0:1);
  const f=motion(plane,craft,W,turn,climb,dt);
  if((keys[' ']||keys.tap||!bot('atk')&&pushed('atk','fire'))&&plane.ammo>0&&gcool<=0){keys.tap=false;gcool=W.bombs?.13:1;plane.ammo--;if(W.bombs)release(f);else{shoot(V(plane).addScaledVector(f,10),f.clone(),350,'aam');play('launch',plane,2.55,90,1,.05)}}
@@ -1594,7 +1595,7 @@ function fly(dt){const W=WEAPONS[plane.type],J=four(plane.type),D=k=>plane.dmg[k
  const P=parts(plane);let pane=null;for(const q of P){const v=Math.hypot(q.vx,q.vy,q.vz)||1,k=dt+q.r/v*.5;pane=paneHit(q.x-q.vx*dt*1.2,q.y-q.vy*dt*1.2,q.z-q.vz*dt*1.2,q.x+q.vx*(k-dt),q.y+q.vy*(k-dt),q.z+q.vz*(k-dt));if(pane)break}
  if(pane){shatter(pane.panel,{x:f.x*plane.v*.3,y:0,z:f.z*plane.v*.3});if(W.boom){plane.x=pane.point.x;plane.y=pane.point.y;plane.z=pane.point.z}wreck(true)}
  else if(P.some(q=>q.y<Math.max(q.r,canopy(q.x,q.z))||inSolid(q)||nearBeam(q,q.r+.8)))wreck(true);
- else if(strayed(W,dt)||bot('atk')&&W.gun&&!plane.ammo&&Math.hypot(plane.x,plane.z)>450){scene.remove(craft);craft=null;aftermath(`${W.name} left the area.`)}}
+ else if(strayed(W,dt)){scene.remove(craft);craft=null;aftermath(`${W.name} left the area.`)}}
 // ---------- a bot attacker that wants to live ----------
 // span: how far it may swing round, turnIn: where it turns to the target, press: from here on it goes straight in, beat: seconds between jinks, size: half its width
 const PILOT={jumbo:{span:.5,turnIn:1500,press:640,beat:2.6,size:34},missile:{span:1.05,turnIn:1100,press:300,beat:.85,size:4},f16:{span:1.05,turnIn:1100,press:430,beat:.8,size:7},b17:{span:.5,turnIn:1400,press:620,beat:1.8,size:17}};
@@ -1607,6 +1608,10 @@ function approach(P){const K=PILOT[P.type],T=w.map==='tower',b0=Math.atan2(P.z,P
   if(g)for(let n=0;n<14;n++){const [a,z,t]=n<5?[P,at,n/5]:[at,{x:P.aim[0],y:P.aim[1],z:P.aim[2]},(n-5)/9.6];q.x=a.x+(z.x-a.x)*t;q.y=a.y+(z.y-a.y)*t;q.z=a.z+(z.z-a.z)*t;const d=Math.hypot(q.x-g.x,q.y-g.y,q.z-g.z);if(d<2000&&sees(g,q))c+=d<1200?1:.5}
   if(c<best){best=c;way=at}}
  return way}
+// out of missiles or bombs: the plane itself is the last weapon. It aims for a standing beam where the structure is already weakest
+function weakSpot(P){const T=w.map==='tower',l=Math.hypot(P.x,P.z)||1,mid=b=>{const p=w.nodes[b.a],q=w.nodes[b.b];return[(p.x+q.x)/2,(p.y+q.y)/2,(p.z+q.z)/2]},gone=w.beams.filter(b=>b.dead&&!b.ghost).map(b=>{const p=w.nodes[b.a],q=w.nodes[b.b];return[(p.sx+q.sx)/2,(p.sy+q.sy)/2,(p.sz+q.sz)/2]});let best=-1e9,at=MAPS[w.map].target;
+ for(const b of w.beams){if(b.dead||b.ghost)continue;const m=mid(b);if(T&&(m[1]<130||m[1]>330||b.rest<18||Math.abs(w.nodes[b.a].y-w.nodes[b.b].y)<15))continue;let c=Math.random()*1.2+(m[0]*P.x+m[2]*P.z)/l/(T?22:14)+(T?(330-m[1])/260:b.s*.25);for(const g of gone)if(Math.hypot(g[0]-m[0],g[1]-m[1],g[2]-m[2])<32)c+=.45;if(c>best){best=c;at=m}}
+ const miss=T?5:3.5;return at.map(v=>v+(Math.random()-.5)*2*miss)}
 // looks out for rounds about to hit and for the defending jet behind it, and turns the wanted course into jinks and breaks
 function dodge(P,turn,climb,d,dt){const K=PILOT[P.type],W=WEAPONS[P.type],T=w.map==='tower',e=P.wit||(P.wit={heat:0,beat:0,x:Math.random()<.5?-1:1,y:0,hold:0,hx:1,hy:1,nerve:18,tail:false}),c=Math.cos(P.pitch),vx=c*Math.cos(P.yaw)*P.v,vy=Math.sin(P.pitch)*P.v+P.vs,vz=c*Math.sin(P.yaw)*P.v,rx=-Math.sin(P.yaw),rz=Math.cos(P.yaw);
  e.heat-=dt;e.hold-=dt;e.beat-=dt;let soon=1.9;
@@ -1617,13 +1622,13 @@ function dodge(P,turn,climb,d,dt){const K=PILOT[P.type],W=WEAPONS[P.type],T=w.ma
  e.tail=false;if(guard){const x=P.x-guard.x,y=P.y-guard.y,z=P.z-guard.z,s=Math.hypot(x,y,z),k=Math.cos(guard.pitch),on=(x*k*Math.cos(guard.yaw)+y*Math.sin(guard.pitch)+z*k*Math.sin(guard.yaw))/s;
   if(s<150&&e.hold<=0){e.hy=y>0?1:-1;e.hx=x*rx+z*rz>0?1:-1;e.hold=.5;e.heat=1}else // do not collide
   if(s<800&&on>.94){e.tail=true;e.heat=2.2;if(P.type==='f16'&&e.hold<=0){e.hx=x*rx+z*rz>0?-1:1;e.hy=Math.random()<.5?-1:1;e.hold=1.1+Math.random()*.7}}} // a fighter breaks towards the jet behind it
- const empty=W.gun&&!P.ammo;if(e.heat>0&&!empty)e.nerve-=dt;
- const k=(empty?1:Math.max(0,Math.min(1,(d-K.press)/220)))*(e.nerve>0?1:.4);if(k<=0)return[turn,climb];
+ if(e.heat>0)e.nerve-=dt;
+ const k=Math.max(0,Math.min(1,(d-(P.ram?K.press*.6:K.press))/220))*(e.nerve>0?1:.4);if(k<=0)return[turn,climb];
  if(e.beat<=0){e.beat=K.beat*(.55+Math.random()*.9);e.x=-Math.sign(e.x)*(.65+Math.random()*.35);e.y=Math.random()*2-1}
  if(e.hold>0){turn+=(e.hx-turn)*k;climb+=(e.hy*.9-climb)*k}
  else if(e.heat>0&&(!W.bombs||e.tail)){turn+=(lim(turn*.5+e.x*.9)-turn)*k;climb+=(lim(climb*.5+e.y*.8)-climb)*k}else return[turn,climb];
  // never dodge into the ground, a roof or a stall
- const floor=W.bombs&&d<1e4?MAPS[w.map].level*.92:T?140:62;if(P.y+vy*2.8<floor)climb=P.y+vy<floor?1:.6;else if(P.pitch>.5||P.y>MAPS[w.map].spawn*1.25)climb=Math.min(climb,-.4);else if(P.pitch<-.5)climb=Math.max(climb,.4);
+ const floor=W.bombs&&!P.ram&&d<1e4?MAPS[w.map].level*.92:T?140:62;if(P.y+vy*2.8<floor)climb=P.y+vy<floor?1:.6;else if(P.pitch>.5||P.y>MAPS[w.map].spawn*1.25)climb=Math.min(climb,-.4);else if(P.pitch<-.5)climb=Math.max(climb,.4);
  return[turn,climb]}
 // fighters and bombers do not want to hit the tower or the bridge: look ahead and swing past it
 function clear(P,turn,climb){const c=Math.cos(P.pitch),fx=c*Math.cos(P.yaw),fy=Math.sin(P.pitch),fz=c*Math.sin(P.yaw);for(const m of [40,90,150,220]){const q={x:P.x+fx*m,y:P.y+fy*m,z:P.z+fz*m};if(inBase(q,22)||inSolid(q)){const side=bend(Math.atan2(P.z,P.x)-P.yaw);return[side>0?1:-1,q.y<w.nodes[w.core].y-60?Math.max(climb,.3):1]}}return[turn,climb]}

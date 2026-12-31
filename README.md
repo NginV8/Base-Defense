@@ -14,6 +14,7 @@ Choose mode, map, the defence (AA gun or F-16) and which three weapons the attac
 - Defender, between attacks: a free camera. Stick to move, drag to look around, slider on the left for height, pinch or mouse wheel to go forward and back (keyboard: WASD or arrow keys, E and Q for height). Tap the ground or a roof to place the AA gun, tap a beam to reinforce it. During an attack, aim with the on-screen stick or by dragging the view, and hold Fire AA gun (keyboard: WASD and F).
 - Defender's F-16: choose it instead of the AA gun in the menu or between attacks. It circles above the target until you take the stick. Hold Fire cannon to shoot (unlimited ammunition) and aim ahead of a moving target. If it is lost, a new one arrives after 5 seconds.
 - Compass at the top of the screen: your heading, with an orange mark towards the target (attacker) or a yellow mark towards the attacker (defender). Attackers start at a random point around the target.
+- A bot's F-16 or B-17 that runs out of missiles or bombs does not leave: it flies into the structure, aiming for a beam near existing damage.
 
 ## Gamepad
 Pair a DualShock 4 (hold PS and Share) or DualSense (hold PS and Create) in the Bluetooth settings of the phone or computer, then press any button in the game. Browsers cannot pair a controller themselves. USB and Xbox controllers work too.
