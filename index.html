@@ -18,7 +18,10 @@ button:active{background:rgba(226,236,238,.32)}:focus-visible{outline:3px solid 
 #sys button{width:44px;padding:0;display:grid;place-items:center}#sys svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #status{grid-column:1/-1;justify-self:center;text-align:center;max-width:min(46em,100%);pointer-events:none;text-shadow:0 1px 2px #000,0 0 10px rgba(0,0,0,.75)}
 #msg{margin:0;font-size:1.18em;font-weight:700}#hint,#gpu{display:block;margin:.2em 0 0;font-size:1em;font-weight:600}
-body[data-phase=fly] #status,body[data-phase=wreck] #status{grid-row:1;grid-column:1/-1;padding:0 110px;margin-top:8px}
+body[data-phase=fly] #status,body[data-phase=wreck] #status{grid-row:1;grid-column:1/-1;padding:0 110px;margin-top:8px}body[data-phase=fly] #status{margin-top:calc(2.9em + 10px)}
+/* compass strip at the top of each player's view; --sys is the room the buttons in the corner take */
+.zone>.compass{--sys:calc(3.6em + 104px + var(--gap) + var(--r));top:var(--t);bottom:auto;left:0;right:0;margin:0 auto;width:min(28em,100% - 2*var(--sys));height:2.9em;pointer-events:none}
+@media(orientation:landscape){body[data-mode=two] #compassA{width:min(28em,100% - 2*var(--l))}body[data-mode=two] #compassB{left:var(--gap);right:var(--sys);width:min(28em,100% - var(--sys) - var(--gap))}}
 body[data-phase=fly] #sys,body[data-phase=wreck] #sys{grid-row:1}
 body:not([data-phase=idle]) #gpu{display:none}
 body[data-phase=over] #msg{font-size:clamp(24px,6vmin,52px);line-height:1.05}
@@ -49,10 +52,9 @@ body[data-phase=idle]:not([data-mode=attack]) #scout{display:block}
 #gun:active,#gun.on{background:radial-gradient(circle closest-side,#a83b05 82%,transparent 83%),conic-gradient(var(--ink) calc(var(--ammo,4)*360deg/var(--n,4)),rgba(20,35,43,.75) 0);background-origin:border-box}
 #sight{left:0;top:0;bottom:auto;width:52px;height:52px;margin:-26px;pointer-events:none;color:#fff;will-change:transform;filter:drop-shadow(0 0 2px #000)}#sight svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:3.4}#sight circle{fill:currentColor;stroke:none}#sight span{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:.9em;white-space:nowrap;text-shadow:0 1px 2px #000}#sight.on{color:#ff4a1c}#sight.on span{color:#fff}
 #radar{left:var(--l);width:calc(var(--thumb)*1.35);height:calc(var(--thumb)*1.35);top:auto;bottom:calc(var(--b) + var(--thumb) + var(--gap));pointer-events:none}
-#lead{left:50%;top:50%;bottom:auto;width:46px;height:46px;margin:-23px;border:3px solid #ff7a3c;border-radius:50%;pointer-events:none;box-shadow:0 0 3px #000,inset 0 0 3px #000}#lead span{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.95em;text-shadow:0 1px 2px #000,0 0 6px #000}#lead.far{border-style:dashed;opacity:.85}
 #foe{left:50%;top:50%;bottom:auto;width:34px;height:34px;margin:-17px;border:2px solid #ffd23f;pointer-events:none;box-shadow:0 0 2px #000}#foe span{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.95em;text-shadow:0 1px 2px #000,0 0 6px #000}#foe.far{border-style:dashed;opacity:.8}
 #cross{left:50%;top:50%;bottom:auto;width:38px;height:38px;margin:-19px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 3px #000;pointer-events:none;background:linear-gradient(#ff3b1f,#ff3b1f) center/2px 100% no-repeat,linear-gradient(#ff3b1f,#ff3b1f) center/100% 2px no-repeat}
-@media(orientation:portrait){body[data-mode=two] #attacker{right:0;bottom:50%;border-right:0;border-bottom:2px solid var(--ink)}body[data-mode=two] #gunner{left:0;top:50%}body[data-phase=fly] #status,body[data-phase=wreck] #status{grid-row:2;padding:0;margin:0}}
+@media(orientation:portrait){body[data-mode=two] #attacker{right:0;bottom:50%;border-right:0;border-bottom:2px solid var(--ink)}body[data-mode=two] #gunner{left:0;top:50%}body[data-phase=fly] #status,body[data-phase=wreck] #status{grid-row:2;padding:0;margin:0}body[data-phase=fly] #status{margin-top:calc(2.9em + 4px)}.zone>.compass{top:calc(var(--t) + 52px);width:min(28em,100% - 2*var(--l))}body[data-mode=two] #compassB{top:var(--gap)}}
 @media(orientation:landscape) and (max-height:480px){:root{--thumb:clamp(76px,25vmin,110px)}body[data-phase=over] #msg{font-size:30px}}
 /* start and pause menu: the chosen map stays visible behind it */
 #top{z-index:2}body.menu #fps{visibility:hidden}body.menu #arms,body.menu .zone,body.menu #status,body.menu #pause{display:none!important}
@@ -95,8 +97,8 @@ body[data-pad~=b][data-phase=idle]:not([data-mode=attack]):not(.menu) #dot{displ
 @media(orientation:landscape) and (max-width:760px){.card{flex:1 1 0;grid-template-columns:1fr;justify-items:center;text-align:center;padding:5px;gap:2px}.card img{height:max(34px,13vh)}#menu footer button{padding:0 1em;font-size:1.05em}.seg span{padding:0 .75em}#maps span{white-space:nowrap}}
 </style></head><body data-phase="idle" data-mode="attack">
 <main id="game"><canvas id="c" width="1920" height="1080"></canvas>
-<section id="attacker" class="hud zone" aria-label="Attacker controls"><div id="sight" hidden><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 20V8h12M40 8h12v12M52 40v12H40M20 52H8V40"/><circle cx="30" cy="30" r="2.6"/></svg><span></span></div><div id="count"></div><div id="goal" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l13 30-13-7-13 7z"/></svg><span></span></div><div id="stick" role="group" aria-label="Flight stick. Drag to steer, or use the arrow keys."><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l8 11H42zM50 94l8-11H42zM6 50l11-8v16zM94 50l-11-8v16z"/></svg><div class="knob"></div></div><div id="rudA" class="rud" role="group" aria-label="Yaw. Slide left or right to turn the nose, or use the Q and E keys."><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M6 20l10-8v16zM114 20l-10-8v16z"/></svg><i>Yaw</i><div class="nub"></div></div><button id="gun" class="trigger">Fire<br>missile</button></section>
-<section id="gunner" class="hud zone" aria-label="AA gun controls"><div id="cross"></div><div id="lead" hidden><span></span></div><div id="foe" hidden><span></span></div><canvas id="radar" width="320" height="320" role="img" aria-label="Radar. Up is where the gun points."></canvas><div id="aimer" role="group" aria-label="Aiming stick. Drag to turn and raise the gun, or use W, A, S and D."><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l8 11H42zM50 94l8-11H42zM6 50l11-8v16zM94 50l-11-8v16z"/></svg><div class="knob"></div></div><div id="rudB" class="rud" role="group" aria-label="Yaw. Slide left or right to turn the nose, or use the Q and E keys."><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M6 20l10-8v16zM114 20l-10-8v16z"/></svg><i>Yaw</i><div class="nub"></div></div><button id="aa" class="trigger">Fire<br>AA gun</button></section>
+<section id="attacker" class="hud zone" aria-label="Attacker controls"><canvas id="compassA" class="compass" role="img" aria-label="Compass with your heading. The orange mark points to the target."></canvas><div id="sight" hidden><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 20V8h12M40 8h12v12M52 40v12H40M20 52H8V40"/><circle cx="30" cy="30" r="2.6"/></svg><span></span></div><div id="count"></div><div id="goal" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l13 30-13-7-13 7z"/></svg><span></span></div><div id="stick" role="group" aria-label="Flight stick. Drag to steer, or use the arrow keys."><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l8 11H42zM50 94l8-11H42zM6 50l11-8v16zM94 50l-11-8v16z"/></svg><div class="knob"></div></div><div id="rudA" class="rud" role="group" aria-label="Yaw. Slide left or right to turn the nose, or use the Q and E keys."><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M6 20l10-8v16zM114 20l-10-8v16z"/></svg><i>Yaw</i><div class="nub"></div></div><button id="gun" class="trigger">Fire<br>missile</button></section>
+<section id="gunner" class="hud zone" aria-label="AA gun controls"><canvas id="compassB" class="compass" role="img" aria-label="Compass with your heading. The yellow mark points to the attacker."></canvas><div id="cross"></div><div id="foe" hidden><span></span></div><canvas id="radar" width="320" height="320" role="img" aria-label="Radar. Up is where the gun points."></canvas><div id="aimer" role="group" aria-label="Aiming stick. Drag to turn and raise the gun, or use W, A, S and D."><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l8 11H42zM50 94l8-11H42zM6 50l11-8v16zM94 50l-11-8v16z"/></svg><div class="knob"></div></div><div id="rudB" class="rud" role="group" aria-label="Yaw. Slide left or right to turn the nose, or use the Q and E keys."><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M6 20l10-8v16zM114 20l-10-8v16z"/></svg><i>Yaw</i><div class="nub"></div></div><button id="aa" class="trigger">Fire<br>AA gun</button></section>
 <div id="top" class="hud"><div id="sys"><span id="fps"></span><button id="pause" aria-label="Menu" title="Menu (Esc)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button id="full" aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
 <div id="status"><p id="msg" aria-live="polite"></p><small id="hint"></small><small id="gpu"></small></div></div>
 <section id="scout" class="hud zone" aria-label="Camera controls"><div id="dot"></div><div id="lift" role="group" aria-label="Camera height. Slide up or down, or use the E and Q keys."><svg viewBox="0 0 40 120" aria-hidden="true"><path d="M20 6l8 10H12zM20 114l8-10H12z"/></svg><div class="nub"></div></div><div id="walk" role="group" aria-label="Move the camera. Drag the stick, or use the arrow keys."><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l8 11H42zM50 94l8-11H42zM6 50l11-8v16zM94 50l-11-8v16z"/></svg><div class="knob"></div></div></section>
@@ -128,7 +130,7 @@ body[data-pad~=b][data-phase=idle]:not([data-mode=attack]):not(.menu) #dot{displ
 <label class="row"><span>Shadows</span><input type="range" min="0" max="1" step="0.05" data-opt="shade"></label>
 <label class="row"><span>Shadow detail</span><input type="range" min="1" max="3" step="1" data-opt="detail"></label>
 <label class="row"><span>Light scattering<small>Haze and glow around the sun</small></span><input type="range" min="0" max="1" step="0.05" data-opt="scat"></label>
-<label class="row"><span>Light refraction<small>Sun halo and heat shimmer</small></span><input type="range" min="0" max="1" step="0.05" data-opt="refr"></label>
+<label class="row"><span>Light refraction<small>Halo around the sun</small></span><input type="range" min="0" max="1" step="0.05" data-opt="refr"></label>
 <label class="row"><span>Less smoke and fire<small>For a higher frame rate</small></span><input type="checkbox" role="switch" data-opt="lowFx"></label>
 <label class="row"><span>Show frame rate</span><input type="checkbox" role="switch" data-opt="fps"></label>
 </div>
@@ -320,10 +322,7 @@ THREE.MeshStandardMaterial.prototype.customProgramCacheKey=()=>plain?'plain':'lo
    wp0=instanceMatrix*wp0;
   #endif
   vW=(modelMatrix*wp0).xyz;
-  // hot air near the ground bends distant light: far things waver
-  #ifdef ON_REFR
-  float dist=-mvPosition.z;gl_Position.xy+=uRefr*gl_Position.w*.0011*smoothstep(450.,1500.,dist)*(1.-smoothstep(2600.,3600.,dist))*exp(-max(vW.y,0.)/110.)*vec2(sin(uTime*5.+vW.y*.21+vW.z*.05),.6*sin(uTime*6.3+vW.x*.07+vW.y*.13));
-  #endif`);
+`);
   sh.fragmentShader=using()+'#ifdef DETAIL\nvarying vec2 vDet;\n#endif\nvarying vec3 vW;uniform float uSpec,uRefl,uShade,uRefr;uniform samplerCube uEnv;\n'+AIR+`
   #ifdef GROUND
   uniform sampler2D uZone;
@@ -1186,7 +1185,7 @@ function idle(){phase='idle';
  say(`Defender budget: ${money}`);arms(have);if(jet()&&!guard)enlist()}
 function end(t){phase='over';say(t);arms([]);const b=document.createElement('button');b.textContent='Play again';b.onclick=begin;$('arms').append(b)}
 const HINT={attack:'Pick a weapon to start the attack.',defend:'Move with the stick and drag to look around. Tap to place the AA gun or reinforce a beam.',two:'Defender: move the camera, then tap to place the AA gun or reinforce a beam. Attacker: pick a weapon.'},
- HINTJ={attack:'Pick a weapon to start the attack.',defend:'Your F-16 is circling the target. Tap a beam to reinforce it.',two:'Defender: your F-16 is circling. Attacker: pick a weapon.'},FLYJ={attack:'',defend:'Take the stick. Put the cross on the orange ring and fire.',two:''},
+ HINTJ={attack:'Pick a weapon to start the attack.',defend:'Your F-16 is circling the target. Tap a beam to reinforce it.',two:'Defender: your F-16 is circling. Attacker: pick a weapon.'},FLYJ={attack:'',defend:'Take the stick. Aim ahead of the attacker and fire.',two:''},
  EXPERT='Roll with the stick, then pull up to turn. The slider moves the nose left and right.',FLY={attack:'',defend:'Aim with the stick and hold the button to fire.',two:''};
 let shown='';
 // the same hints, in terms of the buttons on the gamepad
@@ -1206,9 +1205,9 @@ const spare=()=>Object.keys(left).filter(k=>left[k]);
 function offer(){if(phase!=='wreck'||offered||waited<WAIT||fallen(w))return;const have=spare();if(!have.length)return;offered=true;arms(have)}
 function launch(type){heft.y=heft.p=heft.dy=heft.dp=0;const mid=phase==='wreck'&&offered;if(phase!=='idle'&&!mid)return;const W=WEAPONS[type];left[type]--;arms([]);phase='fly';clock=0;cool=gcool=0;cine=null;w.round++;focus=null;
  if(mid){money+=150;w.loose=true}else{w.age=0;for(const n of w.nodes){n.sx=n.x;n.sy=n.y;n.sz=n.z}}
- plane={type,x:-MAPS[w.map].far,y:MAPS[w.map].spawn,z:(Math.random()-.5)*900,aim:MAPS[w.map].target.map(v=>v+(Math.random()-.5)*(W.bombs?26:w.map==='tower'?80:48)),v:W.v,hp:W.hp,pitch:0,yaw:0,roll:0,q:0,vs:0,ct:0,cc:0,dmg:{},burn:{},ammo:W.gun||0};plane.yaw=Math.atan2(-plane.z,MAPS[w.map].far);plane.pitch=0;
+ const M0=MAPS[w.map],from=Math.random()*6.2832,R0=M0.far*(.92+Math.random()*.12);plane={type,x:Math.cos(from)*R0,y:M0.spawn*(.88+Math.random()*.24),z:Math.sin(from)*R0,aim:MAPS[w.map].target.map((v,n)=>v+(Math.random()-.5)*(W.bombs?26:w.map==='tower'?80:type==='missile'?(n===1?14:30):48)),v:W.v,hp:W.hp,pitch:0,yaw:0,roll:0,q:0,vs:0,ct:0,cc:0,dmg:{},burn:{},ammo:W.gun||0};plane.yaw=from+Math.PI;
  craft=model(type);scene.add(craft);
- if(bot('def')&&!jet())settle0(type);say(`${W.name} inbound.${W.gun?` ${W.gun} ${W.bombs?'bombs':'missiles'}.`:''}`);}
+ if(bot('def')&&!jet())settle0(type);if(bot('atk'))plane.way=approach(plane);if(human()&&!jet()){aim.yaw=Math.atan2(plane.z-gun.position.z,plane.x-gun.position.x);aim.pitch=.2}say(`${W.name} inbound${human()?' from the '+pointOf(from):''}.${W.gun?` ${W.gun} ${W.bombs?'bombs':'missiles'}.`:''}`);}
 const tmp=new THREE.Vector3();
 let cine=null,focus=null,leaving=null,quiet=0,waited=0;
 function aftermath(text){letGo();w.age=0;plane=null;phase='wreck';quiet=waited=0;offered=false;arms([]);if(text)say(text)}
@@ -1228,9 +1227,9 @@ function shoot(from,dir,speed,kind){const m=mesh(sph,kind==='flak'?'#222':'#e8e8
 // can a sees b? blocked by city blocks, cliffs and the base itself
 function sees(a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz),n=Math.ceil(d/7),p={x:0,y:0,z:0},close=d-48;for(let i=1;i<n;i++){const t=i/n;p.x=a.x+dx*t;p.y=a.y+dy*t;p.z=a.z+dz*t;if(solidAt(w,p.x,p.y,p.z))return false;if(t*d<close&&inBase(p))return false}return true}
 // rate possible places by how much of the likely approach they overlook within range, and take one of the best
-function lookout(type){const T=w.map==='tower',M=MAPS[w.map],spots=[];if(T){for(const b of w.solid){if(b.fall||b.cells&&b.cells.slice((b.ny-1)*16,b.ny*16).some(c=>!c))continue;if(Math.hypot(b.x,b.z)<100||Math.hypot(b.x,b.z)>345)continue;for(const [x,z] of [[0,0],[-13,-13],[-13,13]])spots.push({x:b.x+x,y:b.y,z:b.z+z})}}
- else for(let x=-260;x<=80;x+=34)for(const z of [-150,-105,-64,64,105,150])spots.push({x,y:30.1,z});
- const way=[],end=M.target;for(const z of [-190,0,190])for(let i=1;i<=9;i++){const t=.42+i*.062;way.push([{x:-1500*(1-t)-24*t,y:(M.spawn-end[1])*1500*(1-t)/M.far+end[1],z:z*(1-t)},t])}
+function lookout(type){const by=plane?Math.atan2(plane.z,plane.x)-Math.PI:0,cb=Math.cos(by),sb=Math.sin(by),T=w.map==='tower',M=MAPS[w.map],spots=[];if(T){for(const b of w.solid){if(b.fall||b.cells&&b.cells.slice((b.ny-1)*16,b.ny*16).some(c=>!c))continue;if(Math.hypot(b.x,b.z)<100||Math.hypot(b.x,b.z)>345)continue;for(const [x,z] of [[0,0],[-13,-13],[-13,13]])spots.push({x:b.x+x,y:b.y,z:b.z+z})}}
+ else for(let x=-260;x<=260;x+=40)for(const z of [-150,-105,-64,64,105,150])spots.push({x,y:30.1,z});
+ const way=[],end=M.target;for(const z of [-190,0,190])for(let i=1;i<=9;i++){const t=.42+i*.062;const x=-1500*(1-t)-24*t,z1=z*(1-t);way.push([{x:x*cb-z1*sb,y:(M.spawn-end[1])*1500*(1-t)/M.far+end[1],z:x*sb+z1*cb},t])}
  for(const s1 of spots){const eye={x:s1.x,y:s1.y+3,z:s1.z};let got=0,all=0;for(const [p,t] of way){const d=Math.hypot(p.x-eye.x,p.y-eye.y,p.z-eye.z),v=d<540?1+(1-d/540):.25;all+=1.6;if(sees(eye,p))got+=v}const stay=Math.hypot(s1.x-gun.position.x,s1.z-gun.position.z)<3?.05:0;s1.score=got/all+stay+Math.random()*.07}
  spots.sort((a,b)=>b.score-a.score);const top=spots.slice(0,7);return top[Math.random()*top.length|0]}
 function settle0(type){const p=lookout(type);if(p){gun.position.set(p.x,p.y,p.z);gunFall=0}}
@@ -1304,12 +1303,12 @@ function sight(){guide();const el=$('sight'),show=phase==='fly'&&plane&&WEAPONS[
  const r=$('attacker').getBoundingClientRect();el.style.transform=`translate(${((v.x+1)/2*r.width).toFixed(1)}px,${((1-v.y)/2*r.height).toFixed(1)}px)`;el.classList.toggle('on',i.base);const t=i.far?'':Math.round(i.d/10)*10+' m',s=el.lastElementChild;if(s.textContent!==t)s.textContent=t}
 // radar round the AA gun, turned so that up is always where the defender looks
 const RANGE=3200;let echo=0;
-// jet: the cross shows where the cannon points, the orange ring where to aim so the rounds meet the target
+// the box marks the attacker; jet: the cross shows where the cannon points, leading the shot is up to the pilot
 const ahead=new THREE.Vector3();
 function pin(el,p){p.project(cam);const off=p.z>1||Math.abs(p.x)>1.05||Math.abs(p.y)>1.05,r=$('gunner').getBoundingClientRect();el.hidden=off;if(!off)el.style.transform=`translate(${(p.x*r.width/2).toFixed(1)}px,${(-p.y*r.height/2).toFixed(1)}px)`}
-function marks(){const x=$('cross'),l=$('lead'),b=$('foe');b.hidden=true;if(!jet()){x.hidden=false;x.style.transform='';l.hidden=true;if(plane){const d=gun.position.distanceTo(ahead.set(plane.x,plane.y,plane.z)),t=Math.round(d/10)*10+' m',e=b.firstChild;pin(b,ahead);b.classList.toggle('far',d>2000);if(e.textContent!==t)e.textContent=t}return}if(!guard||!plane){x.hidden=l.hidden=true;return}
- const P=guard,c=Math.cos(P.pitch),d=Math.hypot(plane.x-P.x,plane.y-P.y,plane.z-P.z),k=Math.cos(plane.pitch),t=d/ROUND;pin(x,ahead.set(P.x+c*Math.cos(P.yaw)*d,P.y+Math.sin(P.pitch)*d,P.z+c*Math.sin(P.yaw)*d));
- pin(l,ahead.set(plane.x+k*Math.cos(plane.yaw)*plane.v*t,plane.y+(Math.sin(plane.pitch)*plane.v+plane.vs)*t,plane.z+k*Math.sin(plane.yaw)*plane.v*t));l.classList.toggle('far',d>900);const n=Math.round(d/10)*10+' m',e=l.firstChild;if(e.textContent!==n)e.textContent=n}
+function marks(){const x=$('cross'),b=$('foe'),P=jet()?guard:gun.position;b.hidden=true;if(!P||jet()&&!plane){x.hidden=true;return}
+ if(plane){const d=Math.hypot(plane.x-P.x,plane.y-P.y,plane.z-P.z),t=Math.round(d/10)*10+' m',e=b.firstChild;if(jet()){const c=Math.cos(P.pitch);pin(x,ahead.set(P.x+c*Math.cos(P.yaw)*d,P.y+Math.sin(P.pitch)*d,P.z+c*Math.sin(P.yaw)*d))}pin(b,ahead.set(plane.x,plane.y,plane.z));b.classList.toggle('far',d>(jet()?900:2000));if(e.textContent!==t)e.textContent=t}
+ if(!jet()){x.hidden=false;x.style.transform=''}}
 function radar(){if(phase!=='fly'||!human()||!plane)return;const own=jet()?(guard||{x:lost.x,y:lost.y,z:lost.z,yaw:Math.atan2(watch.z-stay.z,watch.x-stay.x)}):{x:gun.position.x,y:gun.position.y,z:gun.position.z,yaw:aim.yaw};const c=$('radar'),g=c.getContext('2d'),S=320,R=146,O=S/2,ca=Math.cos(own.yaw),sa=Math.sin(own.yaw),spot=(x,z)=>{const dx=x-own.x,dz=z-own.z,f=dx*ca+dz*sa,r=-dx*sa+dz*ca,d=Math.hypot(f,r)||1,k=Math.sqrt(Math.min(1,d/RANGE))*R;return[O+r/d*k,O-f/d*k,d,f,r]};
  g.clearRect(0,0,S,S);g.beginPath();g.arc(O,O,R+8,0,7);g.fillStyle='rgba(20,35,43,.78)';g.fill();g.strokeStyle='rgba(241,245,244,.75)';g.lineWidth=3;g.stroke();
  // what the camera sees
@@ -1322,6 +1321,20 @@ function radar(){if(phase!=='fly'||!human()||!plane)return;const own=jet()?(guar
  // attacker: an arrow pointing where it is heading
  const [x,y,d]=spot(plane.x,plane.z),h=plane.yaw-own.yaw;echo=(echo+.02)%1;g.strokeStyle=`rgba(255,106,51,${.8*(1-echo)})`;g.lineWidth=3;g.beginPath();g.arc(x,y,14+echo*22,0,7);g.stroke();g.save();g.translate(x,y);g.rotate(h);g.fillStyle='#ff6a33';g.strokeStyle='#14232b';g.lineWidth=2;g.beginPath();g.moveTo(0,-18);g.lineTo(13,14);g.lineTo(0,7);g.lineTo(-13,14);g.closePath();g.fill();g.stroke();g.restore();
  const text=`${Math.round(Math.hypot(d,plane.y-own.y)/10)*10} m`;g.font='700 30px "Barlow Semi Condensed","Roboto Condensed",sans-serif';g.textAlign='center';const low=y<O;g.lineWidth=6;g.strokeStyle='#14232b';g.fillStyle='#f1f5f4';g.strokeText(text,O,low?O+92:O-70);g.fillText(text,O,low?O+92:O-70)}
+// compass strip: the heading in the middle, and a mark towards the target (attacker) or the attacker (defender)
+function compass(id,yaw,to,mark){const c=$(id),r=Math.min(2,window.devicePixelRatio||1),W=c.clientWidth,H=c.clientHeight;if(!W)return;if(c.width!==Math.round(W*r)||c.height!==Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}
+ const g=c.getContext('2d'),deg=degrees(yaw),k=Math.max(2.6,Math.min(4.2,W/110)),O=W/2,tape=H*.62,f=H*.36,face='"Barlow Semi Condensed","Roboto Condensed",system-ui,sans-serif';g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
+ g.beginPath();g.rect(.75,.75,W-1.5,tape-1.5);g.fillStyle='rgba(20,35,43,.72)';g.fill();g.strokeStyle='rgba(226,236,238,.38)';g.lineWidth=1.5;g.stroke();
+ g.save();g.beginPath();g.rect(2,0,W-4,tape);g.clip();g.textAlign='center';g.textBaseline='alphabetic';
+ for(let a=Math.ceil((deg-O/k-9)/5)*5;a<deg+O/k+9;a+=5){const x=O+(a-deg)*k,n=(a%360+360)%360,main=n%45===0,mid=n%15===0;g.fillStyle=main?'#f1f5f4':'rgba(241,245,244,.72)';const h=tape*(mid?.26:.14);g.fillRect(x-(main?1.1:.7),tape-1.5-h,main?2.2:1.4,h);
+  if(main){g.font=`700 ${f}px ${face}`;g.fillText(['N','NE','E','SE','S','SW','W','NW'][n/45],x,tape*.64)}else if(mid){g.font=`600 ${f*.8}px ${face}`;g.fillText(n,x,tape*.62)}}
+ g.restore();
+ if(to!==null){let a=((to-yaw)*57.29578%360+540)%360-180;const lim=O/k-3.2,off=Math.abs(a)>lim,x=O+Math.max(-lim,Math.min(lim,a))*k,y=tape*.5,s=H*.15;g.lineWidth=1.5;g.strokeStyle='#14232b';g.fillStyle=mark;g.beginPath();
+  if(off){const q=Math.sign(a);g.moveTo(x+q*s*1.1,y);g.lineTo(x-q*s*.8,y-s*1.35);g.lineTo(x-q*s*.8,y+s*1.35)}else{g.moveTo(x,tape-2);g.lineTo(x-s,tape-2-s*1.5);g.lineTo(x+s,tape-2-s*1.5)}g.closePath();g.fill();g.stroke()}
+ const w2=H*.56,h2=H-tape+1;g.fillStyle='#f1f5f4';g.beginPath();g.moveTo(O,tape-H*.12);g.lineTo(O+H*.1,tape);g.lineTo(O+w2,tape);g.lineTo(O+w2,H);g.lineTo(O-w2,H);g.lineTo(O-w2,tape);g.lineTo(O-H*.1,tape);g.closePath();g.fill();
+ g.fillStyle='#14232b';g.font=`700 ${h2*.94}px ${face}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(Math.round(deg)%360).padStart(3,'0')+'°',O+h2*.12,tape+h2*.54)}
+function compasses(){if(phase!=='fly'||!plane)return;if(!bot('atk'))compass('compassA',plane.yaw,Math.atan2(-plane.z,-plane.x),'#ff7a3c');
+ if(human()){const o=jet()?guard||{x:lost.x,z:lost.z,yaw:Math.atan2(watch.z-stay.z,watch.x-stay.x)}:{x:gun.position.x,z:gun.position.z,yaw:aim.yaw};compass('compassB',o.yaw,Math.atan2(plane.z-o.z,plane.x-o.x),'#ffd23f')}}
 // roll, pitch and yaw are what the pilot asks for, from -1 to 1 (right, up, right)
 const twist=new THREE.Quaternion();
 function surfaces(C,roll,pitch,yaw,dt){const u=C.userData,k=Math.min(1,dt*12);u.r=(u.r||0)+(roll-(u.r||0))*k;u.p=(u.p||0)+(pitch-(u.p||0))*k;u.y=(u.y||0)+(yaw-(u.y||0))*k;
@@ -1370,14 +1383,18 @@ function motion(P,C,W,turn,climb,dt){if(P.expert)return stunt(P,C,W,turn,climb,P
  return f}
 // how far and how long an attacker can fly: past the edge, or almost out of fuel, a countdown runs first
 const ROOM=4500,FUEL=300;
-function strayed(W,dt){if(bot('atk'))return clock>48||V(plane).length()>ROOM;const far=V(plane).length()>ROOM,was=plane.out||0;plane.out=far?was+dt:0;const n=Math.ceil(12-plane.out),left=Math.ceil(FUEL-clock);
+function strayed(W,dt){if(bot('atk'))return clock>80||V(plane).length()>ROOM;const far=V(plane).length()>ROOM,was=plane.out||0;plane.out=far?was+dt:0;const n=Math.ceil(12-plane.out),left=Math.ceil(FUEL-clock);
  if(far&&n!==Math.ceil(12-was))say(`Turn back to the target. You leave the area in ${n} s.`);else if(!far&&was)say('Back in the area.');else if(!far&&left<=15&&left!==plane.left)say(`Fuel is running out: ${plane.left=left} s.`);return plane.out>=12||clock>FUEL}
 function fly(dt){const W=WEAPONS[plane.type],J=four(plane.type),D=k=>plane.dmg[k]||0;clock+=dt;
  let turn=Math.max(-1,Math.min(1,stick.x+pair('atk','right','left',1.25/cfg.fly))),climb=Math.max(-1,Math.min(1,stick.y+pair('atk','up','down',1.25/cfg.fly)))*(cfg.invFly?-1:1);
- if(bot('atk')){const [ax,ay,az]=plane.aim,x=ax-plane.x,y=ay-plane.y,z=az-plane.z,d=Math.hypot(x,z),e=Math.atan2(z,x)-plane.yaw,a=Math.atan2(Math.sin(e),Math.cos(e)),pe=Math.atan2(y,d)-plane.pitch;
-  const away=W.gun&&d<150;turn=away?0:Math.max(-1,Math.min(1,a*4));climb=away?1:Math.max(-1,Math.min(1,pe*5));if(W.gun&&!plane.ammo&&d<450){turn=0;climb=.2}if(W.gun&&d<450&&Math.abs(a)<.1)keys[' ']=true;else keys[' ']=false;
+ if(bot('atk')){if(plane.way){const q=plane.way,l=Math.hypot(q.x-plane.x,q.z-plane.z);if(l<Math.max(140,plane.v/W.turn*.55)||(q.x-plane.x)*Math.cos(plane.yaw)+(q.z-plane.z)*Math.sin(plane.yaw)<0&&l<700)plane.way=null}
+  // too close to turn onto the target: fly on and come round for another pass, aimed a bit better
+  else if(!W.gun||W.bombs&&plane.ammo===W.gun){const [tx,,tz]=plane.aim,l=Math.hypot(tx-plane.x,tz-plane.z),R=plane.v/W.turn;if(l<R*2.2&&Math.abs(bend(Math.atan2(tz-plane.z,tx-plane.x)-plane.yaw))>1.1){plane.aim=plane.aim.map((v,n)=>v+(MAPS[w.map].target[n]-v)*.6);plane.way={x:plane.x+Math.cos(plane.yaw)*R*3.2,y:Math.max(plane.y,plane.aim[1]+(W.bombs?0:140)),z:plane.z+Math.sin(plane.yaw)*R*3.2}}}
+  const way=plane.way,[ax,ay,az]=way?[way.x,way.y,way.z]:plane.aim,x=ax-plane.x,y=ay-plane.y,z=az-plane.z,d=Math.hypot(x,z),e=Math.atan2(z,x)-plane.yaw,a=Math.atan2(Math.sin(e),Math.cos(e)),pe=Math.atan2(y,d)-plane.pitch;
+  if(plane.type==='f16'&&!way){if(d<240&&!plane.off)plane.off=Math.sin(Math.atan2(gun.position.z-plane.z,gun.position.x-plane.x)-plane.yaw)>0?-1:1;else if(d>700)plane.off=0}const away=W.gun&&!way&&(plane.off||W.bombs&&d<150);const gone=bend(Math.atan2(plane.z,plane.x)-plane.yaw);turn=away?plane.off&&Math.abs(gone)>.5?(d<420&&Math.abs(gone)>2?plane.off:Math.sign(gone)):0:Math.max(-1,Math.min(1,a*4));climb=away?plane.off?Math.max(-1,Math.min(1,(.22*(plane.y<ay+130)-plane.pitch)*5)):1:Math.max(-1,Math.min(1,pe*5));if(W.gun&&!plane.ammo&&d<450&&!way){turn=0;climb=.2}if(W.gun&&d<540&&!way&&!away&&Math.abs(a)<(d<450?.1:.05))keys[' ']=true;else keys[' ']=false;
   // bombing run: hold height over the target and start the row just before it
-  if(W.bombs){const c=Math.cos(plane.yaw),s2=Math.sin(plane.yaw),h=fallPoint(new THREE.Vector3(c*Math.cos(plane.pitch),Math.sin(plane.pitch),s2*Math.cos(plane.pitch))).p,s=(ax-h.x)*c+(az-h.z)*s2;turn=d>260?Math.max(-1,Math.min(1,a*3)):0;climb=Math.max(-1,Math.min(1,(Math.max(-.32,Math.atan2(MAPS[w.map].level-plane.y,420))-plane.pitch)*4));keys[' ']=plane.ammo<W.gun||s<58&&s>-40&&Math.abs(a)<.5}}
+  if(W.bombs){const c=Math.cos(plane.yaw),s2=Math.sin(plane.yaw),h=fallPoint(new THREE.Vector3(c*Math.cos(plane.pitch),Math.sin(plane.pitch),s2*Math.cos(plane.pitch))).p,s=(ax-h.x)*c+(az-h.z)*s2;turn=d>260||way?Math.max(-1,Math.min(1,a*3)):0;climb=Math.max(-1,Math.min(1,(Math.max(-.32,Math.atan2(MAPS[w.map].level-plane.y,420))-plane.pitch)*4));keys[' ']=plane.ammo<W.gun||!way&&s<58&&s>-40&&Math.abs(a)<.5}
+  [turn,climb]=dodge(plane,turn,climb,way?1e4:d,dt);if(W.gun)[turn,climb]=clear(plane,turn,climb)}
  plane.expert=cfg.flight==='expert'&&!bot('atk');plane.rud=Math.max(-1,Math.min(1,rudA.x+yawDrag.gun+pair('atk','yawR','yawL',1.2/cfg.fly)))*(bot('atk')?0:1);
  const f=motion(plane,craft,W,turn,climb,dt);
  if((keys[' ']||keys.tap||!bot('atk')&&pushed('atk','fire'))&&plane.ammo>0&&gcool<=0){keys.tap=false;gcool=W.bombs?.13:1;plane.ammo--;if(W.bombs)release(f);else shoot(V(plane).addScaledVector(f,10),f.clone(),350,'aam')}
@@ -1391,6 +1408,38 @@ function fly(dt){const W=WEAPONS[plane.type],J=four(plane.type),D=k=>plane.dmg[k
  if(pane){shatter(pane.panel,{x:f.x*plane.v*.3,y:0,z:f.z*plane.v*.3});if(W.boom){plane.x=pane.point.x;plane.y=pane.point.y;plane.z=pane.point.z}wreck(true)}
  else if(P.some(q=>q.y<Math.max(q.r,canopy(q.x,q.z))||inSolid(q)||nearBeam(q,q.r+.8)))wreck(true);
  else if(strayed(W,dt)||bot('atk')&&W.gun&&!plane.ammo&&Math.hypot(plane.x,plane.z)>450){scene.remove(craft);craft=null;aftermath(`${W.name} left the area.`)}}
+// ---------- a bot attacker that wants to live ----------
+// span: how far it may swing round, turnIn: where it turns to the target, press: from here on it goes straight in, beat: seconds between jinks, size: half its width
+const PILOT={jumbo:{span:.5,turnIn:1500,press:640,beat:2.6,size:34},missile:{span:1.05,turnIn:1100,press:300,beat:.85,size:4},f16:{span:1.05,turnIn:1100,press:430,beat:.8,size:7},b17:{span:.5,turnIn:1400,press:620,beat:1.8,size:17}};
+const POINTS=['north','north-east','east','south-east','south','south-west','west','north-west'],degrees=yaw=>((yaw*57.29578+90)%360+360)%360,pointOf=yaw=>POINTS[Math.round(degrees(yaw)/45)%8];
+// picks the way in where the gun sees the plane least: behind buildings, behind the tower, or low over the roofs
+function approach(P){const K=PILOT[P.type],T=w.map==='tower',b0=Math.atan2(P.z,P.x),R0=Math.hypot(P.x,P.z),R=Math.min(K.turnIn,R0*.6),g=jet()?null:{x:gun.position.x,y:gun.position.y+3,z:gun.position.z},q={x:0,y:0,z:0};let best=1e9,way=null;
+ for(let i=-4;i<=4;i++)for(const low of P.type==='missile'||P.type==='f16'?[0,1]:[0]){const b=b0+K.span*i/4,at={x:Math.cos(b)*R,z:Math.sin(b)*R,y:low?(T?155:95):P.aim[1]+(P.y-P.aim[1])*R/R0};let c=Math.abs(i)*.15+Math.random()*1.6;
+  // the ground guards both ends of the bridge, so come in over the ravine
+  if(!T)c+=Math.max(0,Math.abs(Math.sin(b))-.72)*60;
+  if(g)for(let n=0;n<14;n++){const [a,z,t]=n<5?[P,at,n/5]:[at,{x:P.aim[0],y:P.aim[1],z:P.aim[2]},(n-5)/9.6];q.x=a.x+(z.x-a.x)*t;q.y=a.y+(z.y-a.y)*t;q.z=a.z+(z.z-a.z)*t;const d=Math.hypot(q.x-g.x,q.y-g.y,q.z-g.z);if(d<2000&&sees(g,q))c+=d<1200?1:.5}
+  if(c<best){best=c;way=at}}
+ return way}
+// looks out for rounds about to hit and for the defending jet behind it, and turns the wanted course into jinks and breaks
+function dodge(P,turn,climb,d,dt){const K=PILOT[P.type],W=WEAPONS[P.type],T=w.map==='tower',e=P.wit||(P.wit={heat:0,beat:0,x:Math.random()<.5?-1:1,y:0,hold:0,hx:1,hy:1,nerve:18,tail:false}),c=Math.cos(P.pitch),vx=c*Math.cos(P.yaw)*P.v,vy=Math.sin(P.pitch)*P.v+P.vs,vz=c*Math.sin(P.yaw)*P.v,rx=-Math.sin(P.yaw),rz=Math.cos(P.yaw);
+ e.heat-=dt;e.hold-=dt;e.beat-=dt;let soon=1.9;
+ for(const m of shots){const u=m.u,age=u.kind==='flak'?2.5-u.life:u.kind==='cannon'?1.25-u.life:0;if(age<.25)continue; // it takes a moment to notice a round
+  const x=m.position.x-P.x,y=m.position.y-P.y,z=m.position.z-P.z,ax=u.v.x-vx,ay=u.v.y-vy,az=u.v.z-vz,t=-(x*ax+y*ay+z*az)/(ax*ax+ay*ay+az*az);if(t<0||t>1.9)continue;
+  const mx=x+ax*t,my=y+ay*t,mz=z+az*t,miss=Math.hypot(mx,my,mz);if(miss<K.size+75)e.heat=2.6;
+  if(miss<K.size+16&&t<soon){soon=t;const side=mx*rx+mz*rz;if(e.hold<=0||Math.abs(side)>4)e.hx=Math.abs(side)>2?-Math.sign(side):Math.random()<.5?-1:1;e.hy=my>1?-1:1;e.hold=.6}}
+ e.tail=false;if(guard){const x=P.x-guard.x,y=P.y-guard.y,z=P.z-guard.z,s=Math.hypot(x,y,z),k=Math.cos(guard.pitch),on=(x*k*Math.cos(guard.yaw)+y*Math.sin(guard.pitch)+z*k*Math.sin(guard.yaw))/s;
+  if(s<150&&e.hold<=0){e.hy=y>0?1:-1;e.hx=x*rx+z*rz>0?1:-1;e.hold=.5;e.heat=1}else // do not collide
+  if(s<800&&on>.94){e.tail=true;e.heat=2.2;if(P.type==='f16'&&e.hold<=0){e.hx=x*rx+z*rz>0?-1:1;e.hy=Math.random()<.5?-1:1;e.hold=1.1+Math.random()*.7}}} // a fighter breaks towards the jet behind it
+ const empty=W.gun&&!P.ammo;if(e.heat>0&&!empty)e.nerve-=dt;
+ const k=(empty?1:Math.max(0,Math.min(1,(d-K.press)/220)))*(e.nerve>0?1:.4);if(k<=0)return[turn,climb];
+ if(e.beat<=0){e.beat=K.beat*(.55+Math.random()*.9);e.x=-Math.sign(e.x)*(.65+Math.random()*.35);e.y=Math.random()*2-1}
+ if(e.hold>0){turn+=(e.hx-turn)*k;climb+=(e.hy*.9-climb)*k}
+ else if(e.heat>0&&(!W.bombs||e.tail)){turn+=(lim(turn*.5+e.x*.9)-turn)*k;climb+=(lim(climb*.5+e.y*.8)-climb)*k}else return[turn,climb];
+ // never dodge into the ground, a roof or a stall
+ const floor=W.bombs&&d<1e4?MAPS[w.map].level*.92:T?140:62;if(P.y+vy*2.8<floor)climb=P.y+vy<floor?1:.6;else if(P.pitch>.5||P.y>MAPS[w.map].spawn*1.25)climb=Math.min(climb,-.4);else if(P.pitch<-.5)climb=Math.max(climb,.4);
+ return[turn,climb]}
+// fighters and bombers do not want to hit the tower or the bridge: look ahead and swing past it
+function clear(P,turn,climb){const c=Math.cos(P.pitch),fx=c*Math.cos(P.yaw),fy=Math.sin(P.pitch),fz=c*Math.sin(P.yaw);for(const m of [40,90,150,220]){const q={x:P.x+fx*m,y:P.y+fy*m,z:P.z+fz*m};if(inBase(q,22)||inSolid(q)){const side=bend(Math.atan2(P.z,P.x)-P.yaw);return[side>0?1:-1,q.y<w.nodes[w.core].y-60?Math.max(climb,.3):1]}}return[turn,climb]}
 // ---------- the defender's F-16 ----------
 const ALLY={...WEAPONS.f16,v:150};let guard=null,escort=null,downFor=0,ccool=0;const lost=new THREE.Vector3(),jet=()=>GAME.defence==='jet';
 const orbitOf=()=>w.map==='tower'?{r:215,y:485}:{r:190,y:185};
@@ -1602,7 +1651,7 @@ function frame(t){padStep(t);const dt=paused?0:Math.min(.033,(t-last)/1000||0);l
  if(probeIn&&--probeIn===0&&GFX.uRefl.value&&!plain)bakeProbe();gl.setScissorTest(true);
  if(split){const w2=RW>>1,h2=RH>>1,wide=RW>RH;wide?view(0,0,w2,RH):view(0,h2,RW,RH-h2);sight();guardCam(dt);fov=55;wide?view(w2,0,RW-w2,RH):view(0,0,RW,h2);marks()}else{if(gunner){guardCam(dt);tilt=0}view(0,0,RW,RH);sight();if(gunner)marks()}
  if(T)showTarget(T);
- radar();
+ radar();compasses();
  if(testIn&&--testIn===0)selfTest();
  ear.set=false;hear(dt);
  requestAnimationFrame(frame)}
