@@ -10,6 +10,7 @@ Choose mode, map, the defence (AA gun or F-16) and how many of each weapon to br
 ## Controls
 - Sticks for flying and aiming are on the right, fire buttons on the left.
 - Attacker: on-screen stick or arrow keys to steer. F-16: Fire missile or space, four missiles. B-17: tap Drop bombs (or space) for one bomb, hold it to drop all ten in a row. The sight shows where the next bomb lands. Its nose, top and tail turrets fire at the defender's F-16 by themselves, and cannot reach a jet directly below.
+- Flight controls (Options): Normal steers left and right and levels the plane by itself. Expert splits them: the stick rolls the plane and moves the nose up and down, and a yaw slider above the fire button turns the nose left and right (or hold the fire button and slide sideways). Expert keys: arrow keys for roll, up and down; Q and E for yaw. In two-player mode the attacker uses comma and full stop for yaw, the defender Q and E.
 - Defender: tap the ground or a roof to place the AA gun, tap a beam to reinforce it. During an attack, aim with the on-screen stick or by dragging the view, and hold Fire AA gun (keyboard: WASD and F).
 - Defender's F-16: choose it instead of the AA gun in the menu or between attacks. It circles above the target until you take the stick. Hold Fire cannon to shoot (unlimited ammunition) and put the cross on the orange ring to hit a moving target. If it is lost, a new one arrives after 5 seconds.
 
