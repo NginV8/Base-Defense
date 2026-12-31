@@ -853,7 +853,7 @@ function planeShadow(C,type){GFX.uPlaneK.value=0;if(!C||plain||!GFX.uShade.value
  gl.getClearColor(oldClear);const a=gl.getClearAlpha();gl.setClearColor(0xffffff,1);gl.setRenderTarget(planeRT);gl.render(ghostOf(C),c);gl.setRenderTarget(null);gl.setClearColor(oldClear,a);GFX.uPlaneMat.value.multiplyMatrices(toUnit,c.projectionMatrix).multiply(c.matrixWorldInverse);GFX.uPlaneMap.value=planeRT.texture;GFX.uPlaneK.value=r/512}
 // what shiny surfaces mirror: the surroundings, drawn once per map (plain 8-bit images, no float textures)
 const probe=new THREE.WebGLCubeRenderTarget(512,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});let probeIn=0;
-function bakeProbe(){const hide=[...rods,skinMesh,slabMesh,core,marker,gun,craft,escort,FX.mesh,parked&&parked.mesh].filter(o=>o&&o.visible);hide.forEach(o=>o.visible=false);const keep=GFX.uRefl.value,v=GFX.uRefr.value;GFX.uRefl.value=GFX.uRefr.value=0;GFX.uEnv.value=skyRT.texture;const c=new THREE.CubeCamera(1,4500,probe);w.map==='tower'?c.position.set(-62,78,58):c.position.set(-70,5,0);gl.setScissorTest(false);c.update(gl,scene);hide.forEach(o=>o.visible=true);GFX.uRefl.value=keep;GFX.uRefr.value=v;GFX.uEnv.value=probe.texture}
+function bakeProbe(){const hide=[...rods,skinMesh,slabMesh,core,marker,gun,craft,escort,FX.mesh,COL.mesh,parked&&parked.mesh].filter(o=>o&&o.visible);hide.forEach(o=>o.visible=false);const keep=GFX.uRefl.value,v=GFX.uRefr.value;GFX.uRefl.value=GFX.uRefr.value=0;GFX.uEnv.value=skyRT.texture;const c=new THREE.CubeCamera(1,4500,probe);w.map==='tower'?c.position.set(-62,78,58):c.position.set(-70,5,0);gl.setScissorTest(false);c.update(gl,scene);hide.forEach(o=>o.visible=true);GFX.uRefl.value=keep;GFX.uRefr.value=v;GFX.uEnv.value=probe.texture}
 let look='';
 function bakeSky(){if(!skyBaked){skyBaked=true;const cc=new THREE.CubeCamera(1,6000,skyRT);cc.position.set(0,100,0);gl.setScissorTest(false);cc.update(gl,skyScene);scene.background=skyRT.texture;GFX.uSky.value=skyRT.texture;if(!GFX.uEnv.value)GFX.uEnv.value=skyRT.texture}}
 function setLook(){setGrade();$('options').classList.toggle('toned',!!cfg.grade&&!noGrade);const n=v=>typeof v==='number'&&v>=0?Math.min(1,v):0;GFX.uSpec.value=n(cfg.spec)*2;GFX.uRefl.value=n(cfg.refl)*1.5;GFX.uShade.value=n(cfg.shade)*1.2;GFX.uScat.value=n(cfg.scat)*1.7;GFX.uRefr.value=n(cfg.refr)*1.8;
@@ -882,21 +882,28 @@ void main(){vec3 d=normalize(wp-cameraPosition),sunDir=uSun;
    t+=dt;}
   float fade=smoothstep(.02,.14,d.y);c=mix(c,c*T+col,fade);disc*=mix(1.,T*T,fade);}
  c+=disc;float m=max(1.,max(c.r,max(c.g,c.b)));gl_FragColor=vec4(c/m,1./m);}`}));const skyScene=new THREE.Scene(),skyRT=new THREE.WebGLCubeRenderTarget(1024,{format:THREE.RGBAFormat,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});skyScene.add(dome);let skyBaked=false;
-const PN=3000,FX={n:0,lo:PN,hi:0,t:{value:0}};
+const PN=3000,FX={n:0,lo:PN,hi:0,t:{value:0}},CN=360,COL={n:0,due:0};
 {const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
  for(const k of ['a','b','c']){FX[k]=new THREE.InstancedBufferAttribute(new Float32Array(PN*4).fill(k==='a'?-1e6:1),4);FX[k].setUsage(THREE.DynamicDrawUsage);g.setAttribute('p'+k,FX[k])}g.instanceCount=PN;
  // cloudy sprite: overlapping soft blobs
  const cs=document.createElement('canvas');cs.width=cs.height=128;const q=cs.getContext('2d');q.fillStyle='#000';q.fillRect(0,0,128,128);q.globalCompositeOperation='lighter';
  for(let i=0;i<70;i++){const a=Math.random()*6.28,d=Math.sqrt(Math.random())*36,x=64+Math.cos(a)*d,y=64+Math.sin(a)*d,r=8+Math.random()*18,h=q.createRadialGradient(x,y,0,x,y,r);h.addColorStop(0,'rgba(255,255,255,.2)');h.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=h;q.fillRect(0,0,128,128)}
  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:true,uniforms:{...GFX,time:FX.t,map:{value:new THREE.CanvasTexture(cs)}},
- vertexShader:`attribute vec4 pa,pb,pc;uniform float time;varying vec2 u;varying vec3 vK;varying float far;
+ vertexShader:`attribute vec4 pa,pb,pc;uniform float time;varying vec2 u,q0;varying vec3 vK;varying float far;
  void main(){float t=time-pa.w,age=t/pb.w,kind=pc.y;if(age<0.||age>1.){gl_Position=vec4(2.,2.,2.,1.);return;}
   float k=kind==2.||kind>4.5&&kind<6.5?.35:1.6;vec3 p=pa.xyz+pb.xyz*(1.-exp(-k*t))/k;
-  if(kind==2.||kind>4.5&&kind<6.5)p.y-=4.9*t*t;else{float rise=kind==0.?3.5:kind==1.?3.:kind==3.?.7:.4;p.y+=rise*t;p.xz+=vec2(1.8,.9)*t*min(1.,t*.4);}
-  p.y=max(p.y,.3);float s=pc.x*(1.+pc.w*sqrt(age)),r=pc.z*6.28+(pc.z-.5)*t*.8;vec4 v=viewMatrix*vec4(p,1.);
-  v.xy+=mat2(cos(r),sin(r),-sin(r),cos(r))*position.xy*s;u=position.xy*.5+.5;vK=vec3(age,kind,pc.z);far=-v.z;gl_Position=projectionMatrix*v;vec4 f=projectionMatrix*vec4(v.xy,min(v.z+s*.9,-1.1),1.);gl_Position.z=f.z/f.w*gl_Position.w;}`,
- fragmentShader:`uniform sampler2D map;uniform float uScat;varying vec2 u;varying vec3 vK;varying float far;
+  if(kind==2.||kind>4.5&&kind<6.5)p.y-=4.9*t*t;else if(kind==8.){float up=15.*t+pb.y*2.6*(1.-exp(-t/6.));p=pa.xyz+vec3(pb.x*t*.35,up,pb.z*t*.35);float h=up/620.;p.xz+=vec2(.89,.45)*(up*.10+190.*h*h)+vec2(sin(t*.21+pc.z*20.),cos(t*.17+pc.z*31.))*pc.x*.8*min(1.,t*.1);}
+  else{float rise=kind==0.?3.5:kind==1.?3.:kind==3.?.7:.4;p.y+=rise*t;p.xz+=vec2(1.8,.9)*t*min(1.,t*.4);}
+  p.y=max(p.y,.3);float s=pc.x*(1.+pc.w*sqrt(age)),r=pc.z*6.28+(pc.z-.5)*t*(kind==8.?.12:.8);vec4 v=viewMatrix*vec4(p,1.);
+  v.xy+=mat2(cos(r),sin(r),-sin(r),cos(r))*position.xy*s;u=position.xy*.5+.5;q0=vec2(cos(r)*position.x-sin(r)*position.y,sin(r)*position.x+cos(r)*position.y);vK=vec3(age,kind,pc.z);far=-v.z;gl_Position=projectionMatrix*v;vec4 f=projectionMatrix*vec4(v.xy,min(v.z+s*(kind==8.?.3:.9),-1.1),1.);gl_Position.z=f.z/f.w*gl_Position.w;}`,
+ fragmentShader:`uniform sampler2D map;uniform float uScat;uniform vec3 uSun;varying vec2 u,q0;varying vec3 vK;varying float far;
  void main(){float age=vK.x,kind=floor(vK.y+.5),edge=1.-smoothstep(.55,1.,length(u*2.-1.)),n=texture2D(map,u).r*edge;
+  if(kind==8.){float dense=smoothstep(.10+age*.22,.62+age*.3,n),a=dense*smoothstep(0.,.03,age)*pow(1.-age,.85)*.72*smoothstep(12.,70.,far);
+   // lit by the sun on one side, by the fire from below near its foot
+   vec3 L=normalize((viewMatrix*vec4(uSun,0.)).xyz);float lit=clamp(dot(vec3(q0*.85,.55),L)*.6+.5,0.,1.);
+   vec3 c=mix(vec3(.055,.05,.047),vec3(.30,.29,.29),smoothstep(0.,.75,age))*(.55+1.05*lit)*(.85+.3*vK.z);c+=vec3(.85,.30,.06)*exp(-age*75.)*(.5-.5*q0.y)*.8;
+   c=mix(c,vec3(.62,.70,.78),1.-exp(-far*.00021*uScat));gl_FragColor=vec4(c*a,a);return;}
+
   if(kind==2.){float a=(1.-age)*(1.-smoothstep(.2,1.,length(u*2.-1.)));gl_FragColor=vec4(vec3(1.,.75,.35)*a*1.6,0.);return;}
   if(kind==7.){float a=smoothstep(.12+age*.3,.95,n)*pow(1.-age,1.5)*.5*(.4+.6*vK.z);gl_FragColor=vec4(mix(vec3(1.,.52,.2),vec3(.95,.3,.14),age)*a,a*.72);return;}
   if(kind==6.){vec2 q=abs(u*2.-1.);float a=step(q.x*(.6+vK.z*.6)+q.y,.85)*smoothstep(1.,.85,age);gl_FragColor=vec4(vec3(.60,.59,.56)*(.55+.45*u.y)*a,a);return;}
@@ -906,11 +913,13 @@ const PN=3000,FX={n:0,lo:PN,hi:0,t:{value:0}};
   float a=smoothstep(age*.5,age*.5+.55,n)*smoothstep(0.,.06,age)*pow(1.-age,.8)*smoothstep(2.,14.,far);
   vec3 c=kind==1.?mix(vec3(.07,.065,.06),vec3(.34,.33,.33),age):kind==3.?vec3(.62,.56,.48):vec3(.88,.91,.94);c*=.72+.45*u.y+.12*vK.z;a*=kind==1.?.8:kind==3.?.55:.6;
   c=mix(c,vec3(.62,.70,.78),1.-exp(-far*.00021*uScat));gl_FragColor=vec4(c*a,a);}`});
- const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=5;scene.add(o);FX.mesh=o}
+ const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=5;scene.add(o);FX.mesh=o;
+ const g3=new THREE.InstancedBufferGeometry();g3.setAttribute('position',g.attributes.position);g3.setIndex(g.index);for(const k of ['a','b','c']){COL[k]=new THREE.InstancedBufferAttribute(new Float32Array(CN*4).fill(k==='a'?-1e6:1),4);COL[k].setUsage(THREE.DynamicDrawUsage);g3.setAttribute('p'+k,COL[k])}g3.instanceCount=CN;
+ const o3=new THREE.Mesh(g3,m);o3.frustumCulled=false;o3.renderOrder=4;scene.add(o3);COL.mesh=o3}
 const FIRE=0,SMOKE=1,SPARK=2,DUST=3,STEAM=4,GLASS=5,RUBBLE=6,WISP=7;
 function emit(kind,x,y,z,vx,vy,vz,size,life,grow){if(cfg.lowFx&&Math.random()<.6)return;const i=FX.n;FX.n=(i+1)%PN;FX.lo=Math.min(FX.lo,i);FX.hi=Math.max(FX.hi,i+1);FX.a.setXYZW(i,x,y,z,FX.t.value);FX.b.setXYZW(i,vx,vy,vz,life);FX.c.setXYZW(i,size,kind,Math.random(),grow)}
 function flushFX(){if(FX.hi<=FX.lo)return;for(const k of ['a','b','c']){const r=FX[k].updateRange,lo=r.count>0?Math.min(r.offset,FX.lo*4):FX.lo*4,hi=r.count>0?Math.max(r.offset+r.count,FX.hi*4):FX.hi*4;r.offset=lo;r.count=hi-lo;FX[k].needsUpdate=true}FX.lo=PN;FX.hi=0}
-function clearFX(){FX.a.array.fill(-1e6);FX.lo=0;FX.hi=PN;fires=[]}
+function clearFX(){FX.a.array.fill(-1e6);FX.lo=0;FX.hi=PN;fires=[];COL.a.array.fill(-1e6);COL.a.needsUpdate=true}
 const rnd=s=>(Math.random()-.5)*2*s;
 function burst(kind,p,n,speed,size,life,grow,lift=0){for(let i=0;i<n;i++){const a=Math.random()*6.283,u=rnd(1),h=Math.sqrt(1-u*u),v=speed*(.3+.7*Math.random());emit(kind,p.x+rnd(size*.4),p.y+rnd(size*.4),p.z+rnd(size*.4),Math.cos(a)*h*v,u*v+lift,Math.sin(a)*h*v,size*(.6+Math.random()*.8),life*(.6+Math.random()*.7),grow)}}
 // ---------- sound: everything is synthesised, nothing is downloaded ----------
@@ -1017,8 +1026,14 @@ for(const e of ['pointerup','keydown','click'])addEventListener(e,()=>audioStart
 function boom(p,R){play('boom',p,Math.min(2.4,.9+R*.08),150+R*5,Math.max(.7,1.35-R*.03),.05);burst(SMOKE,p,34,R*1.1,R*.32,6,2.2,R*.25);burst(FIRE,p,46,R*1.5,R*.26,1.1,1.6,R*.2);burst(SPARK,p,34,R*4,R*.03+.15,1.6,0,R)}
 let fires=[];
 // something that keeps burning; "at" is any object with x,y,z, so fire follows a moving piece
-const ignite=(at,size,secs)=>{if(fires.length<26)fires.push({at,size,left:secs,all:secs,n:Math.random()})};
-function burn(dt){fires=fires.filter(f=>{f.left-=dt;const p=f.at,s=f.size,go=Math.hypot(p.vx||0,p.vy||0,p.vz||0);f.n+=dt*(f.left>3?14+Math.min(45,go*.6):6);while(f.n>1){f.n--;const u=Math.random()*dt;const sm=Math.random()<.42;emit(sm?SMOKE:FIRE,p.x-(p.vx||0)*u+rnd(s*.6),p.y-(p.vy||0)*u+rnd(s*.3)+(sm?s:0),p.z-(p.vz||0)*u+rnd(s*.6),rnd(1),sm?3:2,rnd(1),s*(sm?.8:.6)*(.6+Math.random()*.7),sm?4.5:.9,sm?2.4:.8)}return f.left>0})}
+// a fire in the structure itself does not go out: it grows slowly and burns until the structure has come down
+const ignite=(at,size,secs)=>{if(w.nodes.includes(at)&&!fallen(w)){const K=fires.filter(f=>f.keep),n=K.find(f=>Math.hypot(f.at.x-at.x,f.at.y-at.y,f.at.z-at.z)<14);if(n){n.max=Math.min(4.6,n.max+size*.35);return}if(K.length<8){fires.unshift({at,size:size*.6,max:size*1.15,keep:true,left:1e9,all:1e9,n:Math.random()});return}}
+ if(fires.filter(f=>!f.keep).length<26)fires.push({at,size,left:secs,all:secs,n:Math.random()})};
+// one column of smoke for each group of fires in the structure, three at most
+function columns(dt){COL.due-=dt;if(COL.due>0||dt<=0)return;const G=[];for(const f of fires.filter(f=>f.keep).sort((a,b)=>b.size-a.size)){const g=G.find(g=>Math.hypot(g.x-f.at.x,g.y-f.at.y,g.z-f.at.z)<34);if(g)g.s=Math.min(6,g.s+f.size*.3);else if(G.length<3)G.push({x:f.at.x,y:f.at.y,z:f.at.z,s:f.size})}
+ COL.due=(cfg.lowFx?.62:.34)*Math.max(1,G.length*.62);if(!G.length)return;for(const g of G){const i=COL.n;COL.n=(i+1)%CN;const s=g.s;COL.a.setXYZW(i,g.x+rnd(s),g.y+s*1.4,g.z+rnd(s),FX.t.value-Math.random()*.4);COL.b.setXYZW(i,rnd(1.4),7+s*1.6+rnd(2),rnd(1.4),42+s*2.4+rnd(5));COL.c.setXYZW(i,2.2+s*1.5,8,Math.random(),6.4+rnd(1.2))}
+ for(const k of ['a','b','c'])COL[k].needsUpdate=true}
+function burn(dt){if(fires.length&&fires[0].keep&&fallen(w))for(const f of fires)if(f.keep){f.keep=false;f.left=f.all=18+Math.random()*14}columns(dt);fires=fires.filter(f=>{if(f.keep)f.size+=(f.max-f.size)*Math.min(1,dt*.22);else f.left-=dt;const p=f.at,s=f.size,go=Math.hypot(p.vx||0,p.vy||0,p.vz||0);f.n+=dt*(f.left>3?14+Math.min(45,go*.6):6);while(f.n>1){f.n--;const u=Math.random()*dt;const sm=Math.random()<.42;emit(sm?SMOKE:FIRE,p.x-(p.vx||0)*u+rnd(s*.6),p.y-(p.vy||0)*u+rnd(s*.3)+(sm?s:0),p.z-(p.vz||0)*u+rnd(s*.6),rnd(1),sm?3:2,rnd(1),s*(sm?.8:.6)*(.6+Math.random()*.7),sm?4.5:.9,sm?2.4:.8)}return f.left>0})}
 const core=mesh(new THREE.OctahedronGeometry(2),'#e8590c');
 const glassTex=tex('#8fa6b8',g=>{for(let y=0;y<256;y+=51){line(g,0,y,256,9,'#4a535c');for(let x=0;x<256;x+=32){const q=Math.pow(R(),1.6);line(g,x+3,y+11,27,38,`rgb(${58+q*60|0},${82+q*66|0},${104+q*72|0})`);line(g,x,y,3,51,'#c5cdd3')}}});
 let scenery=[];
@@ -1438,7 +1453,9 @@ function wreck(explode){const shot=plane.hp<=0,ps=parts(plane),W=WEAPONS[plane.t
  if(W.boom){const R=W.boom*MAPS[w.map].boom;blast(w,plane,R);shake(plane,R);shatterNear(plane,R*1.15);boom(plane,shot?R*.5:R*.75);
   if(!shot)w.nodes.filter(n=>Math.hypot(n.x-focus.x,n.y-focus.y,n.z-focus.z)<R*1.3).slice(0,5).forEach(n=>ignite(n,3.2,14))}
  else{if(!shot)play('thud',plane,four(plane.type)?1.2:.9,160,.75,0);play('crush',plane,.85,150,1,0);burst(shot?FIRE:DUST,plane,shot?26:18,shot?18:14,big*1.3,shot?1.2:4,2,2);burst(SMOKE,plane,16,10,big*1.4,5,2.2);burst(SPARK,plane,24,30,.3,1.4,0,6);
-  scatter(ps,old,shot,big)}
+  scatter(ps,old,shot,big);
+  // burning fuel sets the structure alight where a plane went in
+  if(!shot&&inBase(focus,16)){let near=null,d0=24;for(const n of w.nodes){const d=Math.hypot(n.x-focus.x,n.y-focus.y,n.z-focus.z);if(d<d0){d0=d;near=n}}if(near)ignite(near,big>2.5?3:2.4,12)}}
  aftermath(shot?`${W.name} shot down!`:`${W.name} impact!`)}
 function scatter(ps,old,shot,big,own){unpack(old);old.updateMatrixWorld();if(old.userData.burner)old.userData.burner.H.visible=false;for(const c of ps){c.own=own;if(shot){c.vx+=rnd(8);c.vy+=rnd(8);c.vz+=rnd(8)}w.balls.push(c);const m=new THREE.Group();c.mesh=m;m.position.copy(V(c));scene.add(m);balls.push(m)}
   // fuel in the wings and centre section burns
