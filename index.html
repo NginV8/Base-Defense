@@ -144,7 +144,7 @@ function world(map='bridge'){
     add(B[i][0],B[i+1][1],1);quads.push([B[i][0],B[i][1],B[i+1][1],B[i+1][0]]);if(T[i]&&T[i+1])add(T[i][0],T[i+1][1],1)}}
   for(const e of [0,1]){add(B[0][e],T[1][e],4);add(T[9][e],B[10][e],4)}
   core=B[5][0];for(const z of [-200,200])solid.push({x:0,z:Math.sign(z)*2125,w:8400,d:4150,y:29.5,cliff:1})}
- const w={nodes,beams,quads,solid,map,core,balls:[],bits:[],hits:[],cracks:[],hurt:[],broken:[],round:0,tick:0};if(map==='tower'){w.grid=Array(169);for(const b of solid)w.grid[(b.x/75+6)*13+b.z/75+6]=b}weigh(w);return w}
+ const w={nodes,beams,quads,solid,map,core,balls:[],bits:[],hits:[],cracks:[],hurt:[],broken:[],round:0,tick:0};if(map==='tower'){w.grid=Array(169);for(const b of solid)w.grid[(b.x/75+6)*13+b.z/75+6]=b}nodes.forEach((n,i)=>n.i=i);weigh(w);return w}
 function weigh(w){w.nodes.forEach(n=>n.m=5);w.beams.forEach(b=>{if(b.dead)return;const M=MAT[b.mat],h=M.rho*M.A*b.s*b.L/2;w.nodes[b.a].m+=h;w.nodes[b.b].m+=h});w.nodes[w.core].m+=3000}
 // solid scenery (city blocks, cliffs) that contains a point
 function solidAt(w,x,y,z){let b;if(w.grid){if(y>115)return;const i=Math.round(x/75)+6,k=Math.round(z/75)+6;if(i<0||k<0||i>12||k>12)return;b=w.grid[i*13+k]}else b=w.solid[z<0?0:1];
@@ -155,9 +155,15 @@ function celled(w,b){if(!b.cells){b.ny=Math.max(2,Math.round(b.y/8));b.H=b.y/b.n
 const cellMid=(b,n)=>({x:b.x+((n&3)-1.5)*b.w/4,y:((n>>4)+.5)*b.H,z:b.z+((n>>2&3)-1.5)*b.d/4});
 function breakCell(w,b,n,vx,vy,vz){if(!b.cells[n])return;b.cells[n]=0;b.dirty=b.check=true;const p=cellMid(b,n);w.broken.push({b,...p,vx,vy,vz})}
 // kinetic energy, in joules, that one cell of a block can take
-const CELL=4e6;
-function ram(w,b,c){const v2=c.vx*c.vx+c.vy*c.vy+c.vz*c.vz,e=.5*c.m*v2;if(e<CELL*.12)return false;celled(w,b);const n=cellAt(b,c.x,c.y,c.z),need=b.hp[n]*CELL;b.hp[n]-=e/CELL;if(e<need)return false;breakCell(w,b,n,c.vx*.4,c.vy*.4,c.vz*.4);const k=Math.sqrt(Math.max(0,1-need/e))*.97;c.vx*=k;c.vy*=k;c.vz*=k;return true}
+const BEAM=3e7;
+function ram(w,b,c){const v2=c.vx*c.vx+c.vy*c.vy+c.vz*c.vz,e=.5*c.m*v2,CELL=c.beam?BEAM:4e6;if(e<CELL*.12)return false;celled(w,b);const n=cellAt(b,c.x,c.y,c.z),need=b.hp[n]*CELL;b.hp[n]-=e/CELL;if(e<need)return false;breakCell(w,b,n,c.vx*.4,c.vy*.4,c.vz*.4);const k=Math.sqrt(Math.max(0,1-need/e))*.97;c.vx*=k;c.vy*=k;c.vz*=k;return true}
 function blastCity(w,p,R){if(!w.grid)return;const L=R*1.3;for(const b of w.solid){if(Math.abs(b.x-p.x)>L+b.w/2||Math.abs(b.z-p.z)>L+b.d/2||p.y-b.y>L)continue;celled(w,b);for(let n=0;n<b.ny*16;n++){if(!b.cells[n])continue;const q=cellMid(b,n),dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z,d=Math.hypot(dx,dy,dz)||1;if(d<L){b.hp[n]-=(1-d/L)*2.3;if(b.hp[n]<=0)breakCell(w,b,n,dx/d*9,dy/d*9+4,dz/d*9)}}}}
+// A city block pushes back. Every cell resists being crushed with a steady force until its strength is used up,
+// and that force goes into the falling structure, so the structure bends and breaks over whatever still stands.
+const HOLD=1.6e7,DEEP=2.1;
+function press(w,b,x,y,z,vx,vy,vz,m,most){celled0(w,b);const n=cellAt(b,x,y,z),v=Math.sqrt(vx*vx+vy*vy+vz*vz);if(v<1e-4)return 0;const J=Math.min(most*(.45+.55*Math.max(0,b.hp[n])),m*v);
+ b.hp[n]-=J*v/(HOLD*DEEP);if(b.hp[n]<=0)breakCell(w,b,n,vx*.35,vy*.35,vz*.35);else if(b.hp[n]<(b.seen?b.seen[n]:1)-.2){(b.seen=b.seen||new Float32Array(b.hp.length).fill(1))[n]=b.hp[n];b.dirty=true}return J/(m*v)}
+const celled0=(w,b)=>{if(!b.cells)celled(w,b)};
 const thud=(w,c,v)=>{if(v>7&&w.hits.length<30)w.hits.push({x:c.x,y:c.y,z:c.z,v,k:c.fx===undefined?1:2.6})};
 // push a body out of the scenery through the nearest face; true if it now lies on a roof
 function resolve(w,c,bounce){const b=solidAt(w,c.x,c.y,c.z);if(!b)return false;if(!b.cliff&&c.m&&ram(w,b,c))return false;
@@ -167,27 +173,30 @@ function resolve(w,c,bounce){const b=solidAt(w,c.x,c.y,c.z);if(!b)return false;i
  if(dx<dz){const s=Math.sign(c.x-b.x)||1;thud(w,c,Math.abs(c.vx));c.x=b.x+s*b.w/2;if(c.vx*s<0)c.vx*=-bounce}else{const s=Math.sign(c.z-b.z)||1;thud(w,c,Math.abs(c.vz));c.z=b.z+s*b.d/2;if(c.vz*s<0)c.vz*=-bounce}
  return false}
 function snap(w,b){b.dead=true;if(b.ghost)return;if(w.cracks.length<20){const p=w.nodes[b.a],q=w.nodes[b.b];w.cracks.push({x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,s:b.s})}b.round=w.round;w.awake=Math.max(w.awake||0,6);const p=w.nodes[b.a],q=w.nodes[b.b],M=MAT[b.mat],h=M.rho*M.A*b.s*b.L/2;
- if(w.balls.filter(c=>c.beam).length<90){const hp=Math.min(h,p.m-5),hq=Math.min(h,q.m-5),m=hp+hq;
+ if(w.balls.filter(c=>c.beam).length<130){const hp=Math.min(h,p.m-5),hq=Math.min(h,q.m-5),m=hp+hq;
   if(m>1){const mix=k=>(p[k]*hp+q[k]*hq)/m;w.balls.push({beam:b,x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,vx:mix('vx'),vy:mix('vy'),vz:mix('vz'),r:.5,m,d:[q.x-p.x,q.y-p.y,q.z-p.z],spin:0});b.chunk=w.balls[w.balls.length-1];p.m-=hp;q.m-=hq}}
  for(let i=0;i<8;i++){const t=Math.random(),r=()=>Math.random()*6-3;w.bits.push({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,z:p.z+(q.z-p.z)*t,vx:p.vx+r(),vy:p.vy+r()+3,vz:p.vz+r(),col:MAT[b.mat].col,life:1.5})}}
 function step(w,calm){
- const N=w.nodes,sweep=w.tick++%10===0;w.age=(w.age||0)+DT;w.rest=w.age>35?Math.max(.96,1-(w.age-35)*.002):1;
+ const N=w.nodes,sweep=w.tick++%10===0;if(sweep&&!calm&&w.grid&&!w.lean){const c=N[w.core];if(c.sx!==undefined&&(Math.hypot(c.x-c.sx,c.z-c.sz)>30||c.y0-c.y>22))w.lean=true}w.age=(w.age||0)+DT;w.rest=w.age>35?Math.max(.96,1-(w.age-35)*.002):1;
+ if(sweep&&w.lean){for(const b of w.beams){if(b.dead)continue;const p=N[b.a],q=N[b.b],a=p.jolt||0,c=q.jolt||0,m=Math.max(a,c);if(!m)continue;b.g=Math.min(b.g||1,1-.94*Math.min(1,m));if(a<m*.87)p.jolt=m*.87;if(c<m*.87)q.jolt=m*.87}for(const n of N)if(n.jolt)n.jolt=n.jolt<.12?0:n.jolt*.8}
  for(const n of N){n.fx=0;n.fy=-G*n.m;n.fz=0}
  for(const b of w.beams){if(b.host&&b.host.dead)b.dead=true;if(b.dead)continue;
   const p=N[b.a],q=N[b.b],M=MAT[b.mat],dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,ux=dx/d,uy=dy/d,uz=dz/d;
-  const k=SOFT*M.E*M.A*b.s/b.L;let F=k*(d-b.rest);
+  const k=SOFT*M.E*M.A*b.s/b.L,g=b.g||1;let F=k*(d-b.rest);
   if(!calm){
-   if(M.yield&&Math.abs(F)>M.yield*M.A*b.s){const extra=(Math.abs(F)-M.yield*M.A*b.s)/k*Math.sign(F);b.rest+=extra;b.plastic+=Math.abs(extra)/b.L;F=k*(d-b.rest)}
-   if(F>M.t*M.A*b.s||-F>M.c*M.A*b.s||M.duct&&b.plastic>M.duct){snap(w,b);continue}}
+   if(M.yield&&Math.abs(F)>M.yield*M.A*b.s*g){const extra=(Math.abs(F)-M.yield*M.A*b.s*g)/k*Math.sign(F);b.rest+=extra;b.plastic+=Math.abs(extra)/b.L;F=k*(d-b.rest)}
+   if(F>M.t*M.A*b.s||-F>M.c*M.A*b.s||M.duct&&b.plastic>(w.lean?.15:M.duct)){snap(w,b);continue}}
   F+=.1*Math.sqrt(k*Math.min(p.m,q.m))*((q.vx-p.vx)*ux+(q.vy-p.vy)*uy+(q.vz-p.vz)*uz);
   if(!calm&&(b.plastic>.002||p.lie&&q.lie)){const f=(p.lie&&q.lie?.06:.004)/DT*p.m*q.m/(p.m+q.m),gx=f*(q.vx-p.vx),gy=f*(q.vy-p.vy),gz=f*(q.vz-p.vz);p.fx+=gx;p.fy+=gy;p.fz+=gz;q.fx-=gx;q.fy-=gy;q.fz-=gz}
   p.fx+=F*ux;p.fy+=F*uy;p.fz+=F*uz;q.fx-=F*ux;q.fy-=F*uy;q.fz-=F*uz}
- for(const n of N){if(n.fixed)continue;const v2=n.vx*n.vx+n.vy*n.vy+n.vz*n.vz;n.lie=!calm&&w.age>8&&n.sy-n.y>5&&v2<12;const drag=calm?.99:v2<2.5?(n.lie?.99:.998)*w.rest:.9998*w.rest;
+ for(const n of N){if(n.fixed)continue;const v2=n.vx*n.vx+n.vy*n.vy+n.vz*n.vz;n.lie=!calm&&w.age>8&&n.sy-n.y>5&&v2<12&&(!w.lean||v2<.8||w.tick-(n.held||-999)<90);const drag=calm?.99:v2<2.5?(n.lie?.99:.998)*w.rest:.9998*w.rest;
   n.vx=(n.vx+n.fx/n.m*DT)*drag;n.vy=(n.vy+n.fy/n.m*DT)*drag;n.vz=(n.vz+n.fz/n.m*DT)*drag;
   n.x+=n.vx*DT;n.y+=n.vy*DT;n.z+=n.vz*DT;
-  if(n.y<0){thud(w,n,-n.vy);n.y=0;n.vy=0;n.vx*=.97;n.vz*=.97}else if(!calm&&n.y<115&&resolve(w,n,0)){n.vx*=.99;n.vz*=.99}}
- if(!calm&&sweep&&w.grid)for(const b of w.beams){if(b.dead||b.ghost)continue;const p=N[b.a],q=N[b.b];if(p.y>118&&q.y>118)continue;const vx=(p.vx+q.vx)/2,vy=(p.vy+q.vy)/2,vz=(p.vz+q.vz)/2,v2=vx*vx+vy*vy+vz*vz;if(v2<16)continue;
-  for(let t=.2;t<.9;t+=.2){const x=p.x+(q.x-p.x)*t,y=p.y+(q.y-p.y)*t,z=p.z+(q.z-p.z)*t,k=solidAt(w,x,y,z);if(!k)continue;const m=(p.m+q.m)*.4,e=.5*m*v2;if(e<CELL*.1)break;celled(w,k);const n=cellAt(k,x,y,z),need=k.hp[n]*CELL;k.hp[n]-=e/CELL;if(k.hp[n]<=0)breakCell(w,k,n,vx*.4,vy*.4,vz*.4);const f=Math.sqrt(Math.max(.2,1-Math.min(e,need)/e*.6));if(!p.fixed){p.vx*=f;p.vy*=f;p.vz*=f}if(!q.fixed){q.vx*=f;q.vy*=f;q.vz*=f}break}}
+  if(n.y<0){n.held=w.tick;if(n.vy<-9&&n.x*n.x+n.z*n.z>6400)n.jolt=Math.max(n.jolt||0,-n.vy/22);thud(w,n,-n.vy);n.y=0;n.vy=0;n.vx*=.97;n.vz*=.97}else if(!calm&&n.y<115){if(!w.grid){if(resolve(w,n,0)){n.vx*=.99;n.vz*=.99}continue}
+   const b=solidAt(w,n.x,n.y,n.z);if(!b)continue;const v=Math.sqrt(n.vx*n.vx+n.vy*n.vy+n.vz*n.vz),k=1-press(w,b,n.x,n.y,n.z,n.vx,n.vy,n.vz,n.m,HOLD*DT);if(v>7&&(w.tick+n.i)%40===0)thud(w,n,v);if(v>5)n.jolt=Math.max(n.jolt||0,v/20);n.vx*=k;n.vy*=k;n.vz*=k;n.held=w.tick}}
+ if(!calm&&sweep&&w.grid)for(const b of w.beams){if(b.dead||b.ghost)continue;const p=N[b.a],q=N[b.b];if(p.y>118&&q.y>118)continue;
+  for(let t=.2;t<.9;t+=.2){const x=p.x+(q.x-p.x)*t,y=p.y+(q.y-p.y)*t,z=p.z+(q.z-p.z)*t,k=y>0&&solidAt(w,x,y,z);if(!k)continue;const u=1-t,vx=p.vx*u+q.vx*t,vy=p.vy*u+q.vy*t,vz=p.vz*u+q.vz*t,ip=p.fixed?0:u/p.m,iq=q.fixed?0:t/q.m,m=1/(ip*u+iq*t||1e-9),f=press(w,k,x,y,z,vx,vy,vz,m,HOLD*.3*DT*10)*m;
+   p.vx-=vx*f*ip;p.vy-=vy*f*ip;p.vz-=vz*f*ip;q.vx-=vx*f*iq;q.vy-=vy*f*iq;q.vz-=vz*f*iq;p.held=q.held=w.tick}}
  for(const c of w.balls){if(c.sleep)continue;
  c.vy-=G*DT;c.x+=c.vx*DT;c.y+=c.vy*DT;c.z+=c.vz*DT;let down=false;
  if(c.y<c.r){thud(w,c,-c.vy);c.y=c.r;c.vy=c.vy<-1.5?c.vy*-.3:0;down=true}else if(c.y<115)down=resolve(w,c,.25);
@@ -1223,7 +1232,7 @@ function guardCam(dt){if(!jet())return gunCam();if(guard){chase(guard,escort,cha
  const c=w.balls.find(c=>c.own);if(c)watch.lerp(tmp.set(c.x,c.y,c.z),1-Math.exp(-dt*5));cam.position.copy(stay);cam.lookAt(watch)}
 const FOV=40,TAN=Math.tan(FOV*Math.PI/360),cineDir=(az,el)=>new THREE.Vector3(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az));
 // everything damaged in this attack: wreckage, broken members and displaced joints
-function ruins(){const P=[],hit=w.beams.filter(b=>b.dead&&!b.ghost&&b.round===w.round).map(b=>w.nodes[b.a]),mid=k=>hit.reduce((a,n)=>a+n[k],0)/hit.length,cx=mid('sx'),cz=mid('sz');
+function ruins(){if(w.lean)return w.nodes.filter(n=>n.i%3===0||n.i===w.core);const P=[],hit=w.beams.filter(b=>b.dead&&!b.ghost&&b.round===w.round).map(b=>w.nodes[b.a]),mid=k=>hit.reduce((a,n)=>a+n[k],0)/hit.length,cx=mid('sx'),cz=mid('sz');
  // once the base itself is hit, wreckage that slides far away no longer matters
  for(const c of w.balls)if(!c.beam&&!c.own&&(!hit.length||Math.hypot(c.x-cx,c.z-cz)<70))P.push(c,c);if(!P.length)for(const d of debris)P.push({x:d.m.position.x,y:d.m.position.y,z:d.m.position.z,vx:d.rest?0:d.v.x,vy:d.rest?0:d.v.y,vz:d.rest?0:d.v.z});
  for(const b of w.beams)if(b.dead&&!b.ghost&&b.round===w.round){const p=w.nodes[b.a],q=w.nodes[b.b];P.push(b.chunk||{x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,vx:p.vx,vy:p.vy,vz:p.vz})}
@@ -1234,10 +1243,10 @@ function ruins(){const P=[],hit=w.beams.filter(b=>b.dead&&!b.ghost&&b.round===w.
 // centre and distance at which all points just fill the frame from a given direction
 function frameUp(P,az,el){const A=RW/RH,W=widen(A);const d=cineDir(az,el),r=new THREE.Vector3(-Math.sin(az),0,Math.cos(az)),u=new THREE.Vector3().crossVectors(r,d);if(u.y<0)u.negate();const q=P.map(p=>[p.x*r.x+p.z*r.z,p.x*u.x+p.y*u.y+p.z*u.z,p.x*d.x+p.y*d.y+p.z*d.z]),lo=[0,1,2].map(i=>Math.min(...q.map(a=>a[i]))),hi=[0,1,2].map(i=>Math.max(...q.map(a=>a[i]))),c=[0,1,2].map(i=>(lo[i]+hi[i])/2);
  const dist=Math.max(...q.map(a=>Math.max((Math.abs(a[1]-c[1])+4)/(TAN*W),(Math.abs(a[0]-c[0])+4)/(TAN*W*A))+a[2]-c[2]))*1.12;
- return{at:new THREE.Vector3().addScaledVector(r,c[0]).addScaledVector(u,c[1]).addScaledVector(d,c[2]),dist:Math.max(34,Math.min(1100,dist))}}
+ return{at:new THREE.Vector3().addScaledVector(r,c[0]).addScaledVector(u,c[1]).addScaledVector(d,c[2]),dist:Math.max(34,Math.min(1100,w.lean?dist*1.28:dist))}}
 const inBase=(p,m=0)=>{const T=w.map==='tower';return Math.abs(p.x)<(T?25:9)+m&&Math.abs(p.z)<(T?25:52)+m&&p.y>(T?0:27)-m&&p.y<w.nodes[w.core].y+(T?3:14)+m};
 // how much scenery hides the scene from there
-function hiddenBy(P,az,el){const g=frameUp(P,az,el),eye=g.at.clone().addScaledVector(cineDir(az,el),g.dist);if(eye.y<4||inSolid(eye))return 9;let n=inBase(eye,14)?6:0;for(let i=0;i<14;i++){const p=P[(i*P.length/14)|0];for(let k=1;k<30;k++){const t=.03+k/31*.97;tmp.set(p.x+(eye.x-p.x)*t,p.y+1.5+(eye.y-p.y)*t,p.z+(eye.z-p.z)*t);if(inSolid(tmp)){n++;break}if(!inBase(p)&&inBase(tmp)){n+=.6;break}}}return n}
+function hiddenBy(P,az,el){const g=frameUp(P,az,el),eye=g.at.clone().addScaledVector(cineDir(az,el),g.dist);if(eye.y<4||inSolid(eye))return 9;let n=inBase(eye,14)?6:0;if(w.lean){const c=w.nodes[w.core],a=c.x-c.sx,b=c.z-c.sz,l=Math.hypot(a,b);if(l>12)n+=5*Math.abs(Math.cos(az)*a+Math.sin(az)*b)/l;if(eye.y<130)n+=(130-eye.y)*.03;n+=Math.max(0,el-.6)*3}for(let i=0;i<14;i++){const p=P[(i*P.length/14)|0];for(let k=1;k<30;k++){const t=.03+k/31*.97;tmp.set(p.x+(eye.x-p.x)*t,p.y+1.5+(eye.y-p.y)*t,p.z+(eye.z-p.z)*t);if(inSolid(tmp)){n++;break}if(!inBase(p)&&inBase(tmp)){n+=.6;break}}}return n}
 function direct(dt){const home=phase==='idle'||cine&&cine.home,v=MAPS[w.map].view;let P=home?[]:ruins();
  if(home||!P.length){if(!cine||!cine.eye){cam.position.set(v[0],v[1],v[2]);cam.lookAt(v[3],v[4],v[5]);cine=home?null:{eye:cam.position.clone(),at:new THREE.Vector3(v[3],v[4],v[5]),fov:55};return 55}
   const k=1-Math.exp(-dt*2.6),e=new THREE.Vector3(v[0],v[1],v[2]);cine.eye.lerp(e,k);cine.at.lerp(tmp.set(v[3],v[4],v[5]),k);cine.fov+=(55-cine.fov)*k;cam.position.copy(cine.eye);cam.lookAt(cine.at);if(home&&cine.eye.distanceTo(e)<.5)cine=null;return cine?cine.fov:55}
