@@ -31,7 +31,7 @@ Colour grading and glow (on by default): five looks (Natural, Golden, Cold, Cine
 Performance: a plane has its own shadow map, drawn for every frame from the same position as the plane, while the shadows of the surroundings are only redrawn when something changes. Parts that do not move are drawn as one piece per material, forest behind the camera is skipped, and distant cars are simplified. With automatic resolution on, the picture gets slightly less sharp when the frame rate stays below 42.
 
 ## Landscape
-The farmland around the city is generated, not a photo: the land is cut in two again and again, first by country roads and then by field borders. Every field gets its own crop, tracks and patches, whole parcels are wooded, and farms and rows of trees stand along the roads. The bridge map uses the same land.
+The farmland around the skyscraper city is generated, not a photo: the land is cut in two again and again, first by country roads and then by field borders. Every field is its own surface with exact edges. A shader draws its rows, mowing lines, dry and green streaks, machine tracks, the strip along the edge with turning loops, and a border of ditch, track or rough grass. Whole parcels are wooded, and farms and rows of trees stand along the roads. The ravine map has plain grass for now.
 
 ## GitHub Pages
 Settings > Pages > Deploy from a branch > main, / (root).
