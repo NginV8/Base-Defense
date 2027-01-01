@@ -56,6 +56,18 @@ A steel deck arch (160 m span, deck 138 m above the river) across a winding cany
 ## Light and air
 Late afternoon: a low, warm sun. The air shows distance: everything further away is a step paler, golden towards the sun and lavender blue away from it. The haze lies low over the ground and is capped, so distant land stays visible. In the city a height map of all buildings is turned into two things for every spot: how much open sky it sees, and up to what height its air lies in shade. The first makes light softer and darker down in the streets, the second separates sunlit from shaded air, which shows as sunbeams between the buildings. Both follow the damage. "Light scattering" in the options sets the strength.
 
+## Install and play offline
+
+The game is an installable web app and loads nothing from other sites. After one visit with a connection, every file is stored on the device and the game starts and plays without internet.
+
+- Android, Windows, Mac (Chrome or Edge): press Install in the menu. iPhone and iPad: Share > Add to Home Screen in Safari, then start it from there once while connected.
+- Options > Controls shows whether the game is ready to play offline.
+- With a connection, the newest version is loaded at every start. Without one, or when it takes longer than 4 seconds, the stored version starts.
+- `sw.js` lists the files to store. When you add or change a file other than `index.html`, update the list if needed and raise `VERSION`.
+- It needs a web server (such as GitHub Pages); opened as a local file the game still plays, but cannot be installed.
+
+`lib/three.min.js` is three.js r128 (MIT licence). The Barlow Semi Condensed font is under the SIL Open Font License (`fonts/OFL.txt`).
+
 ## GitHub Pages
 Settings > Pages > Deploy from a branch > main, / (root).
 

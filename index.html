@@ -1,8 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#14232b"><title>Base Defense</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<meta name="description" content="Attack or defend a skyscraper or a canyon bridge. Can be installed and plays offline."><meta name="apple-mobile-web-app-title" content="Base Defense">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
+@font-face{font-family:'Barlow Semi Condensed';font-weight:500;font-display:swap;src:url(fonts/barlow-semi-condensed-500.woff2) format('woff2')}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:600;font-display:swap;src:url(fonts/barlow-semi-condensed-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow Semi Condensed';font-weight:700;font-display:swap;src:url(fonts/barlow-semi-condensed-700.woff2) format('woff2')}
 :root{color-scheme:dark;--plate:rgba(20,35,43,.72);--edge:rgba(226,236,238,.38);--ink:#f1f5f4;--hot:#e2520a;--gap:clamp(8px,2.2vmin,18px);
  --l:max(var(--gap),env(safe-area-inset-left));--r:max(var(--gap),env(safe-area-inset-right));--t:max(var(--gap),env(safe-area-inset-top));--b:max(var(--gap),env(safe-area-inset-bottom));--thumb:clamp(76px,21vmin,124px)}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -104,7 +108,7 @@ body[data-pad~=b][data-phase=idle]:not([data-mode=attack]):not(.menu) #dot{displ
 <section id="scout" class="hud zone" aria-label="Camera controls"><div id="dot"></div><div id="lift" role="group" aria-label="Camera height. Slide up or down, or use the E and Q keys."><svg viewBox="0 0 40 120" aria-hidden="true"><path d="M20 6l8 10H12zM20 114l8-10H12z"/></svg><div class="nub"></div></div><div id="walk" role="group" aria-label="Move the camera. Drag the stick, or use the arrow keys."><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l8 11H42zM50 94l8-11H42zM6 50l11-8v16zM94 50l-11-8v16z"/></svg><div class="knob"></div></div></section>
 <div id="arms" class="hud"></div>
 <form id="menu" class="hud" aria-label="Game menu">
-<header><h1 id="title">Base Defense</h1><button type="button" id="tab">Options</button><fieldset class="seg" id="pages" hidden><legend>Options page</legend><label><input type="radio" name="page" value="play" checked><span>Controls</span></label><label><input type="radio" name="page" value="look"><span>Graphics</span></label><label><input type="radio" name="page" value="pad"><span>Gamepad</span></label><label><input type="radio" name="page" value="keys"><span>Keyboard</span></label></fieldset></header>
+<header><h1 id="title">Base Defense</h1><button type="button" id="tab">Options</button><button type="button" id="install" hidden>Install</button><fieldset class="seg" id="pages" hidden><legend>Options page</legend><label><input type="radio" name="page" value="play" checked><span>Controls</span></label><label><input type="radio" name="page" value="look"><span>Graphics</span></label><label><input type="radio" name="page" value="pad"><span>Gamepad</span></label><label><input type="radio" name="page" value="keys"><span>Keyboard</span></label></fieldset></header>
 <div id="setup">
 <fieldset class="seg" id="modes"><legend>Mode</legend><label><input type="radio" name="mode" value="attack"><span>Attack</span></label><label><input type="radio" name="mode" value="defend"><span>Defend</span></label><label><input type="radio" name="mode" value="two"><span>Two players</span></label></fieldset>
 <fieldset class="seg" id="maps"><legend>Map</legend><label><input type="radio" name="map" value="tower"><span>Skyscraper</span></label><label><input type="radio" name="map" value="bridge"><span>Canyon bridge</span></label></fieldset>
@@ -120,6 +124,7 @@ body[data-pad~=b][data-phase=idle]:not([data-mode=attack]):not(.menu) #dot{displ
 <label class="row"><span>Stick sensitivity</span><input type="range" min="0.5" max="2" step="0.1" data-opt="fly"></label>
 <label class="row"><span>Aiming sensitivity</span><input type="range" min="0.3" max="2" step="0.1" data-opt="aim"></label>
 <label class="row"><span>Sound volume</span><input type="range" min="0" max="1" step="0.05" data-opt="vol"></label>
+<div class="row wide info" id="offline"><span><b id="offstate" aria-live="polite">Saving the game for offline play</b><small id="offhint"></small></span></div>
 </div>
 <div class="page" data-of="look">
 <label class="row"><span>4K resolution<small>Sharper, but much heavier to draw</small></span><input type="checkbox" role="switch" data-opt="uhd"></label>
@@ -153,7 +158,7 @@ body[data-pad~=b][data-phase=idle]:not([data-mode=attack]):not(.menu) #dot{displ
 </div>
 <footer><button type="button" id="resume" hidden>Resume</button><button type="submit" id="start">Start game</button></footer>
 </form></main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lib/three.min.js"></script>
 <script id="sim">
 // E: Young's modulus (Pa), rho: kg/m3, A: section (m2), t/c: tensile/compressive strength (Pa)
 const MAT={
@@ -2426,8 +2431,16 @@ function freeCam(dt){if(!roam.set){const v=MAPS[w.map].view;roam.p.set(v[0],v[1]
 const rudA=slider('rudA'),rudB=slider('rudB');
 function letGo(){walk.free();rise.free();touches.clear();stick.free();aimer.free();rudA.free();rudB.free();yawDrag.gun=yawDrag.aa=0;keys[' ']=keys.aa=keys.tap=false;drag=null;for(const id of ['gun','aa'])$(id).classList.remove('on')}
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});addEventListener('contextmenu',e=>e.preventDefault());
+// install as an app, and play without a connection: sw.js keeps every file on the device
+{const app=()=>['fullscreen','standalone'].some(m=>matchMedia(`(display-mode:${m})`).matches)&&!document.fullscreenElement||navigator.standalone===true,ios=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1;let ask=null,saved=null;
+ const show=()=>{$('install').hidden=!ask&&!(ios&&!app());$('offstate').textContent=saved===null?'Saving the game for offline play':saved?'Ready to play offline':'Offline play is not available here';
+  $('offhint').textContent=saved===false?'This browser could not store the game. Check that private browsing is off, then open the game again while connected.':app()?'The game runs as an app. New versions arrive when you start it with a connection.':ask?'Press Install at the top to add the game to this device.':ios?'To install: open the Share menu in Safari and choose Add to Home Screen. Start it from there once while connected.':'To install: open the browser menu and choose Install app or Add to Home screen.'};
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show()});addEventListener('appinstalled',()=>{ask=null;show()});
+ $('install').onclick=async()=>{const a=ask;if(!a){const r=document.querySelector('[name=page][value=play]');r.checked=true;$('options').dataset.page='play';showOptions(true);$('offline').scrollIntoView({block:'nearest'});return}ask=null;try{await a.prompt();await a.userChoice}catch(e){}show()};
+ if('serviceWorker'in navigator&&/^http/.test(location.protocol)){navigator.serviceWorker.register('sw.js').then(r=>{const sw=r.installing;if(sw&&!r.active)sw.addEventListener('statechange',()=>{if(sw.state==='redundant'&&!r.active){saved=false;show()}})}).catch(()=>{saved=false;show()});
+  navigator.serviceWorker.ready.then(()=>{saved=true;show();app()&&navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})})}else saved=false;show()}
 // full screen: a button, plus automatically on the first tap on a touch screen
-{const root=document.documentElement,go=root.requestFullscreen||root.webkitRequestFullscreen,on=()=>document.fullscreenElement||document.webkitFullscreenElement,ok=go&&(document.fullscreenEnabled||document.webkitFullscreenEnabled),enter=()=>{try{const p=go.call(root,{navigationUI:'hide'});p&&p.catch(()=>{})}catch(e){}};
+{const root=document.documentElement,go=root.requestFullscreen||root.webkitRequestFullscreen,on=()=>document.fullscreenElement||document.webkitFullscreenElement,ok=go&&(document.fullscreenEnabled||document.webkitFullscreenEnabled)&&!(matchMedia('(display-mode:fullscreen)').matches&&!on()),enter=()=>{try{const p=go.call(root,{navigationUI:'hide'});p&&p.catch(()=>{})}catch(e){}};
  if(ok){$('full').hidden=false;$('full').onclick=()=>on()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):enter();
   if(matchMedia('(pointer:coarse)').matches){const first=e=>{if(e.target.closest('#sys')||e.target.closest('#menu')&&!e.target.closest('#start'))return;removeEventListener('click',first,true);if(!on())enter()};addEventListener('click',first,true)}}}
 onkeydown=e=>{if(!menuOpen&&(phase==='fly'||phase==='idle'&&human())&&!e.ctrlKey&&!e.metaKey&&(e.key.startsWith('Arrow')||phase==='fly'&&[cfg.keyset.atk,cfg.keyset.def].some(k=>Object.values(k).includes(e.code))))e.preventDefault()};addEventListener('keydown',e=>{if(!menuOpen)keys[e.code]=true});addEventListener('keyup',e=>keys[e.code]=false);
