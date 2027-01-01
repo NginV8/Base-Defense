@@ -16,6 +16,7 @@ Choose mode, map, the defence (AA gun or F-16) and which three weapons the attac
 - Compass at the top of the screen: your heading, with an orange mark towards the target (attacker) or a yellow mark towards the attacker (defender). Attackers start at a random point around the target.
 - A bot's F-16 or B-17 that runs out of missiles or bombs does not leave: it flies into the structure, aiming for a beam near existing damage.
 - A fire in the tower or bridge keeps burning, with a column of smoke hundreds of metres high, until the structure has come down. City blocks and houses that are hit keep burning for the rest of the game.
+- City blocks break raggedly: walls and floors stop at uneven lengths, rooms lie open, floor slabs hang from their reinforcement and rubble piles up at the foot. For the physics a block is still a stack of 4 x 4 large cells per layer; the ragged shape is drawn from those cells.
 - An F-16 leaves white vortices behind its wingtips, but only in turns or climbs close to the sharpest it can make.
 - Trees can be hit: they topple in the direction of the blow, one by one, and tear at a plane that flies between them.
 
