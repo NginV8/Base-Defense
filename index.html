@@ -162,8 +162,8 @@ const MAT={
  steel:{E:200e9,rho:7850,A:.03,t:400e6,c:400e6,yield:250e6,hit:90000,duct:.15,cost:60,col:'#285f8f',w:.45}};
 const SOFT=.05, G=9.81, DT=1/600;
 const MAPS={
- tower:{name:'100-storey tower',arms:{missile:1,f16:1,b17:1},spawn:950,far:2900,level:520,target:[0,200,0],view:[-520,260,420,0,180,0],flak:[90,5,90],boom:1.5,bomb:[7,1],drop:25},
- bridge:{name:'Canyon bridge',arms:{missile:1,f16:1,b17:1},spawn:720,far:2700,level:390,target:[0,126,0],view:[-215,190,150,0,104,0],flak:[45,138,150],boom:.58,bite:1.5,bomb:[9,.9],drop:32}};
+ tower:{name:'100-storey tower',arms:{missile:1,f16:1,b17:1},spawn:950,far:2900,level:520,target:[0,200,0],view:[-520,260,420,0,180,0],flak:[90,5,90],boom:1.75,bomb:[8,1.15],drop:25},
+ bridge:{name:'Canyon bridge',arms:{missile:1,f16:1,b17:1},spawn:720,far:2700,level:390,target:[0,126,0],view:[-215,190,150,0,104,0],flak:[45,138,150],boom:.58,bite:1.8,bomb:[9,.9],drop:32}};
 // smooth noise from a fixed table, the same on every device
 const grainy=(()=>{const A=new Float32Array(65536);let s=90017;for(let i=0;i<65536;i++)A[i]=(s=(s*16807)%2147483647)/2147483647;return A})();
 const vnoise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,f=u*u*(3-2*u),g=v*v*(3-2*v),a=(j&255)*256,b=((j+1)&255)*256,c=i&255,d=(i+1)&255;return(grainy[a+c]*(1-f)+grainy[a+d]*f)*(1-g)+(grainy[b+c]*(1-f)+grainy[b+d]*f)*g};
@@ -369,8 +369,15 @@ function press2(w){const N=w.nodes;for(const [a,b] of w.pairs){if(a.dead||b.dead
   let jx=j*nx,jy=j*ny,jz=j*nz;const tx=rx-vn*nx,ty=ry-vn*ny,tz=rz-vn*nz,tv=Math.sqrt(tx*tx+ty*ty+tz*tz);if(tv>.05){const f=Math.min(.45*j,tv/K*.5)/tv;jx-=tx*f;jy-=ty*f;jz-=tz*f}
   p.vx+=jx*ip;p.vy+=jy*ip;p.vz+=jz*ip;q.vx+=jx*iq;q.vy+=jy*iq;q.vz+=jz*iq;r.vx-=jx*ir;r.vy-=jy*ir;r.vz-=jz*ir;e.vx-=jx*ie;e.vy-=jy*ie;e.vz-=jz*ie;
   if(vn<-7&&w.hits.length<20)w.hits.push({x:p.x*s+q.x*t,y:p.y*s+q.y*t,z:p.z*s+q.z*t,v:-vn,k:1.6});if(a.hp<=.01||breaks&&na<=nb)snap(w,a);if(b.hp<=.01||breaks&&nb<na)snap(w,b)}}
+// Once the tower leans so far that its weight hangs beyond its base, nothing can hold it any more. If it still gets stuck halfway, the overloaded columns at the kink give way, then the ones above, until it is down.
+function giveWay(w){const N=w.nodes,c=N[w.core];if(c.sx===undefined)return;const ox=c.x-c.sx,oz=c.z-c.sz,off=Math.hypot(ox,oz);if(!w.tip){if(off>24||c.y0-c.y>12){w.tip={t:0,y:0,n:0};w.awake=Math.max(w.awake,8)}else return}
+ const T=w.tip;if(T.end)return;let high=0;for(const n of N)if(n.y>90&&!n.fixed)high++;if(high<9){T.end=true;return}
+ w.awake=Math.max(w.awake,2);let v=0,k=0;for(const n of N)if(n.y>90){v+=Math.sqrt(n.vx*n.vx+n.vy*n.vy+n.vz*n.vz);k++}v/=k;if(v>7){T.t=0;return}T.t+=DT*10;if(T.t<(T.n?.45:1.1))return;T.t=0;T.n++;
+ // the kink: the height where most members are broken or bent; each time it holds again, a place further up fails as well
+ const alive=w.beams.filter(b=>!b.dead&&!b.ghost),mid=b=>[(N[b.a].x+N[b.b].x)/2,(N[b.a].y+N[b.b].y)/2,(N[b.a].z+N[b.b].z)/2],bins=new Map();for(const b of w.beams){if(b.ghost)continue;const y=(N[b.a].y0+N[b.b].y0)/2,i=Math.floor(y/26);bins.set(i,(bins.get(i)||0)+(b.dead?1:Math.min(1,b.plastic*12)))}let i=0,m=-1;for(const [q,n] of bins)if(n>m){m=n;i=q}i+=Math.floor((T.n-1)/2)*(T.n%4<2?1:3);const top=Math.floor(c.y0/26);i=i%Math.max(1,top);
+ const L=alive.filter(b=>Math.floor((N[b.a].y0+N[b.b].y0)/2/26)===i).map(b=>{const p=mid(b);return[b,(p[0]-c.sx)*ox/off+(p[2]-c.sz)*oz/off+Math.random()*9]}).sort((a,b)=>b[1]-a[1]),n=Math.ceil(L.length*Math.min(.9,.45+.08*T.n));for(let q=0;q<n;q++){const b=L[q][0];if(N[b.a].fixed&&N[b.b].fixed)continue;q%3===2?b.g=Math.min(b.g||1,.12):snap(w,b)}for(const b of alive)b.g=Math.min(b.g||1,(b.g||1)*.9)}
 function step(w,calm){
- const N=w.nodes,sweep=w.tick++%10===0;if(sweep&&!calm&&w.grid&&!w.lean){const c=N[w.core];if(c.sx!==undefined&&(Math.hypot(c.x-c.sx,c.z-c.sz)>30||c.y0-c.y>22))w.lean=true}w.age=(w.age||0)+DT;w.rest=w.age>35?Math.max(.96,1-(w.age-35)*.002):1;
+ const N=w.nodes,sweep=w.tick++%10===0;if(sweep&&!calm&&w.grid&&!w.lean){const c=N[w.core];if(c.sx!==undefined&&(Math.hypot(c.x-c.sx,c.z-c.sz)>30||c.y0-c.y>22))w.lean=true}w.age=(w.age||0)+DT;if(sweep&&!calm&&w.grid&&w.torn)giveWay(w);const tip=w.tip&&!w.tip.end;w.rest=w.age>35&&!tip?Math.max(.96,1-(w.age-35)*.002):1;
  if(sweep&&w.lean){for(const b of w.beams){if(b.dead)continue;const p=N[b.a],q=N[b.b],a=p.jolt||0,c=q.jolt||0,m=Math.max(a,c);if(!m)continue;b.g=Math.min(b.g||1,1-.94*Math.min(1,m));if(a<m*.87)p.jolt=m*.87;if(c<m*.87)q.jolt=m*.87}for(const n of N)if(n.jolt)n.jolt=n.jolt<.12?0:n.jolt*.8}
  for(const n of N){n.fx=0;n.fy=-G*n.m;n.fz=0}
  for(const b of w.beams){if(b.host&&b.host.dead)b.dead=true;if(b.dead)continue;
@@ -382,7 +389,7 @@ function step(w,calm){
   F+=.1*Math.sqrt(k*Math.min(p.m,q.m))*((q.vx-p.vx)*ux+(q.vy-p.vy)*uy+(q.vz-p.vz)*uz);
   if(!calm&&(b.plastic>.002||p.lie&&q.lie)){const f=(p.lie&&q.lie?.06:.004)/DT*p.m*q.m/(p.m+q.m),gx=f*(q.vx-p.vx),gy=f*(q.vy-p.vy),gz=f*(q.vz-p.vz);p.fx+=gx;p.fy+=gy;p.fz+=gz;q.fx-=gx;q.fy-=gy;q.fz-=gz}
   p.fx+=F*ux;p.fy+=F*uy;p.fz+=F*uz;q.fx-=F*ux;q.fy-=F*uy;q.fz-=F*uz}
- for(const n of N){if(n.fixed)continue;const v2=n.vx*n.vx+n.vy*n.vy+n.vz*n.vz;n.lie=!calm&&w.age>8&&n.sy-n.y>5&&v2<12&&(!w.lean||v2<.8||w.tick-(n.held||-999)<90);const drag=calm?.99:v2<2.5?(n.lie?.99:.998)*w.rest:.9998*w.rest;
+ for(const n of N){if(n.fixed)continue;const v2=n.vx*n.vx+n.vy*n.vy+n.vz*n.vz;n.lie=!calm&&w.age>8&&n.sy-n.y>5&&v2<12&&(tip?n.y<70&&w.tick-(n.held||-999)<90:!w.lean||v2<.8||w.tick-(n.held||-999)<90);const drag=calm?.99:tip&&!n.lie?.9999:v2<2.5?(n.lie?.99:.998)*w.rest:.9998*w.rest;
   n.vx=(n.vx+n.fx/n.m*DT)*drag;n.vy=(n.vy+n.fy/n.m*DT)*drag;n.vz=(n.vz+n.fz/n.m*DT)*drag;
   n.x+=n.vx*DT;n.y+=n.vy*DT;n.z+=n.vz*DT;
   if(n.y<0){n.held=w.tick;if(n.vy<-9&&n.x*n.x+n.z*n.z>6400)n.jolt=Math.max(n.jolt||0,-n.vy/22);thud(w,n,-n.vy);n.y=0;n.vy=0;n.vx*=.97;n.vz*=.97}else if(!calm&&n.y<CITYTOP){if(!w.grid){if(resolve(w,n,0)){n.vx*=.99;n.vz*=.99}continue}
@@ -418,7 +425,8 @@ function collide(w){const B=w.balls;for(let i=0;i<B.length;i++)for(let k=i+1;k<B
  a.vx-=j*x/a.m;a.vy-=j*y/a.m;a.vz-=j*z/a.m;b.vx+=j*x/b.m;b.vy+=j*y/b.m;b.vz+=j*z/b.m;if(vn<-.5)a.sleep=b.sleep=false}}
 const fast=(o,v)=>o.vx*o.vx+o.vy*o.vy+o.vz*o.vz>v*v;
 const moving=w=>w.nodes.some(n=>!n.fixed&&fast(n,.5))||w.balls.some(c=>!c.sleep&&fast(c,.5));
-const fallen=w=>w.nodes[w.core].y<w.nodes[w.core].y0-MAPS[w.map].drop;
+// down: the top of the tower or the middle of the bridge has dropped far enough, or a quarter of the bridge deck lies in the canyon
+const fallen=w=>{if(w.nodes[w.core].y<w.nodes[w.core].y0-MAPS[w.map].drop)return true;if(w.grid)return false;if(!w.deck)w.deck=w.nodes.filter(n=>n.load);let n=0;for(const p of w.deck)if(p.y<p.y0-22)n++;return n>w.deck.length*.25};
 // distance from a point to a beam
 const segGap=(p,q,c)=>{const x=q.x-p.x,y=q.y-p.y,z=q.z-p.z,t=Math.max(0,Math.min(1,((c.x-p.x)*x+(c.y-p.y)*y+(c.z-p.z)*z)/(x*x+y*y+z*z||1)));return Math.hypot(p.x+x*t-c.x,p.y+y*t-c.y,p.z+z*t-c.z)};
 function blast(w,c,R,k=1){w.awake=8;for(const b of [...w.beams]){if(b.dead)continue;const p=w.nodes[b.a],q=w.nodes[b.b],d=w.grid?Math.hypot((p.x+q.x)/2-c.x,(p.y+q.y)/2-c.y,(p.z+q.z)/2-c.z):segGap(p,q,c);if(d<R){b.hp-=w.grid?(1-d/R)*(b.mat==='wood'?3:b.mat==='concrete'?2:1.2)*2*k*MAPS[w.map].boom/Math.sqrt(b.s):(1-d/R)*MAPS[w.map].bite*k/Math.pow(b.s,.9);if(b.hp<=0)snap(w,b)}}
@@ -2062,7 +2070,7 @@ function reset(preview){quiet0();letGo();dismiss();shown='';frameNo=0;probeIn=3;
  rods=[key==='tower'?MATS.steel:MATS.worn||(MATS.worn=pbr('oldsteel',{paint:true,metric:.2,rough:1,metal:1,was:[.38,.25],color:'#9b938b'})),broken].map(mt=>{const m=new THREE.InstancedMesh(GEO.steel,mt,w.beams.length);m.castShadow=true;m.frustumCulled=false;scene.add(m);return m});buildPanels();buildScenery();gun.position.set(...MAPS[key].flak);settle0();aim.yaw=Math.PI;aim.pitch=.15;
  weigh(w);for(let i=0;i<2400;i++)step(w,true);if(preview===true){phase='menu';clock=0}else idle()}
 function idle(){phase='idle';
- if(fallen(w))return end('The core is down. Attacker wins.');
+ if(fallen(w))return end(`The ${w.map==='tower'?'skyscraper':'bridge'} is down. Attacker wins.`);
  const have=Object.keys(left).filter(k=>left[k]);if(!have.length)return end('The core still stands. Defender wins.');
  {const n=carried(left);say(`${n} attack${n>1?'s':''} left.`)}arms(have);if(jet()&&!guard)enlist()}
 function end(t){phase='over';say(t);arms([]);const b=document.createElement('button');b.textContent='Play again';b.onclick=begin;$('arms').append(b)}
@@ -2106,7 +2114,10 @@ function scatter(ps,old,shot,big,own){unpack(old);old.updateMatrixWorld();if(old
   ps.forEach((c,i)=>{if(i===2||i===3||i>4&&i<7)ignite(c,big,18)});
   for(const o of [...old.children]){o.getWorldPosition(tmp);let near=ps[0].mesh,best=1e9;for(const c of ps){const d=c.mesh.position.distanceTo(tmp);if(d<best){best=d;near=c.mesh}}scene.add(o);old.localToWorld(o.position);o.quaternion.premultiply(old.quaternion);near.attach(o);o.castShadow=!o.userData.blur;o.receiveShadow=false}}
 // true once nothing is falling, sliding or still in the air
-function settled(dt){waited+=dt;w.awake=2;quiet=moving(w)||stir||shots.length||debris.some(d=>!d.rest)?0:quiet+dt;return quiet>1.5||waited>60}
+let downT=0;
+function settled(dt){waited+=dt;w.awake=2;quiet=moving(w)||stir||shots.length||debris.some(d=>!d.rest)?0:quiet+dt;
+ // once the structure is down the round ends at a set moment, even if loose pieces still slide: 10 s for the bridge, 25 s for the tower
+ downT=fallen(w)?downT+dt:0;return quiet>1.5||waited>60||downT>(w.map==='tower'?25:10)}
 function shoot(from,dir,speed,kind){const m=mesh(sph,kind==='flak'?'#222':'#e8e8e8');m.scale.setScalar(.8);m.position.copy(from);m.u={v:dir.normalize().multiplyScalar(speed),kind,life:kind==='flak'?2.5:4};shots.push(m);if(kind==='flak'){gunHot=.45;emit(FIRE,from.x,from.y,from.z,m.u.v.x*.03,m.u.v.y*.03,m.u.v.z*.03,.75,.09,.5);emit(SMOKE,from.x,from.y,from.z,m.u.v.x*.01,1,m.u.v.z*.01,.4,1.1,2);play('gun',from,.42,38,1,.02)}}
 // can a sees b? blocked by city blocks, cliffs and the base itself
 function sees(a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz),n=Math.ceil(d/7),p={x:0,y:0,z:0},close=d-48;for(let i=1;i<n;i++){const t=i/n;p.x=a.x+dx*t;p.y=a.y+dy*t;p.z=a.z+dz*t;if(solidAt(w,p.x,p.y,p.z))return false;if(t*d<close&&inBase(p))return false}return true}
