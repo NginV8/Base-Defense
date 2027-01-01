@@ -163,7 +163,7 @@ const MAT={
 const SOFT=.05, G=9.81, DT=1/600;
 const MAPS={
  tower:{name:'100-storey tower',arms:{missile:1,f16:1,b17:1},spawn:950,far:2900,level:520,target:[0,200,0],view:[-520,260,420,0,180,0],flak:[90,5,90],boom:1.75,bomb:[8,1.15],drop:25},
- bridge:{name:'Canyon bridge',arms:{missile:1,f16:1,b17:1},spawn:720,far:2700,level:390,target:[0,126,0],view:[-215,190,150,0,104,0],flak:[45,138,150],boom:.58,bite:1.8,bomb:[9,.9],drop:32}};
+ bridge:{name:'Canyon bridge',arms:{missile:1,f16:1,b17:1},spawn:720,far:2700,level:390,target:[0,126,0],view:[-215,190,150,0,104,0],flak:[45,138,150],boom:.85,bite:2.6,bomb:[9,.9],drop:32}};
 // smooth noise from a fixed table, the same on every device
 const grainy=(()=>{const A=new Float32Array(65536);let s=90017;for(let i=0;i<65536;i++)A[i]=(s=(s*16807)%2147483647)/2147483647;return A})();
 const vnoise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,f=u*u*(3-2*u),g=v*v*(3-2*v),a=(j&255)*256,b=((j+1)&255)*256,c=i&255,d=(i+1)&255;return(grainy[a+c]*(1-f)+grainy[a+d]*f)*(1-g)+(grainy[b+c]*(1-f)+grainy[b+d]*f)*g};
@@ -254,7 +254,7 @@ function landPush(w,c,h,bounce){const e=.8,gx=(landH(c.x+e,c.z)-landH(c.x-e,c.z)
  const vn=c.vx*nx+c.vy*ny+c.vz*nz;if(vn<0){const g=vn<-1.5?1+bounce:1;c.vx-=g*vn*nx;c.vy-=g*vn*ny;c.vz-=g*vn*nz;thud(w,c,-vn)}return ny>.62}
 function world(map='bridge'){
  const nodes=[],beams=[],quads=[],solid=[];
- const node=(x,y,z,fixed)=>nodes.push({x,y,z,y0:y,vx:0,vy:0,vz:0,m:0,fixed})-1;
+ const node=(x,y,z,fixed)=>nodes.push({x,y,z,x0:x,y0:y,z0:z,vx:0,vy:0,vz:0,m:0,fixed})-1;
  const add=(a,b,sec)=>{const p=nodes[a],q=nodes[b],d=Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z);beams.push({a,b,L:d,rest:d,mat:'steel',s:sec,hp:1,plastic:0,dead:false})};
  let core;
  if(map==='tower'){const N=[];for(let j=0;j<=20;j++){N.push([]);for(let k=0;k<3;k++)for(let i=0;i<3;i++)N[j].push(node(i*20-20,j*20,k*20-20,j===0))}
@@ -357,9 +357,11 @@ function meet(w){const B=w.balls;for(let i=0;i<B.length;i++){const a=B[i],la=a.L
 // standing members against each other: candidates are looked up twelve times a second, contacts sixty times
 function pairs(w){const N=w.nodes,L=[],cells=new Map(),C=26,old=w.pairs||[],out=[];for(const b of w.beams){if(b.dead||b.ghost)continue;const p=N[b.a],q=N[b.b],o={b,x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,vx:(p.vx+q.vx)/2,vy:(p.vy+q.vy)/2,vz:(p.vz+q.vz)/2};o.turn=Math.sqrt((p.vx-q.vx)**2+(p.vy-q.vy)**2+(p.vz-q.vz)**2)/2;const X=Math.floor(o.x/C),Y=Math.floor(o.y/C),Z=Math.floor(o.z/C),k=X*1e6+Y*1e3+Z;o.X=X;o.Y=Y;o.Z=Z;o.i=L.length;L.push(o);let l=cells.get(k);if(!l)cells.set(k,l=[]);l.push(o)}
  const seen=new Set(),gap=(a,b)=>{const p=N[a.a],q=N[a.b],r=N[b.a],s=N[b.b];return nearest(p.x,p.y,p.z,q.x-p.x,q.y-p.y,q.z-p.z,r.x,r.y,r.z,s.x-r.x,s.y-r.y,s.z-r.z).d-thick(a)-thick(b)},n=w.beams.length;
+ // the crossed braces of the bridge touch each other by design: they are bolted together there, so that is no collision
+ if(!w.grid&&!w.kin){w.kin=new Set();const at=b=>{const p=N[b.a],q=N[b.b];return[p.x0,p.y0,p.z0,q.x0-p.x0,q.y0-p.y0,q.z0-p.z0]},B=w.beams.filter(b=>!b.ghost);for(let i=0;i<B.length;i++)for(let k=i+1;k<B.length;k++){const a=at(B[i]),c=at(B[k]);if(Math.abs(a[2]+a[5]/2-c[2]-c[5]/2)<30&&nearest(...a,...c).d<thick(B[i])+thick(B[k])+.25)w.kin.add(Math.min(B[i].i,B[k].i)*n+Math.max(B[i].i,B[k].i))}}
  for(const P of old)if(!P[0].dead&&!P[1].dead&&gap(P[0],P[1])<1){out.push(P);seen.add(P[0].i*n+P[1].i)}
  for(const o of L)for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let k=-1;k<2;k++){const l=cells.get((o.X+i)*1e6+(o.Y+j)*1e3+o.Z+k);if(l)for(const m of l){if(m.i<=o.i)continue;const vx=o.vx-m.vx,vy=o.vy-m.vy,vz=o.vz-m.vz,rel=Math.sqrt(vx*vx+vy*vy+vz*vz)+o.turn+m.turn;if(rel<.8)continue;const a=o.b,b=m.b;if(a.a===b.a||a.a===b.b||a.b===b.a||a.b===b.b)continue;
-  const x=o.x-m.x,y=o.y-m.y,z=o.z-m.z,far=1+rel*.12,R=(a.L+b.L)/2+4+far;if(x*x+y*y+z*z>R*R||seen.has(a.i*n+b.i))continue;if(gap(a,b)<far)out.push([a,b])}}
+  const x=o.x-m.x,y=o.y-m.y,z=o.z-m.z,far=1+rel*.12,R=(a.L+b.L)/2+4+far;if(x*x+y*y+z*z>R*R||seen.has(a.i*n+b.i)||w.kin&&w.kin.has(a.i*n+b.i))continue;if(gap(a,b)<far)out.push([a,b])}}
  w.pairs=out}
 function press2(w){const N=w.nodes;for(const [a,b] of w.pairs){if(a.dead||b.dead)continue;const p=N[a.a],q=N[a.b],r=N[b.a],e=N[b.b],H=nearest(p.x,p.y,p.z,q.x-p.x,q.y-p.y,q.z-p.z,r.x,r.y,r.z,e.x-r.x,e.y-r.y,e.z-r.z),min=(thick(a)+thick(b))*.94,d=H.d;if(d>=min||d<1e-4)continue;
   const nx=H.x/d,ny=H.y/d,nz=H.z/d,s=1-H.s,t=H.s,u=1-H.t,v=H.t,ip=p.fixed?0:s/p.m,iq=q.fixed?0:t/q.m,ir=r.fixed?0:u/r.m,ie=e.fixed?0:v/e.m,K=ip*s+iq*t+ir*u+ie*v;if(!K)continue;
