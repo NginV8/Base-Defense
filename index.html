@@ -107,7 +107,7 @@ body[data-pad~=b][data-phase=idle]:not([data-mode=attack]):not(.menu) #dot{displ
 <header><h1 id="title">Base Defense</h1><button type="button" id="tab">Options</button><fieldset class="seg" id="pages" hidden><legend>Options page</legend><label><input type="radio" name="page" value="play" checked><span>Controls</span></label><label><input type="radio" name="page" value="look"><span>Graphics</span></label><label><input type="radio" name="page" value="pad"><span>Gamepad</span></label><label><input type="radio" name="page" value="keys"><span>Keyboard</span></label></fieldset></header>
 <div id="setup">
 <fieldset class="seg" id="modes"><legend>Mode</legend><label><input type="radio" name="mode" value="attack"><span>Attack</span></label><label><input type="radio" name="mode" value="defend"><span>Defend</span></label><label><input type="radio" name="mode" value="two"><span>Two players</span></label></fieldset>
-<fieldset class="seg" id="maps"><legend>Map</legend><label><input type="radio" name="map" value="tower"><span>Skyscraper</span></label><label><input type="radio" name="map" value="bridge"><span>Ravine bridge</span></label></fieldset>
+<fieldset class="seg" id="maps"><legend>Map</legend><label><input type="radio" name="map" value="tower"><span>Skyscraper</span></label><label><input type="radio" name="map" value="bridge"><span>Canyon bridge</span></label></fieldset>
 <fieldset class="seg" id="guards"><legend>Defence</legend><b id="with">Defend with</b><label><input type="radio" name="defence" value="gun"><span>AA gun</span></label><label><input type="radio" name="defence" value="jet"><span>F-16</span></label><label id="any"><input type="radio" name="defence" value="random"><span>Random</span></label></fieldset>
 <p id="brief"></p>
 </div>
@@ -163,7 +163,7 @@ const MAT={
 const SOFT=.05, G=9.81, DT=1/600;
 const MAPS={
  tower:{name:'100-storey tower',arms:{missile:1,f16:1,b17:1},spawn:950,far:2900,level:520,target:[0,200,0],view:[-520,260,420,0,180,0],flak:[90,5,90],boom:1.5,bomb:[7,1],drop:25},
- bridge:{name:'Truss bridge',arms:{missile:1,f16:1,b17:1},spawn:650,far:2700,level:300,target:[0,35,0],view:[-120,70,90,0,25,0],flak:[45,32,70],boom:.9,bomb:[8,1.25],drop:12}};
+ bridge:{name:'Canyon bridge',arms:{missile:1,f16:1,b17:1},spawn:720,far:2700,level:390,target:[0,126,0],view:[-215,190,150,0,104,0],flak:[45,138,150],boom:.58,bite:1.5,bomb:[9,.9],drop:32}};
 // smooth noise from a fixed table, the same on every device
 const grainy=(()=>{const A=new Float32Array(65536);let s=90017;for(let i=0;i<65536;i++)A[i]=(s=(s*16807)%2147483647)/2147483647;return A})();
 const vnoise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,f=u*u*(3-2*u),g=v*v*(3-2*v),a=(j&255)*256,b=((j+1)&255)*256,c=i&255,d=(i+1)&255;return(grainy[a+c]*(1-f)+grainy[a+d]*f)*(1-g)+(grainy[b+c]*(1-f)+grainy[b+d]*f)*g};
@@ -220,6 +220,38 @@ function town(){if(townPlan)return townPlan;let seed=7177;const q=()=>(seed=(see
 const HN=48,HS=25;
 function hashCity(solid){const G=Array(HN*HN);for(const b of [...solid].sort((a,c)=>c.y-a.y)){const X=Math.abs(b.w/2*b.c)+Math.abs(b.d/2*b.s),Z=Math.abs(b.w/2*b.s)+Math.abs(b.d/2*b.c),f=v=>Math.floor(v/HS+HN/2);for(let i=f(b.x-X);i<=f(b.x+X);i++)for(let k=f(b.z-Z);k<=f(b.z+Z);k++)(G[i*HN+k]=G[i*HN+k]||[]).push(b)}return G}
 const turnX=(b,x,z)=>(x-b.x)*b.c+(z-b.z)*b.s,turnZ=(b,x,z)=>(z-b.z)*b.c-(x-b.x)*b.s;
+// ---------- the canyon ----------
+// One height model for everything: what you see, what you hit, where bots fly and where the gun can stand.
+// The river follows centre(x). Across it the walls step up through cliffs and slopes to the rim; beyond the rim the hills begin, and the roads keep to the valleys between them.
+const TOUGH=2.8,RIMY=138,LAND={cliff:1,land:1,x:0,z:0,w:1e5,d:1e5,y:0,c:1,s:0,k:1};
+const WAVE=[[215,.0030,.4],[68,.0062,2.1],[13,.0125,4]],wave0=WAVE.reduce((a,[A,k,p])=>a+A*Math.sin(p),0),wave1=WAVE.reduce((a,[A,k,p])=>a+A*k*Math.cos(p),0);
+const centre=x=>{let v=-wave0-wave1*x*Math.exp(-x*x/490000);for(const [A,k,p] of WAVE)v+=A*Math.sin(x*k+p);return v},leanOf=x=>{const s=(centre(x+4)-centre(x-4))/8;return 1/Math.sqrt(1+s*s)};
+// the steps of a wall: [distance from the middle of the river, height, how far the edge wanders]
+const STEP=[[0,-4,0],[25,-2.5,2],[35,3,4],[62,31,8],[67,57,8],[95,76,11],[100,112,11],[114,118,9],[117,RIMY,7]];
+// where the steps lie at this x on this side; near the bridge they keep to the plan so that it finds its footing
+// buttresses and gullies run down the whole wall, and the rock breaks off in blocks
+const gullyAt=(x,q)=>{const a=1-Math.abs(vnoise(x*.0135+q,61.3)*2-1),b=1-Math.abs(vnoise(x*.034+q,17.9)*2-1);const c=1-Math.abs(vnoise(x*.0062+q+30,5.1)*2-1);return 18*(a*a*a*a-.22)+12*(b*b*b-.3)+24*Math.pow(c,14)},
+ // smaller channels, different on every step of the wall, so that no two edges run alike
+ nickAt=(x,q,i)=>{const a=1-Math.abs(vnoise(x*.082+q+i*11.3,i*2.7+70)*2-1),b=vnoise(x*.19+q+i*5.1,i*3.3+20);return 7.5*(a*a*a-.3)+3.6*(b-.5)},blockAt=(x,q,i)=>{const u=x/9.5+q+2.1*vnoise(x*.05+q,i*3.7),k=Math.floor(u),h=Math.sin(k*91.7+i*37.1)*4375.85;return(h-Math.floor(h)-.5)*5.5};
+const STAIR=[0,0,0,0,2,0,3,0,2],stair=(t,n)=>{const u=t*n,k=Math.floor(u);return Math.min(1,(k+Math.min(1,(u-k)/.35))/n)};
+const wallAt=(x,side,out)=>{const n=sstep(45,260,Math.abs(x)),q=side>0?0:61.7,W=1+n*(.95*Math.pow(vnoise(x*.0036+q,3.1),1.6)+.28*(vnoise(x*.0105+q,8.7)-.35)),e=.25+.75*n,f=sstep(16,70,Math.abs(x)),G=f*(.35+.65*n)*gullyAt(x,q);for(let i=0;i<9;i++){const s=STEP[i];out[i]=s[0]*(i<3?1+(W-1)*.35:W)+(s[2]?s[2]*e*((vnoise(x*.021+q,i*5.3+.5)-.5)*2+(vnoise(x*.075+q,i*7.1+40)-.5)*1.1):0)+(i>2?G*(i===3||i===4?.8:i>6?.75:1)+f*(blockAt(x,q,i>>1)+nickAt(x,q,i>>1)*(i>6?1.25:1)+1.6*(vnoise(x*.21+q,i*9.1)-.5))*(i>2&&i!==5?1:.55):0)}for(let i=1;i<9;i++)if(out[i]<out[i-1]+2.2)out[i]=out[i-1]+2.2;return out};
+const wall9=new Float64Array(9);
+// roads: the main road crosses the bridge, a road runs along each rim, and one more winds through the hills on either side
+const mainRoad=z=>{const a=Math.abs(z),q=z>0?0:2.2;return sstep(170,620,a)*(150*Math.sin(a*.0041+q)+66*Math.sin(a*.0098+1+q*2)+24*Math.sin(a*.019+q))-sstep(170,620,a)*60*Math.sin(q+.7)};
+const rimRoad=(x,side)=>side*(262+46*Math.sin(x*.0047+side)+28*Math.sin(x*.0111+2*side)),hillRoad=(x,side)=>side*(1180+170*Math.sin(x*.0024+side*2)+70*Math.sin(x*.0073+1)+26*Math.sin(x*.016));
+const slopeOf=(f,t)=>{const s=(f(t+3)-f(t-3))/6;return 1/Math.sqrt(1+s*s)};
+function roadGap(x,z){const side=z>centre(x)?1:-1;let g=Math.abs(x-mainRoad(z))*slopeOf(mainRoad,z);if(g>260||Math.abs(z)<1900){const d=(z-centre(x))*leanOf(x),h=t=>rimRoad(t,side),j=t=>hillRoad(t,side);g=Math.min(g,Math.abs(d-h(x))*slopeOf(h,x),Math.abs(z-j(x))*slopeOf(j,x))}return g}
+// height of the land beyond the rim; far is metres past the edge
+function upland(x,z,far){const g=roadGap(x,z),e0=sstep(2300,6200,Math.hypot(x,z)),r=.045+.955*sstep(11,210+1100*e0,g),e=sstep(4,300+2000*e0,far),big=hills(x*.00155+5,z*.00155+9,3),small=hills(x*.0068,z*.0068+30,2),R=Math.hypot(x,z),peak=sstep(2300,6200,R);
+ return RIMY+r*e*(190*Math.pow(Math.max(0,big-.24),1.25)+26*(small-.3))+e*r*peak*560*Math.pow(1-Math.abs(hills(x*.00042+2,z*.00042+6,3)*2-1),2.2)+(1-r)*e*5*(vnoise(x*.004,z*.004)-.3)+(hills(x*.09,z*.09,2)-.5)*1.1*sstep(240,50,far)*sstep(9,16,g)*sstep(0,6,far)*sstep(118,150,Math.abs(z)+Math.abs(x)*3)+(Math.abs(z)<175?.8*sstep(175,128,Math.abs(z))*sstep(10,6.5,Math.abs(x)):0)}
+function landH(x,z){const c=centre(x),dz=z-c,side=dz>0?1:-1,a=Math.abs(dz);if(a>760)return upland(x,z,(a*leanOf(x))-240);
+ const d=a*leanOf(x),K=wallAt(x,side,wall9);if(d>=K[8])return upland(x,z,d-K[8]);
+ let i=1;while(d>K[i])i++;const t=(d-K[i-1])/(K[i]-K[i-1]),y0=STEP[i-1][1],y1=STEP[i][1];
+ // slopes of rubble are rough and a little terraced, cliffs are clean
+ const rough=i===3||i===5?1:i===7?.5:.15,y=y0+(y1-y0)*(STAIR[i]?stair(t,STAIR[i]):t);return y+rough*Math.min(1,4*t*(1-t))*((hills(x*.045,z*.045,3)-.5)*9+1.6*Math.sin(y*1.1)-(i===7?.6:1)*7*sstep(30,90,Math.abs(x))*(Math.pow(1-Math.abs(vnoise(x*.047+side*9+.006*d,i*7.7)*2-1),5)-.15))}
+// push something out of the ground along its slope; true if it can lie there
+function landPush(w,c,h,bounce){const e=.8,gx=(landH(c.x+e,c.z)-landH(c.x-e,c.z))/(2*e),gz=(landH(c.x,c.z+e)-landH(c.x,c.z-e))/(2*e),l=Math.sqrt(1+gx*gx+gz*gz),nx=-gx/l,ny=1/l,nz=-gz/l,p=Math.min(6,(h-c.y)*ny);c.x+=nx*p;c.y+=ny*p+.002;c.z+=nz*p;
+ const vn=c.vx*nx+c.vy*ny+c.vz*nz;if(vn<0){const g=vn<-1.5?1+bounce:1;c.vx-=g*vn*nx;c.vy-=g*vn*ny;c.vz-=g*vn*nz;thud(w,c,-vn)}return ny>.62}
 function world(map='bridge'){
  const nodes=[],beams=[],quads=[],solid=[];
  const node=(x,y,z,fixed)=>nodes.push({x,y,z,y0:y,vx:0,vy:0,vz:0,m:0,fixed})-1;
@@ -232,16 +264,24 @@ function world(map='bridge'){
     const ring=[0,1,2,5,8,7,6,3];ring.forEach((a,i)=>{const b=ring[(i+1)%8];(i+j)%2?add(n[a],N[j+1][b],sec(j)/3):add(n[b],N[j+1][a],sec(j)/3);quads.push([n[a],n[b],N[j+1][b],N[j+1][a]])})}}
   core=N[20][4];
   for(const b of town().solids)solid.push({...b})}
- else{const B=[],T=[];for(let i=0;i<=10;i++){B.push([-6,6].map(x=>node(x,30,i*10-50,i===0||i===10)));T.push(i%10?[-6,6].map(x=>node(x,41,i*10-50,false)):null)}
-  for(let i=0;i<=10;i++){add(B[i][0],B[i][1],3);if(T[i]){add(T[i][0],T[i][1],2);for(const e of [0,1]){add(B[i][e],T[i][e],3);const host=beams[beams.length-1];add(B[i][e],T[i][1-e],.6);Object.assign(beams[beams.length-1],{ghost:true,host})}}
-   if(i<10){const m=i<5;for(const e of [0,1]){add(B[i][e],B[i+1][e],4);if(T[i]&&T[i+1]){add(T[i][e],T[i+1][e],4);m?add(T[i][e],B[i+1][e],2):add(B[i][e],T[i+1][e],2)}}
-    add(B[i][0],B[i+1][1],1);quads.push([B[i][0],B[i][1],B[i+1][1],B[i+1][0]]);if(T[i]&&T[i+1])add(T[i][0],T[i+1][1],1)}}
-  for(const e of [0,1]){add(B[0][e],T[1][e],4);add(T[9][e],B[10][e],4)}
-  core=B[5][0];for(const z of [-200,200])solid.push({x:0,z:Math.sign(z)*5275,w:21000,d:10450,y:29.5,cliff:1,c:1,s:0})}
+ else{
+  // a steel deck arch: two trussed ribs that lean towards each other, a column to the deck every ten metres, and braced towers on the ledges at both ends
+  const DK=138,N=8,zs=[];for(let i=-N;i<=N;i++)zs.push(i*10);const low=z=>66+59*(1-z*z/6400),up=z=>low(z)+7+4.5*z*z/6400,wide=y=>5.5+4.3*Math.max(0,(DK-y)/72),pair=(y,z,fix)=>[-1,1].map(e=>node(e*wide(y),y,z,!!fix));
+  const A=zs.map(z=>pair(low(z),z,Math.abs(z)===80)),U=zs.map(z=>pair(up(z),z)),D=zs.map(z=>pair(DK,z));const both=f=>{f(0);f(1)},lace=(a,b,c,d,s)=>{for(const [p,q] of [[a,d],[b,c]])add(p,q,s)},joint=(from,g)=>{for(let i=from;i<beams.length;i++)beams[i].g=g};
+  zs.forEach((z,i)=>{add(A[i][0],A[i][1],1.6);add(U[i][0],U[i][1],1.6);add(D[i][0],D[i][1],2.2);lace(A[i][0],A[i][1],U[i][0],U[i][1],.5);lace(U[i][0],U[i][1],D[i][0],D[i][1],.6);both(e=>{add(A[i][e],U[i][e],2);add(U[i][e],D[i][e],2.6)});
+   if(i<2*N){both(e=>{add(A[i][e],A[i+1][e],9);add(U[i][e],U[i+1][e],6.5);i<N?add(U[i][e],A[i+1][e],2):add(A[i][e],U[i+1][e],2);add(D[i][e],D[i+1][e],4.5)});lace(A[i][0],A[i][1],A[i+1][0],A[i+1][1],.9);lace(U[i][0],U[i][1],U[i+1][0],U[i+1][1],.6);lace(D[i][0],D[i][1],D[i+1][0],D[i+1][1],.9);quads.push([D[i][0],D[i][1],D[i+1][1],D[i+1][0]])}});
+  for(const s of [-1,1]){const i=s<0?0:2*N,tower=[DK,116,94,72].map((y,j)=>pair(y,s*90,j===3)),D2=[99,108,118].map(z=>pair(DK,s*z,z===118)),foot=pair(116,s*108,true);
+   both(e=>{for(let j=0;j<3;j++)add(tower[j][e],tower[j+1][e],3.4);add(foot[e],D2[1][e],2.6);add(tower[1][e],D2[0][e],1.6);add(foot[e],D2[0][e],1.6);add(tower[1][e],foot[e],1.4);const from=beams.length;add(tower[1][e],D[i][e],1.4);add(tower[1][e],U[i][e],1.4);add(tower[2][e],U[i][e],1.4);add(tower[2][e],A[i][e],1.4);joint(from,.25)});
+   for(let j=0;j<4;j++){if(j)add(tower[j][0],tower[j][1],1.4);if(j<3)lace(tower[j][0],tower[j][1],tower[j+1][0],tower[j+1][1],.9)}lace(D2[1][0],D2[1][1],foot[0],foot[1],.7);
+   const L=[D[i],tower[0],...D2];for(let j=0;j<4;j++){const a=L[j],b=L[j+1];if(j<3)add(b[0],b[1],2.2);const from=beams.length;both(e=>add(a[e],b[e],4.5));lace(a[0],a[1],b[0],b[1],.9);
+    // expansion joints: here the deck can move a little, so it cannot hold up a broken arch
+    if(!j||j===3)joint(from,.05);quads.push(s>0?[a[0],a[1],b[1],b[0]]:[b[0],b[1],a[1],a[0]])}add(tower[0][0],tower[0][1],2.2)}
+  // the roadway itself: 40 tonnes of concrete on every support
+  for(const n of nodes)if(n.y0===DK&&!n.fixed)n.load=4e4;for(const b of beams){b.tough=3.6;if(!b.g)b.g=TOUGH}core=D[N][0]}
  const w={nodes,beams,quads,solid,map,core,balls:[],bits:[],hits:[],cracks:[],hurt:[],broken:[],round:0,tick:0};if(map==='tower')w.grid=hashCity(solid);nodes.forEach((n,i)=>n.i=i);beams.forEach((b,i)=>b.i=i);weigh(w);return w}
-function weigh(w){w.nodes.forEach(n=>n.m=5);w.beams.forEach(b=>{if(b.dead)return;const M=MAT[b.mat],h=M.rho*M.A*b.s*b.L/2;w.nodes[b.a].m+=h;w.nodes[b.b].m+=h});w.nodes[w.core].m+=3000}
+function weigh(w){w.nodes.forEach(n=>n.m=5+(n.load||0));w.beams.forEach(b=>{if(b.dead)return;const M=MAT[b.mat],h=M.rho*M.A*b.s*b.L/2;w.nodes[b.a].m+=h;w.nodes[b.b].m+=h});w.nodes[w.core].m+=3000}
 // solid scenery (city blocks, cliffs) that contains a point
-function solidAt(w,x,y,z){if(!w.grid){const b=w.solid[z<0?0:1];return b&&y<b.y&&Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2?b:undefined}
+function solidAt(w,x,y,z){if(!w.grid){if(y>760)return;const h=landH(x,z);if(y>=h)return;LAND.y=h;return LAND}
  if(y>CITYTOP)return;const i=Math.floor(x/HS+HN/2),k=Math.floor(z/HS+HN/2);if(i<0||k<0||i>=HN||k>=HN)return;const L=w.grid[i*HN+k];if(!L)return;
  for(const b of L){if(y>=b.y)continue;const X=x-b.x,Z=z-b.z,u=X*b.c+Z*b.s,v=Z*b.c-X*b.s;if(Math.abs(u)<b.w/2&&Math.abs(v)<b.d/2&&(!b.cells||y<0||b.cells[cellAt(b,x,y,z)]))return b}}
 // a damaged block is a stack of 4 x 4 cells per layer; index = layer*16 + row*4 + column
@@ -261,7 +301,7 @@ function press(w,b,x,y,z,vx,vy,vz,m,most){celled0(w,b);const n=cellAt(b,x,y,z),v
 const celled0=(w,b)=>{if(!b.cells)celled(w,b)};
 const thud=(w,c,v)=>{if(v>7&&w.hits.length<30)w.hits.push({x:c.x,y:c.y,z:c.z,v,k:c.fx===undefined?1:2.6})};
 // push a body out of the scenery through the nearest face; true if it now lies on a roof
-function resolve(w,c,bounce){const b=solidAt(w,c.x,c.y,c.z);if(!b)return false;if(!b.cliff&&c.m&&ram(w,b,c))return false;
+function resolve(w,c,bounce){const b=solidAt(w,c.x,c.y,c.z);if(!b)return false;if(b.land)return landPush(w,c,b.y,bounce);if(!b.cliff&&c.m&&ram(w,b,c))return false;
  // worked out in the frame of the building, which can be turned
  const C=b.c,S=b.s,P={x:turnX(b,c.x,c.z),y:c.y,z:turnZ(b,c.x,c.z),vx:c.vx*C+c.vz*S,vy:c.vy,vz:c.vz*C-c.vx*S};let hit=0,roof=false,F=null;
  if(b.cells){const n=cellAt(b,c.x,c.y,c.z),j=n>>4,k=n>>2&3,i=n&3,X=b.w/8,Z=b.d/8,qx=(i-1.5)*b.w/4,qy=(j+.5)*b.H,qz=(k-1.5)*b.d/4,open=(ii,jj,kk)=>ii<0||ii>3||kk<0||kk>3||jj>=b.ny||!b.cells[jj*16+kk*4+ii];F=[[qy+b.H/2-P.y,open(i,j+1,k),0,1,0],[qx+X-P.x,open(i+1,j,k),1,0,0],[P.x-qx+X,open(i-1,j,k),-1,0,0],[qz+Z-P.z,open(i,j,k+1),0,0,1],[P.z-qz+Z,open(i,j,k-1),0,0,-1]].filter(f=>f[1]).sort((a,b)=>a[0]-b[0])[0]}
@@ -368,7 +408,7 @@ function step(w,calm){
   if(vn>=0)continue;
   const ip=p.fixed?0:s/p.m,iq=q.fixed?0:t/q.m;
   let j=-1.1*vn/(1/c.m+ip*s+iq*t);
-  const need=M.hit*b.s*b.hp,breaks=j>need;j=Math.min(j,need);b.hp-=j/(M.hit*b.s);
+  const need=M.hit*b.s*b.hp*(b.tough||1),breaks=j>need;j=Math.min(j,need);b.hp-=j/(M.hit*b.s*(b.tough||1));
   c.vx+=j*nx/c.m;c.vy+=j*ny/c.m;c.vz+=j*nz/c.m;
   p.vx-=j*nx*ip;p.vy-=j*ny*ip;p.vz-=j*nz*ip;q.vx-=j*nx*iq;q.vy-=j*ny*iq;q.vz-=j*nz*iq;
   if(breaks||b.hp<=.01)snap(w,b);else{c.x+=nx*(min-d);c.y+=ny*(min-d);c.z+=nz*(min-d)}}}
@@ -379,7 +419,9 @@ function collide(w){const B=w.balls;for(let i=0;i<B.length;i++)for(let k=i+1;k<B
 const fast=(o,v)=>o.vx*o.vx+o.vy*o.vy+o.vz*o.vz>v*v;
 const moving=w=>w.nodes.some(n=>!n.fixed&&fast(n,.5))||w.balls.some(c=>!c.sleep&&fast(c,.5));
 const fallen=w=>w.nodes[w.core].y<w.nodes[w.core].y0-MAPS[w.map].drop;
-function blast(w,c,R,k=1){w.awake=8;for(const b of [...w.beams]){if(b.dead)continue;const p=w.nodes[b.a],q=w.nodes[b.b],d=Math.hypot((p.x+q.x)/2-c.x,(p.y+q.y)/2-c.y,(p.z+q.z)/2-c.z);if(d<R){b.hp-=(1-d/R)*(b.mat==='wood'?3:b.mat==='concrete'?2:1.2)*2*k*MAPS[w.map].boom/Math.sqrt(b.s);if(b.hp<=0)snap(w,b)}}
+// distance from a point to a beam
+const segGap=(p,q,c)=>{const x=q.x-p.x,y=q.y-p.y,z=q.z-p.z,t=Math.max(0,Math.min(1,((c.x-p.x)*x+(c.y-p.y)*y+(c.z-p.z)*z)/(x*x+y*y+z*z||1)));return Math.hypot(p.x+x*t-c.x,p.y+y*t-c.y,p.z+z*t-c.z)};
+function blast(w,c,R,k=1){w.awake=8;for(const b of [...w.beams]){if(b.dead)continue;const p=w.nodes[b.a],q=w.nodes[b.b],d=w.grid?Math.hypot((p.x+q.x)/2-c.x,(p.y+q.y)/2-c.y,(p.z+q.z)/2-c.z):segGap(p,q,c);if(d<R){b.hp-=w.grid?(1-d/R)*(b.mat==='wood'?3:b.mat==='concrete'?2:1.2)*2*k*MAPS[w.map].boom/Math.sqrt(b.s):(1-d/R)*MAPS[w.map].bite*k/Math.pow(b.s,.9);if(b.hp<=0)snap(w,b)}}
  for(const n of w.nodes){const x=n.x-c.x,y=n.y-c.y,z=n.z-c.z,d=Math.hypot(x,y,z)||1;if(!n.fixed&&d<R*1.5){const j=k*Math.min(25,60000*R/(d*d*n.m)*10)/d;n.vx+=x*j;n.vy+=y*j;n.vz+=z*j}}}
 // parts: [forward, right, up, radius, share of mass]
 const body=(len,span,r)=>[[.5,0,0],[.25,0,0],[0,0,0],[-.25,0,0],[-.5,0,0],[0,.25,0],[0,-.25,0],[-.05,.5,0],[-.05,-.5,0]].map(p=>[p[0]*len,p[1]*span,0,r,1/9]);
@@ -401,7 +443,7 @@ function fit(){const K=(uhd?2:1)*sharp1,LONG=LONG0*K,SHORT=SHORT0*K,a=Math.max(.
 fit();addEventListener('resize',fit);
 // narrow screens see a little more height so the scene still fits across
 const widen=a=>Math.min(1.8,Math.pow(Math.max(1,1.1/a),.6));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.shadowMap.autoUpdate=false;scene.background=new THREE.Color('#bcd3dd');scene.add(new THREE.HemisphereLight(0xc9d3f7,0x8a8078,1.0));
-const SUN=new THREE.Vector3(-3,1.5,1.9).normalize(),clock3={value:0},GFX={uSun:{value:SUN},uSpec:{value:1},uRefl:{value:0},uShade:{value:1},uScat:{value:1},uRefr:{value:0},uTime:clock3,uEnv:{value:null},uSky:{value:null},uZone:{value:null},uRows:{value:null},uSoil:{value:null},uTown:{value:0},uAir:{value:null},uBeam:{value:1},uHdr:{value:0},uPlaneMap:{value:null},uPlaneMat:{value:new THREE.Matrix4()},uPlaneK:{value:0}};
+const SUN=new THREE.Vector3(-3,1.5,1.9).normalize(),clock3={value:0},GFX={uSun:{value:SUN},uSpec:{value:1},uRefl:{value:0},uShade:{value:1},uScat:{value:1},uRefr:{value:0},uTime:clock3,uEnv:{value:null},uSky:{value:null},uZone:{value:null},uRows:{value:null},uSoil:{value:null},uTown:{value:0},uAir:{value:null},uBeam:{value:1},uGorge:{value:0},uBox:{value:new THREE.Vector4(500,425,1024,420)},uCliff:{value:null},uStrata:{value:null},uHdr:{value:0},uPlaneMap:{value:null},uPlaneMat:{value:new THREE.Matrix4()},uPlaneK:{value:0}};
 // one air model for sky, ground, water and smoke, so the horizon always matches
 const AIR=`uniform vec3 uSun;uniform float uScat;
 #define HAZE vec3(.77,.78,.80)
@@ -429,10 +471,13 @@ THREE.MeshStandardMaterial.prototype.customProgramCacheKey=function(){return pla
     if(pc.x>.01&&pc.x<.99&&pc.y>.01&&pc.y<.99&&pc.z<1.){float z=pc.z-(uPlaneK*1.5+.02)*.001,s=0.,away=max(0.,pc.z*1000.-115.);float o=(1.+min(5.,away*.02))/1024.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)s+=step(z,unpackRGBAToDepth(texture2D(uPlaneMap,pc.xy+vec2(float(i),float(j))*o)));sunlit*=mix(1.,s/9.,exp(-away/240.));}}
    directLight.color*=mix(1.,sunlit,min(uShade,1.));}
   #endif
+  #ifdef CANYON
+   {float k=mix(1.,vBake.x,smoothstep(235.,300.,length(vW-vec3(0.,95.,0.))));directLight.color*=mix(1.,k,min(uShade*1.2,1.));sunlit=min(sunlit,k);}
+  #endif
   RE_Direct(directLight,geometry,material,reflectedLight);
  #endif`+C.slice(e);
  THREE.MeshStandardMaterial.prototype.onBeforeCompile=function(sh){if(plain)return;Object.assign(sh.uniforms,GFX);
-  sh.vertexShader=using()+'varying vec3 vW;uniform float uTime,uRefr;\n#ifdef GLAZED\nattribute float glass;varying float vGlz;\n#endif\n#ifdef FIELDS\n'+FIELD_V+'\n#endif\n#ifdef DETAIL\nvarying vec2 vDet;\n#endif\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#ifdef FIELDS\nvec3 objectNormal=vec3(0.,1.,0.);vF=aF;vA=aA;vB=aB;vWt=aW;vSt=aS;\n#else\n#include <beginnormal_vertex>\n#endif').replace('#include <uv_vertex>',`#include <uv_vertex>
+  sh.vertexShader=using()+'varying vec3 vW;uniform float uTime,uRefr;\n#ifdef CANYON\nattribute vec3 bake,lean;attribute float road;varying vec3 vBake,vLean;varying float vNear;\n#endif\n#ifdef GLAZED\nattribute float glass;varying float vGlz;\n#endif\n#ifdef FIELDS\n'+FIELD_V+'\n#endif\n#ifdef DETAIL\nvarying vec2 vDet;\n#endif\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#ifdef FIELDS\nvec3 objectNormal=vec3(0.,1.,0.);vF=aF;vA=aA;vB=aB;vWt=aW;vSt=aS;\n#else\n#include <beginnormal_vertex>\n#endif').replace('#include <uv_vertex>',`#include <uv_vertex>
   #ifdef DETAIL
    #ifdef METRIC
     vec3 mS=vec3(1.);
@@ -448,6 +493,9 @@ THREE.MeshStandardMaterial.prototype.customProgramCacheKey=function(){return pla
    wp0=instanceMatrix*wp0;
   #endif
   vW=(modelMatrix*wp0).xyz;
+  #ifdef CANYON
+   vBake=bake;vLean=lean;vNear=road;
+  #endif
   #ifdef GLAZED
    vGlz=glass;
   #endif
@@ -459,22 +507,29 @@ THREE.MeshStandardMaterial.prototype.customProgramCacheKey=function(){return pla
   #ifdef FIELDS
   `+FIELD_F+`
   #endif
-  uniform sampler2D uAir;uniform float uTown,uBeam;
+  uniform sampler2D uAir;uniform float uTown,uBeam,uGorge;uniform vec4 uBox;
+  #ifdef CANYON
+  `+GORGE_F+`
+  #endif
   // share of the sky that can be seen from here
   float openSky(vec3 p,vec3 n){if(uTown<.5||p.y>125.)return 1.;vec2 q=(p.xz+n.xz*5.)/1024.;float e=max(abs(q.x),abs(q.y));if(e>.49)return 1.;vec3 a=texture2D(uAir,q+.5).rgb;float y=max(p.y,0.),o=y<30.?mix(a.r,a.g,y/30.):y<70.?mix(a.g,a.b,(y-30.)/40.):mix(a.b,1.,(y-70.)/55.);return mix(min(1.,o/(.56+.44*abs(n.y))),1.,smoothstep(.44,.49,e));}
   // sunbeams: which share of the city air on the line of sight is lit by the sun
-  float beams(vec3 p){vec3 v=p-cameraPosition;float d=length(v);v/=d;float q0=dot(v,uSun);if(q0<-.25)return 1.;vec3 i=1./(v+vec3(1e-5)),a=(vec3(-500.,0.,-500.)-cameraPosition)*i,b=(vec3(500.,425.,500.)-cameraPosition)*i,lo=min(a,b),hi=max(a,b);float t0=max(0.,max(lo.x,max(lo.y,lo.z))),t1=min(d,min(hi.x,min(hi.y,hi.z))),L=t1-t0;if(L<max(4.,d*.04))return 1.;
-   float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),k=0.,m=.0001;for(int n=0;n<5;n++){vec3 q=cameraPosition+v*(t0+L*(float(n)+g)/5.);float w=exp(-max(q.y,0.)/170.);m+=w;k+=w*smoothstep(-9.,9.,q.y-texture2D(uAir,q.xz/1024.+.5).a*420.);}
+  float beams(vec3 p){vec3 v=p-cameraPosition;float d=length(v);v/=d;float q0=dot(v,uSun);if(q0<-.25)return 1.;vec3 i=1./(v+vec3(1e-5)),a=(vec3(-uBox.x,0.,-uBox.x)-cameraPosition)*i,b=(vec3(uBox.x,uBox.y,uBox.x)-cameraPosition)*i,lo=min(a,b),hi=max(a,b);float t0=max(0.,max(lo.x,max(lo.y,lo.z))),t1=min(d,min(hi.x,min(hi.y,hi.z))),L=t1-t0;if(L<max(4.,d*.04))return 1.;
+   float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),k=0.,m=.0001;for(int n=0;n<5;n++){vec3 q=cameraPosition+v*(t0+L*(float(n)+g)/5.);float w=exp(-max(q.y,0.)/170.);m+=w;k+=w*smoothstep(-9.,9.,q.y-texture2D(uAir,q.xz/uBox.z+.5).a*uBox.w);}
    return mix(1.,k/m,clamp(L/d*1.6-.064,0.,1.)*smoothstep(-.25,.15,q0)*uBeam);}
   #if defined( CHROME ) || defined( AIRY )
   uniform samplerCube uSky;
   // polished metal mirrors the real sky above and the ground, town or forest it flies over
   vec3 mirror(vec3 r,vec3 p,float blur){vec3 up=textureCube(uSky,vec3(r.x,max(r.y,.004),r.z),blur).rgb;if(r.y>.01)return up;float t=max(p.y,2.)/max(-r.y,.012);vec2 h=p.xz+r.xz*t,c=floor(h/38.);float n=fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453),near=exp(-t/900.),town=uTown*smoothstep(470.,370.,length(h));
-   vec3 g=mix(vec3(.27,.27,.16)+vec3(.16,.09,.07)*(n-.4)*near,vec3(.27,.30,.33)+(n-.5)*.26*near,town);return mix(up,mix(up*.8,g,exp(-t/2600.)),smoothstep(.01,-.03,r.y));}
+   vec3 g=mix(mix(vec3(.27,.27,.16),vec3(.40,.31,.22),uGorge)+vec3(.16,.09,.07)*(n-.4)*near,vec3(.27,.30,.33)+(n-.5)*.26*near,town);return mix(up,mix(up*.8,g,exp(-t/2600.)),smoothstep(.01,-.03,r.y));}
   #endif
   `+sh.fragmentShader.replace('#include <lights_fragment_begin>',lights)
    .replace('#include <normalmap_pars_fragment>','#ifdef DETAIL\n'+THREE.ShaderChunk.normalmap_pars_fragment.replace(/vUv/g,'vDet')+'\n#else\n'+THREE.ShaderChunk.normalmap_pars_fragment+'\n#endif')
    .replace('#include <normal_fragment_maps>','#ifdef DETAIL\n'+THREE.ShaderChunk.normal_fragment_maps.replace(/vUv/g,'vDet')+'\n#else\n'+THREE.ShaderChunk.normal_fragment_maps+'\n#endif')
+   .replace('#include <lights_physical_fragment>',`#ifdef CANYON
+    {vec3 nF=normalize(cross(dFdx(vW),dFdy(vW)));nF*=sign(dot(nF,nG)+.0001);vec3 m=normalize(mix(nG,nF,(.25+.6*smoothstep(.84,.62,nG.y))*smoothstep(2600.,600.,eyeG)));vec3 t=normalize(vec3(m.z,0.,-m.x)+vec3(.0001,0.,0.));t*=abs(m.x)>abs(m.z)?-sign(m.x):sign(m.z);m=normalize(m+t*gBump.x*1.25+vec3(0.,1.,0.)*gBump.y*1.25);normal=normalize((viewMatrix*vec4(m,0.)).xyz);}
+    #endif
+    #include <lights_physical_fragment>`)
    .replace('#include <roughnessmap_fragment>','#ifdef DETAIL\nfloat roughnessFactor=roughness*orm.g;\n#else\n'+THREE.ShaderChunk.roughnessmap_fragment+'\n#endif')
    .replace('#include <metalnessmap_fragment>','#if defined( DETAIL ) && !defined( CHROME ) && defined( USE_ROUGHNESSMAP )\nfloat metalnessFactor=metalness*orm.b;\n#else\n'+THREE.ShaderChunk.metalnessmap_fragment+'\n#endif')
    .replace('#include <map_fragment>',`
@@ -495,6 +550,9 @@ THREE.MeshStandardMaterial.prototype.customProgramCacheKey=function(){return pla
    #if defined( DETAIL ) && defined( USE_ROUGHNESSMAP )
     orm=texture2D(roughnessMap,vDet).rgb;diffuseColor.rgb*=mix(1.,orm.r,.8);
    #endif
+   #ifdef CANYON
+    vec3 nG=inverseTransformDirection(normalize(vNormal),viewMatrix);float eyeG=length(vW-cameraPosition);diffuseColor.rgb=gorgeColour(vW,nG,eyeG);
+   #endif
    #ifdef FIELDS
     {float dull=.5,rim=max(abs(vW.x),abs(vW.z)),eye=length(vW-cameraPosition),over=0.;vec3 yard=vec3(0.);
      if(rim<1395.){vec4 zone=texture2D(uZone,vec2(vW.x,-vW.z)/2800.+.5);over=zone.a*(1.-smoothstep(1300.,1390.,rim));yard=zone.rgb;}
@@ -510,6 +568,10 @@ THREE.MeshStandardMaterial.prototype.customProgramCacheKey=function(){return pla
    vec3 nW1=inverseTransformDirection(normal,viewMatrix);float open1=openSky(vW,nW1),side1=dot(nW1.xz,normalize(uSun.xz)),kS=min(1.,uScat);
    {vec3 tone=mix(vec3(1.),mix(vec3(.98,1.03,1.14),vec3(1.34,1.20,1.06),.5+.5*side1),kS*(1.-.8*abs(nW1.y)));vec3 up=vec3(.40,.345,.28)*kS*(.5-.5*nW1.y)*exp(-max(vW.y,0.)/260.)*mix(.35,1.,open1);
    reflectedLight.indirectDiffuse*=tone*mix(1.,open1*.82+.18,kS)*(1.-(1.-sunlit)*uShade*.10);reflectedLight.indirectDiffuse+=up*diffuseColor.rgb;}
+   #ifdef CANYON
+    // less sky, and more light thrown back by the red walls, deeper down
+    reflectedLight.indirectDiffuse*=mix(vec3(.52,.44,.42),vec3(1.),vBake.y);
+   #endif
    vec3 outgoingLight =`)
    .replace('gl_FragColor = vec4( outgoingLight',`
    #ifdef CHROME
@@ -553,7 +615,7 @@ THREE.MeshStandardMaterial.prototype.customProgramCacheKey=function(){return pla
    gl_FragColor = vec4( outgoingLight`)
    .replace('#include <fog_fragment>',`
    #ifdef ON_SCAT
-    gl_FragColor.rgb=air(clamp(gl_FragColor.rgb,0.,4.),vW,uTown>.5&&uBeam>0.?beams(vW):1.);
+    gl_FragColor.rgb=air(clamp(gl_FragColor.rgb,0.,4.),vW,uTown+uGorge>.5&&uBeam>0.?beams(vW):1.);
    #else
     gl_FragColor.rgb=mix(gl_FragColor.rgb,HAZE,smoothstep(3600.,8200.,length(vW-cameraPosition)));
    #endif
@@ -937,14 +999,17 @@ const box=new THREE.BoxGeometry(1,1,1),GEO={wood:box,concrete:box,steel:ibeam()}
 for(const k in MAT){MATS[k]=k==='steel'?pbr('steel',{paint:true,metric:.2,rough:1,metal:1,was:[.38,.25]}):new THREE.MeshStandardMaterial({map:TEX[k],roughness:.95,metalness:0});WALL[k]=new THREE.MeshStandardMaterial({map:wall(k),side:THREE.DoubleSide,transparent:true})}
 const broken=new THREE.MeshStandardMaterial({color:'#d0342c'});
 let panels=[];const dummy=new THREE.Object3D(),dp=new THREE.Vector3(),dd=new THREE.Vector3(),hidden=new THREE.Matrix4().makeScale(0,0,0),girth=b=>MAT[b.mat].w*Math.sqrt(b.s)*2.2;
-let skinMesh=null,slabMesh=null,stale=true;
+let skinMesh=null,slabMesh=null,trimMesh=null,stale=true,deck0=null;
+const deckTex=()=>deck0||(deck0=sharp(256,(g,S)=>{g.fillStyle='#6a6864';g.fillRect(0,0,S,S);grain(g,S,3800,.16);g.fillStyle='rgba(222,214,186,.8)';g.fillRect(S*.492,0,S*.016,S*.5);for(const x of [.085,.9])g.fillRect(S*x,0,S*.013,S);g.fillStyle='rgba(30,28,26,.5)';g.fillRect(0,0,S,S*.012)}));
+// girders under the edge of the deck and a railing above it, drawn with every piece of deck that still hangs together
+function drawTrim(){const A=trimMesh.geometry.attributes.position;let v=0;const face=(a,b,c,d)=>{for(const q of [a,b,c,a,c,d])A.setXYZ(v++,q[0],q[1],q[2])};for(const p of panels){const q=p.q;for(const s of [0,1]){const a=q[s?1:0],b=q[s?2:3],o=q[s?0:1],l=Math.hypot(a.x-o.x,a.y-o.y,a.z-o.z)||1,x=(a.x-o.x)/l,z=(a.z-o.z)/l,at=(n,u,h)=>p.on?[n.x+x*(1.2+u*.13),n.y+.85+h,n.z+z*(1.2+u*.13)]:[a.x,a.y,a.z];face(at(a,1,-1.6),at(b,1,-1.6),at(b,1,.95),at(a,1,.95));face(at(a,1,.95),at(b,1,.95),at(b,-1,.95),at(a,-1,.95));face(at(a,-1,.95),at(b,-1,.95),at(b,-1,-1.6),at(a,-1,-1.6))}}A.needsUpdate=true;trimMesh.geometry.computeVertexNormals()}
 const midOf=p=>({x:(p.x0+p.x1)/2,y:(p.y0+p.y1)/2,z:(p.z0+p.z1)/2});
 const TUBE=[[0,1,2,3],[7,6,5,4],[4,5,1,0],[5,6,2,1],[6,7,3,2],[7,4,0,3]],SIDE=[0,1,2,0,2,3];
-function buildPanels(){for(const m of [skinMesh,slabMesh])if(m){scene.remove(m);m.geometry.dispose()}skinMesh=slabMesh=null;stale=true;const link=new Map();for(const b of w.beams)link.set(b.a<b.b?b.a+'_'+b.b:b.b+'_'+b.a,b);const find=(a,b)=>link.get(a<b?a+'_'+b:b+'_'+a),city=w.map==='tower';
+function buildPanels(){for(const m of [skinMesh,slabMesh,trimMesh])if(m){scene.remove(m);m.geometry.dispose()}skinMesh=slabMesh=trimMesh=null;stale=true;const link=new Map();for(const b of w.beams)link.set(b.a<b.b?b.a+'_'+b.b:b.b+'_'+b.a,b);const find=(a,b)=>link.get(a<b?a+'_'+b:b+'_'+a),city=w.map==='tower';
  panels=w.quads.map(n=>({e:n.map((a,i)=>find(a,n[(i+1)%4])).filter(x=>x),q:n.map(i=>w.nodes[i]),need:4,glass:city,on:true}));for(const p of panels)p.need=p.e.length;
  const make=(count,uv,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(count*3),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));const m=new THREE.Mesh(g,mat);m.frustumCulled=false;m.receiveShadow=true;scene.add(m);return m};
  let uv=[];panels.forEach(()=>uv.push(0,0,1,0,1,1,0,0,1,1,0,1));
- skinMesh=make(panels.length*6,uv,city?pbr('facade',{paint:true,rough:1,metal:1,bumpy:.8,was:[.5,.05],side:THREE.DoubleSide,transparent:true,defines:{PANES:'vec2(8.,5.)',GLASS:''}}):pbr('concrete',{map:TEX.road,rough:1.05,tile:[3,2.5],bumpy:1.3,was:[.9,0],side:THREE.DoubleSide,transparent:true}));
+ skinMesh=make(panels.length*6,uv,city?pbr('facade',{paint:true,rough:1,metal:1,bumpy:.8,was:[.5,.05],side:THREE.DoubleSide,transparent:true,defines:{PANES:'vec2(8.,5.)',GLASS:''}}):pbr('concrete',{map:deckTex(),rough:1.05,tile:[3,2.5],bumpy:.8,was:[.9,0],side:THREE.DoubleSide}));if(!city)trimMesh=make(panels.length*36,new Array(panels.length*72).fill(.5),pbr('steel',{color:'#6b6560',rough:1.1,metal:.8,was:[.6,.3],side:THREE.DoubleSide}));
  if(!city)return;
  // a slab for each of the 100 storeys, five per steel section, split over the four bays between the columns
  const slabs=[],id=(j,k)=>w.nodes[j*9+k];for(let j=0;j<20;j++)for(const c of [0,1,3,4]){const K=[c,c+1,c+4,c+3];
@@ -975,12 +1040,12 @@ function shatterNear(c,R){for(const p of panels)if((p.glass||p.slab)&&!p.gone){c
 function smash(){for(const c of w.balls){if(c.floor&&(!c.floor.on||Math.abs(c.floor.y0-c.fy)>.6)){c.floor=null;c.sleep=false;c.lain=0}if(c.px!==undefined&&!c.sleep){const h=paneHit(c.px,c.py,c.pz,c.x,c.y,c.z),v=Math.hypot(c.vx,c.vy,c.vz);let k=1;
    if(h&&h.panel.slab&&v<(c.beam?26:15)){const above=c.py>=h.point.y;c.x=h.point.x;c.z=h.point.z;c.y=h.point.y+(above?.06:-.06);c.vy=Math.abs(c.vy)<4?0:-c.vy*.2;k=.8;c.vx*=k;c.vz*=k;if(above&&v<1.6&&(c.lain=(c.lain||0)+1)>8){c.sleep=true;c.floor=h.panel;c.fy=h.panel.y0;c.vx=c.vy=c.vz=0}}
    else if(h&&(h.panel.glass||h.panel.slab)){k=h.panel.slab?.75:c.beam?.95:.85;shatter(h.panel,{x:c.vx*.35,y:c.vy*.35,z:c.vz*.35});c.vx*=k;c.vy*=k;c.vz*=k}}c.px=c.x;c.py=c.y;c.pz=c.z}}
-function drawPanels(){skinMesh.material.opacity=phase==='idle'?.35:w.map==='tower'?.8:1;if(!stale&&!(w.awake>0))return;stale=false;updatePanels();
+function drawPanels(){skinMesh.material.opacity=w.map==='tower'?phase==='idle'?.35:.8:1;if(!stale&&!(w.awake>0))return;stale=false;updatePanels();
  const a=skinMesh.geometry.attributes.position,S=slabMesh&&slabMesh.geometry.attributes.position,C=[0,1,2,3,4,5,6,7].map(()=>[0,0,0]);let v=0,u=0;
- for(const p of panels){if(!p.slab){for(const c of SIDE){const q=p.q[p.on?c:0];a.setXYZ(v++,q.x,q.y,q.z)}continue}
+ for(const p of panels){if(!p.slab){const B=!p.glass&&p.on,K=B?.11:0;for(const c of SIDE){const q=p.q[p.on?c:0],o=B?p.q[c^1]:q;a.setXYZ(v++,q.x+(q.x-o.x)*K,q.y+(B?.85:0),q.z+(q.z-o.z)*K)}continue}
   const q=p.q,mx=(q[0].x+q[2].x)/2,mz=(q[0].z+q[2].z)/2;for(let i=0;i<4;i++){const t=p.on?.965:0,x=mx+(q[i].x-mx)*t,z=mz+(q[i].z-mz)*t,y=p.on?q[i].y:q[0].y;C[i][0]=C[i+4][0]=x;C[i][2]=C[i+4][2]=z;C[i][1]=y;C[i+4][1]=p.on?y-.5:y}
   for(const f of TUBE)for(const c of SIDE){const r=C[f[c]];S.setXYZ(u++,r[0],r[1],r[2])}}
- a.needsUpdate=true;skinMesh.geometry.computeVertexNormals();if(S){S.needsUpdate=true;slabMesh.geometry.computeVertexNormals()}}
+ a.needsUpdate=true;skinMesh.geometry.computeVertexNormals();if(trimMesh)drawTrim();if(S){S.needsUpdate=true;slabMesh.geometry.computeVertexNormals()}}
 const cyl=new THREE.CylinderGeometry(.5,.5,1,7),sph=new THREE.SphereGeometry(1,8,6),UP=new THREE.Vector3(0,1,0),V=p=>new THREE.Vector3(p.x,p.y,p.z);
 const sun=new THREE.DirectionalLight(0xffd7a8,1.55),sunWide=new THREE.DirectionalLight(0xffffff,0);
 for(const l of [sun,sunWide]){l.castShadow=true;l.shadow.autoUpdate=false;l.shadow.camera.near=20;l.shadow.camera.far=1500;scene.add(l,l.target)}sun.shadow.bias=-.0004;sunWide.shadow.bias=-.0007;
@@ -991,9 +1056,9 @@ function cover(l,p,r){const c=l.shadow.camera,t=2*r/l.shadow.mapSize.x,a=p.dot(s
 const at0=new THREE.Vector3();
 const coverAt=new THREE.Vector3();let coverKey='',wideDue=0,coverDue=0;
 function shadows(){if(!GFX.uShade.value||plain&&frameNo%6)return;const T=w.map==='tower',busy=w.awake>0&&phase!=='idle'||stir>0||debris.some(d=>!d.rest);if(frameNo<2){wideDue=2;coverDue=3}if(busy){wideDue=2;coverDue=3}
- if(wideDue&&frameNo%10===1){wideDue--;cover(sunWide,at0.set(0,T?85:12,0),T?470:250)}
- if(frameNo%(cfg.detail>2?1:cfg.detail>1?2:4))return;let r=T?260:78,key='';const P=phase==='fly'&&(GAME.mode==='attack'?plane:jet()&&guard);at0.set(0,T?120:26,0);
- if(P){const d=Math.hypot(P.x,P.z);if(T&&P.y<700){if(d<430&&P.y<430){at0.set(P.x,P.y,P.z).addScaledVector(GAME.mode==='attack'?path:chaseB.path,70);r=96}else if(d<640){at0.y=Math.max(60,Math.min(330,P.y));r=152}}}
+ if(wideDue&&frameNo%10===1){wideDue--;cover(sunWide,at0.set(0,T?85:95,0),T?470:310)}
+ if(frameNo%(cfg.detail>2?1:cfg.detail>1?2:4))return;let r=T?260:132,key='';const P=phase==='fly'&&(GAME.mode==='attack'?plane:jet()&&guard);at0.set(0,T?120:100,0);
+ if(P){const d=Math.hypot(P.x,P.z);if(P.y<700){if(d<430&&P.y<430){at0.set(P.x,P.y,P.z).addScaledVector(GAME.mode==='attack'?path:chaseB.path,70);r=96}else if(d<640){at0.y=Math.max(60,Math.min(330,P.y));r=152}}}
  else if(phase==='fly'&&plane){at0.copy(gun.position).addScaledVector(aimDir(),42);r=68;key=turret.rotation.y.toFixed(2)+barrels.rotation.z.toFixed(2)}
  else if((phase==='wreck'||phase==='over')&&cine&&cine.at&&!cine.home){at0.copy(cine.at);r=Math.max(42,Math.min(300,cine.dist*.55))}
  r=Math.ceil(r/4)*4;key+=r+'_'+Math.round(gun.position.x*4)+'_'+Math.round(gun.position.z*4)+gun.visible;if(key===coverKey&&at0.distanceTo(coverAt)<r*.1&&!coverDue&&frameNo%60)return;if(coverDue)coverDue--;coverKey=key;coverAt.copy(at0);cover(sun,at0,r)}
@@ -1017,7 +1082,7 @@ function planeShadow(C,type){GFX.uPlaneK.value=0;if(!C||plain||!GFX.uShade.value
  gl.getClearColor(oldClear);const a=gl.getClearAlpha();gl.setClearColor(0xffffff,1);gl.setRenderTarget(planeRT);gl.render(ghostOf(C),c);gl.setRenderTarget(null);gl.setClearColor(oldClear,a);GFX.uPlaneMat.value.multiplyMatrices(toUnit,c.projectionMatrix).multiply(c.matrixWorldInverse);GFX.uPlaneMap.value=planeRT.texture;GFX.uPlaneK.value=r/512}
 // what shiny surfaces mirror: the surroundings, drawn once per map (plain 8-bit images, no float textures)
 const probe=new THREE.WebGLCubeRenderTarget(512,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});let probeIn=0;
-function bakeProbe(){const hide=[...rods,skinMesh,slabMesh,core,marker,gun,craft,escort,FX.mesh,COL.mesh,VT.mesh,parked&&parked.mesh].filter(o=>o&&o.visible);hide.forEach(o=>o.visible=false);const keep=GFX.uRefl.value,v=GFX.uRefr.value;GFX.uRefl.value=GFX.uRefr.value=0;GFX.uEnv.value=skyRT.texture;const c=new THREE.CubeCamera(1,12000,probe);w.map==='tower'?c.position.set(-62,78,58):c.position.set(-70,5,0);gl.setScissorTest(false);c.update(gl,scene);hide.forEach(o=>o.visible=true);GFX.uRefl.value=keep;GFX.uRefr.value=v;GFX.uEnv.value=probe.texture}
+function bakeProbe(){const hide=[...rods,skinMesh,slabMesh,trimMesh,core,marker,gun,craft,escort,FX.mesh,COL.mesh,VT.mesh,parked&&parked.mesh].filter(o=>o&&o.visible);hide.forEach(o=>o.visible=false);const keep=GFX.uRefl.value,v=GFX.uRefr.value;GFX.uRefl.value=GFX.uRefr.value=0;GFX.uEnv.value=skyRT.texture;const c=new THREE.CubeCamera(1,12000,probe);w.map==='tower'?c.position.set(-62,78,58):c.position.set(-70,24,centre(-70));gl.setScissorTest(false);c.update(gl,scene);hide.forEach(o=>o.visible=true);GFX.uRefl.value=keep;GFX.uRefr.value=v;GFX.uEnv.value=probe.texture}
 let look='';
 function bakeSky(){if(!skyBaked){skyBaked=true;const cc=new THREE.CubeCamera(1,6000,skyRT);cc.position.set(0,100,0);gl.setScissorTest(false);cc.update(gl,skyScene);scene.background=skyRT.texture;GFX.uSky.value=skyRT.texture;if(!GFX.uEnv.value)GFX.uEnv.value=skyRT.texture}}
 function setLook(){setGrade();$('options').classList.toggle('toned',!!cfg.grade&&!noGrade);const n=v=>typeof v==='number'&&v>=0?Math.min(1,v):0;GFX.uSpec.value=n(cfg.spec)*2;GFX.uRefl.value=n(cfg.refl)*1.5;GFX.uShade.value=n(cfg.shade)*1.2;GFX.uScat.value=n(cfg.scat)*1.7;GFX.uRefr.value=n(cfg.refr)*1.8;
@@ -1205,31 +1270,116 @@ const core=mesh(new THREE.OctahedronGeometry(2),'#e8590c');
 let scenery=[];
 const fbm=(x,y)=>{let v=0,a=.5;for(let o=0;o<5;o++){const i=Math.floor(x),j=Math.floor(y),u=x-i,v2=y-j,r=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)},f=u*u*(3-2*u),g=v2*v2*(3-2*v2);
  v+=a*((r(i,j)*(1-f)+r(i+1,j)*f)*(1-g)+(r(i,j+1)*(1-f)+r(i+1,j+1)*f)*g);x*=2.1;y*=2.1;a*=.5}return v};
-// spread vertices: dense near the bridge, sparse towards the horizon
-const stretch=(p,half)=>{for(let i=0;i<p.count;i++){const u=p.getX(i)/half,a=Math.abs(u);p.setX(i,Math.sign(u)*(a<.7?a/.7*400:400+Math.pow((a-.7)/.3,1.6)*(half-400)))}};
-function cliff(b){const geo=new THREE.BoxGeometry(b.w,b.y,b.d,440,24,1),p=geo.attributes.position;stretch(p,b.w/2);const col=[],side=Math.sign(b.z),c=new THREE.Color();
- for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i)+b.y/2,z=p.getZ(i);let shade=1;
-  if(z*side<0){const gully=Math.pow(1-Math.abs(fbm(x*.07,y*.012)*2-1),3),ledge=fbm(x*.02,y*.3),keep=Math.min(1,Math.max(0,(Math.abs(x)-9)/14));
-   const talus=Math.pow(1-y/b.y,2.5)*(6+10*fbm(x*.05,7)),cut=(gully*9+ledge*5)*Math.min(1,(b.y-y)/5+.15);
-   p.setZ(i,z+side*(cut-talus)*keep);shade=1-gully*.35}
-  const band=fbm(3.3,y*.45+fbm(x*.03,1)*1.5);c.set(band>.52?'#a8825c':band>.42?'#8a6a4e':'#6e5846').multiplyScalar(shade*(.85+.3*fbm(x*.4,y*.4)));col.push(c.r,c.g,c.b)}
- geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
- const o=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}));o.position.set(b.x,b.y/2,b.z);o.receiveShadow=o.castShadow=true;scene.add(o);scenery.push(o)}
+// ---------- drawing the canyon ----------
+let gorgeKit=null;const gorgeLand=[];const glf=v=>Number.isInteger(v)?v+'.':String(v);
+// the same curves as in the height model, for the picture: where the river runs and where the roads lie
+const GORGE_F=`uniform sampler2D uCliff,uStrata,uSoil;varying vec3 vBake;varying vec3 vLean;varying float vNear;
+float riverAt(float x){return ${WAVE.map(([A,k,p])=>`${glf(A)}*sin(x*${glf(k)}+${glf(p)})`).join('+')}-(${glf(wave0)})-(${glf(wave1)})*x*exp(-x*x/490000.);}
+float mainAt(float z){float a=abs(z),q=z>0.?0.:2.2,e=smoothstep(170.,620.,a);return e*(150.*sin(a*.0041+q)+66.*sin(a*.0098+1.+q*2.)+24.*sin(a*.019+q))-e*60.*sin(q+.7);}
+float rimAt(float x,float s){return s*(262.+46.*sin(x*.0047+s)+28.*sin(x*.0111+2.*s));}
+float hillAt(float x,float s){return s*(1180.+170.*sin(x*.0024+s*2.)+70.*sin(x*.0073+1.)+26.*sin(x*.016));}
+vec3 gBump;
+// every texture is read only where it shows: rock on the walls, rubble on the slopes, soil and grass on top
+vec3 gorgeColour(vec3 p,vec3 n,float eye){gBump=vec3(0.);float steep=smoothstep(.84,.62,n.y),near=smoothstep(900.,120.,eye);vec4 big=texture2D(uSoil,p.xz/310.);vec3 c=vec3(.3);
+ float warp=(big.b-.5)*9.+2.5*sin(p.x*.0042+1.)+1.8*sin(p.z*.006);vec3 bed=texture2D(uStrata,vec2(.5,(p.y+warp)/170.)).rgb;
+ // two layers of soil at different angles and sizes, so that no repeat shows
+ vec4 mid=mix(texture2D(uSoil,p.xz/47.),texture2D(uSoil,(p.xz*mat2(.77,.64,-.64,.77))/73.),.25+.5*smoothstep(.40,.60,big.g));
+ if(steep>.004){ // rock: beds of different colour, slightly tilted, with joints, flutes and dark streaks
+  vec2 uv=abs(n.x)>abs(n.z)?vec2(p.z+37.,p.y):p.xy;vec3 rock=mix(vec3(dot(bed,vec3(.35,.45,.2))),bed,.84);vec4 a=texture2D(uCliff,uv/150.),f=texture2D(uCliff,vec2(uv.x,uv.y*.09)/34.);
+  rock*=(.60+.80*a.b)*mix(1.,.66+.56*smoothstep(.30,.62,f.a),steep*.85)*mix(1.,.80,smoothstep(.58,.80,a.a));gBump=vec3(a.rg-.5,0.)*1.5;
+  if(eye<900.){vec4 b=texture2D(uCliff,uv/37.);float k=smoothstep(900.,250.,eye);rock*=mix(1.,.62+.76*b.b,k);gBump+=vec3(b.rg-.5,0.)*1.5*k;}
+  gBump*=mix(.18,1.,steep);
+  // pink salts washed down the red wall
+  float pink=smoothstep(.50,.72,f.b*.6+big.b*.4)*smoothstep(74.,84.,p.y)*smoothstep(118.,104.,p.y);c=mix(rock,vec3(.50,.335,.31)*(.7+.5*a.b),pink*.6);}
+ if(steep<.996&&vBake.z<.07){ // rubble slopes: the colour of the beds, dusted over, with low shrubs
+  vec3 scree=mix(bed,vec3(.305,.285,.24),.62)*(.66+.68*mid.g);if(eye<1100.){float shrub=smoothstep(.60,.74,texture2D(uSoil,(p.xz*mat2(.6,.8,-.8,.6))/13.).g*.55+big.g*.45)*smoothstep(1100.,200.,eye);scree=mix(scree,vec3(.20,.215,.13),shrub*.75);}c=mix(scree,c,steep);}
+ // the land above: red earth, dry grass, darker where the woods stand
+ if(vBake.z>.01){float g=texture2D(uSoil,p.xz/620.).b*.55+mid.b*.25+big.g*.25;vec3 earth=mix(vec3(.37,.265,.195),vec3(.335,.305,.205),smoothstep(.40,.58,g));earth=mix(earth,vec3(.235,.255,.165),smoothstep(.48,.62,g+.05*sin(p.x*.004)));earth=mix(earth,vec3(.425,.375,.25)*(.75+.5*mid.b),smoothstep(.44,.60,mid.b*.5+big.b*.5)*.55);
+  if(eye<900.){float tuft=mix(texture2D(uSoil,p.xz/11.).g,texture2D(uSoil,(p.xz*mat2(.6,.8,-.8,.6))/17.).g,smoothstep(.44,.56,mid.b))*.6+mid.g*.4;earth=mix(earth,vec3(.19,.205,.135),smoothstep(.53,.66,tuft+(g-.5)*.35)*.7*near);earth=mix(earth,vec3(.45,.385,.32),smoothstep(.40,.30,tuft)*.55*near);}
+  earth*=.74+.52*mid.g;{float rim=1.-smoothstep(.10,.85,vBake.z+(big.b-.5)*1.1+(mid.b-.5)*.7);earth=mix(earth,mix(vec3(.42,.305,.235),vec3(.37,.325,.265),big.g)*(.62+.72*mid.g),rim*.85);}
+  earth=mix(earth,mix(bed,vec3(.16,.185,.125),.35),smoothstep(.90,.70,n.y));
+  // the high ground in the distance is wooded and dark, with bare rock on top
+  if(p.y>170.){earth=mix(earth,vec3(.145,.18,.125)*(.8+.4*big.g),smoothstep(190.,290.,p.y+60.*big.b)*.9);vec4 v=texture2D(uSoil,p.xz/1900.);float bare=smoothstep(390.,560.,p.y+(v.b-.5)*420.+(big.b-.5)*160.);earth=mix(earth,mix(vec3(.27,.255,.25),vec3(.36,.335,.315),big.g)*(.65+.7*v.g),bare*.9);}
+  if(eye<5000.&&vNear<0.){float s=p.z>riverAt(p.x)?1.:-1.,a=abs(p.x-mainAt(p.z))*vLean.x,b=abs((p.z-riverAt(p.x))*vLean.z-rimAt(p.x,s))*vLean.y,h=abs(p.z-hillAt(p.x,s))*vLean.y,aa=max(.05,eye*.0011),edge=abs(p.z)>117.?1.:0.;
+  float w=min(b,h)-3.6,m=a-4.6,d=min(w,m),on=(1.-smoothstep(-aa,aa,d))*edge,dust=(1.-smoothstep(0.,5.+5.*mid.g,d))*edge;earth=mix(earth,vec3(.42,.335,.26)*(.8+.35*mid.g),dust*.7);
+  vec3 tar=vec3(.335,.325,.32)*(.86+.24*mid.g);if(m<w&&eye<900.){float l=p.z,k=smoothstep(900.,350.,eye);tar=mix(tar,vec3(.80,.76,.62),k*((1.-smoothstep(.07,.13+aa*.5,a))*step(.5,fract(l/9.))+(1.-smoothstep(.05,.11+aa*.5,abs(a-4.05)))*.8));}
+  earth=mix(earth,tar,on*smoothstep(5000.,3500.,eye));}
+  float top=smoothstep(.01,.06,vBake.z);c=mix(c,earth,top);gBump*=1.-top*smoothstep(.70,.9,n.y);}
+ // wet sand and stones along the water
+ c=mix(c,vec3(.40,.345,.275)*(.7+.6*mid.g),smoothstep(7.,2.5,p.y)*(1.-steep));c*=mix(.5,1.,smoothstep(.2,1.6,p.y));return c;}
+`;
+function gorgeTextures(){
+ // broken rock: beds of uneven thickness, each split into blocks; slope in red and green, shade in blue, streaks in alpha
+ const S=512,G=grid0(),H=new Float32Array(S*S),A=new Uint8Array(S*S*4),q=(a,b)=>{const x=Math.sin(a*12.9898+b*78.233)*43758.5453;return x-Math.floor(x)},beds=[];let y=0,n=0;while(y<1){const t=.016+.075*Math.pow(q(n,1),2);beds.push([y,Math.min(1,y+t),n++]);y+=t}
+ for(let j=0;j<S;j++){const v=j/S,b=beds.find(b=>v<b[1])||beds[beds.length-1],k=Math.max(2,Math.round(2+q(b[2],4)*6)),dv=Math.min(v-b[0],b[1]-v)/(b[1]-b[0]);for(let i=0;i<S;i++){const u=i/S,wob=(grab(G.mid,u,v*.5)-.5)*.03,x=(u+wob)*k+q(b[2],7),c=Math.floor(x),f=x-c,du=Math.min(f,1-f)/k,block=q(((c%k)+k)%k,b[2]+.5);H[j*S+i]=q(b[2],2)*.5+block*.42+step3(0,.10,dv)*.30+(q(c*3.1,b[2]+9)>.45?step3(0,.006,du)*.2:.2)+grab(G.mid,u*2,v*2)*.30+grab(G.low,u,v)*.25+G.fine[(j&255)*256+(i&255)]*.05}}
+ for(let j=0;j<S;j++)for(let i=0;i<S;i++){const k=j*S+i,h=H[k],dx=H[j*S+(i+1)%S]-H[j*S+(i+S-1)%S],dy=H[(j+1)%S*S+i]-H[(j+S-1)%S*S+i],c=v=>Math.max(0,Math.min(255,v));A[k*4]=c(128-dx*210);A[k*4+1]=c(128-dy*210);A[k*4+2]=c((h*.42+.10)*255);A[k*4+3]=c(grab(G.mid,i/S,j/S)*.6*255+grab(G.low,i/S*3,j/S)*.4*255)}
+ const t=new THREE.DataTexture(A,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;
+ // the colours from the river to the rim: [height in m, colour]
+ const L=[[0,[.25,.235,.22]],[16,[.215,.205,.20]],[31,[.255,.23,.22]],[38,[.33,.265,.25]],[46,[.27,.235,.225]],[57,[.355,.29,.26]],[64,[.315,.295,.25]],[76,[.37,.28,.24]],[82,[.42,.245,.20]],[92,[.465,.29,.245]],[100,[.385,.225,.185]],[112,[.44,.275,.215]],[117,[.40,.33,.26]],[124,[.45,.285,.205]],[132,[.50,.345,.25]],[138,[.44,.295,.215]],[170,[.39,.28,.205]]],N=512,B=new Uint8Array(4*N*4);
+ for(let j=0;j<N;j++){const h=j/N*170;let i=1;while(i<L.length-1&&h>L[i][0])i++;const a=L[i-1],b=L[i],f=Math.max(0,Math.min(1,(h-a[0])/(b[0]-a[0]))),l=Math.floor(h/1.7),d=.80+.36*q(l,3)*(.5+.5*q(l,8))+.10*q(Math.floor(h/.5),5);for(let x=0;x<4;x++)for(let c=0;c<4;c++)B[(j*4+x)*4+c]=c===3?255:Math.min(255,(a[1][c]+(b[1][c]-a[1][c])*f)*d*255)}
+ const t2=new THREE.DataTexture(B,4,N,THREE.RGBAFormat);t2.wrapS=THREE.RepeatWrapping;t2.minFilter=THREE.LinearMipmapLinearFilter;t2.magFilter=THREE.LinearFilter;t2.generateMipmaps=true;t2.needsUpdate=true;return[t,t2]}
+// heights on a coarse raster, for shade, haze and distant collisions
+const RAW={n:400,s:12,h:null};
+const rawAt=(x,z)=>{const u=x/RAW.s+RAW.n/2,v=z/RAW.s+RAW.n/2;if(u<0||v<0||u>=RAW.n-1||v>=RAW.n-1)return 0;const i=u|0,k=v|0,f=u-i,g=v-k,a=k*RAW.n+i,H=RAW.h;return(H[a]*(1-f)+H[a+1]*f)*(1-g)+(H[a+RAW.n]*(1-f)+H[a+RAW.n+1]*f)*g};
+function gorge(){if(gorgeKit)return gorgeKit;const list=[],T=gorgeTextures();GFX.uCliff.value=T[0];GFX.uStrata.value=T[1];if(!soilTex)fieldPictures();GFX.uSoil.value=soilTex;
+ RAW.h=new Float32Array(RAW.n*RAW.n);for(let k=0;k<RAW.n;k++)for(let i=0;i<RAW.n;i++)RAW.h[k*RAW.n+i]=landH((i-RAW.n/2)*RAW.s,(k-RAW.n/2)*RAW.s);
+ // columns follow the river: close together near the bridge, wider apart further away. Rows follow the steps of the walls, so every edge stays sharp
+ const X=[0];{let x=0,d=5;d=2.7;while(x<9400){x+=d;if(x>330)d*=1.026;X.push(x)}}const xs=[...X.slice(1).reverse().map(v=>-v),...X],NC=xs.length,part=[1,2,3,9,0,8,0,3,0],beyond=[3,7,13,21,32,46,64,86,112,142,176,214,258,310,370,435,500,570,650,735,830,930,1040,1160,1290,1440,1610,1800,2010,2240,2500,2790,3110,3460,3850,4280,4760,5300,5900,6600,7500,8700,10000],rows=[];
+ for(let i=1;i<9;i++)if(STAIR[i])for(let k=0;k<STAIR[i];k++)rows.push([i,k/STAIR[i]],[i,(k+.35)/STAIR[i]]);else for(let t=0;t<part[i];t++)rows.push([i,t/part[i]]);rows.push([8,1]);for(const b of beyond)rows.push([9,b]);const half=rows.length,NR=half*2-1,P=new Float32Array(NC*NR*3),B=new Float32Array(NC*NR*3),E=new Float32Array(NC*NR*3),Q=new Float32Array(NC*NR),N=new Float32Array(NC*NR*3),K=new Float64Array(9);
+ const S=SUN,fl=Math.hypot(S.x,S.z),up=S.y/fl,id=(c,r)=>(c*NR+r)*3;
+ for(let c=0;c<NC;c++){const x=xs[c],m=centre(x),l=leanOf(x);for(const side of [-1,1]){wallAt(x,side,K);for(let r=0;r<half;r++){const [i,t]=rows[r],d=i<9?K[i-1]+(K[i]-K[i-1])*t:K[8]+t,z=m+side*d/(i<9?l:1+(l-1)*Math.max(0,1-t/500)),n=id(c,half-1+side*r),y=i===8&&t===1?landH(x,m+side*(d+.05)/l):landH(x,z);P[n]=x;P[n+1]=y;P[n+2]=z;
+    B[n+2]=i<9?0:Math.min(1,.05+t/70);E[n]=slopeOf(mainRoad,z);E[n+1]=Math.abs(z-m)<700?slopeOf(v=>rimRoad(v,side),x):slopeOf(v=>hillRoad(v,side),x);E[n+2]=l}}}
+ for(let c=0;c<NC;c++)for(let r=0;r<NR;r++){const n=id(c,r),a=id(Math.max(0,c-1),r),b=id(Math.min(NC-1,c+1),r),d=id(c,Math.max(0,r-1)),e=id(c,Math.min(NR-1,r+1)),ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[e]-P[d],vy=P[e+1]-P[d+1],vz=P[e+2]-P[d+2];let nx=vy*uz-vz*uy,ny=vz*ux-vx*uz,nz=vx*uy-vy*ux;const q=Math.hypot(nx,ny,nz)||1;N[n]=nx/q;N[n+1]=ny/q;N[n+2]=nz/q;
+  const x=P[n]+N[n]*5,y=P[n+1]+1.5,z=P[n+2]+N[n+2]*5;let lit=1,sky=0;if(Math.abs(x)<2300&&Math.abs(z)<2300){for(let t=9;t<1000;t*=1.24){const o=rawAt(x+S.x/fl*t,z+S.z/fl*t)-(y+t*up);if(o>-t*.06)lit=Math.min(lit,1-sstep(-.06,.05,o/t))}for(let k=0;k<8;k++){let m=0;for(const t of [14,34,70,130,230])m=Math.max(m,(rawAt(x+Math.cos(k*.785)*t,z+Math.sin(k*.785)*t)-y)/t);sky+=1/(1+m*m)}sky/=8}else sky=1;B[n]=lit;B[n+1]=sky}
+ for(let c=0;c<NC;c++)for(let r=0;r<NR;r++){const n=id(c,r),b=id(Math.min(NC-1,c+1),r),e=id(c,Math.min(NR-1,r+1)),a=id(Math.max(0,c-1),r),d=id(c,Math.max(0,r-1));Q[n/3]=B[n+2]?roadGap(P[n],P[n+2])-12-1.5*Math.max(P[b]-P[n],P[n]-P[a],P[e+2]-P[n+2],P[n+2]-P[d+2]):50}
+ const at={road:new THREE.BufferAttribute(Q,1),position:new THREE.BufferAttribute(P,3),normal:new THREE.BufferAttribute(N,3),bake:new THREE.BufferAttribute(B,3),lean:new THREE.BufferAttribute(E,3)},mat=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.96,defines:{STANDARD:'',CANYON:''}}),col=new Float32Array(NC*NR*3);
+ // plain colours, only used when the device cannot run the detailed lighting
+ for(let i=0;i<col.length;i+=3){const y=P[i+1],flat=N[i+1]>.8,c=B[i+2]>.5?[.40,.37,.24]:flat?[.44,.38,.31]:y<60?[.36,.29,.26]:[.62,.37,.27];col.set(c,i)}at.color=new THREE.BufferAttribute(col,3);
+ const CH=20,step=Math.ceil((NC-1)/CH);for(let c0=0;c0<NC-1;c0+=step)for(const [r0,r1] of [[0,half-1],[half-1,NR-1]]){const I=[],box=new THREE.Box3(),v=new THREE.Vector3(),c1=Math.min(NC-1,c0+step);for(let c=c0;c<c1;c++)for(let r=r0;r<r1;r++){const a=c*NR+r,b=a+NR;I.push(a,a+1,b+1,a,b+1,b)}for(let c=c0;c<=c1;c+=2)for(let r=r0;r<=r1;r++){const n=id(Math.min(c,NC-1),r);box.expandByPoint(v.set(P[n],P[n+1],P[n+2]))}
+   const g=new THREE.BufferGeometry();for(const k in at)g.setAttribute(k,at[k]);g.setIndex(I);g.boundingSphere=box.getBoundingSphere(new THREE.Sphere());g.boundingBox=box;const o=new THREE.Mesh(g,mat);o.receiveShadow=true;o.castShadow=Math.abs(xs[c0])<700||Math.abs(xs[c1])<700;o.matrixAutoUpdate=false;list.push(o);gorgeLand.push(o)}
+ // ---- river ----
+ {const U=[-1,-.96,-.9,-.75,-.5,-.2,.2,.5,.75,.9,.96,1],p=[],d=[],I=[];for(let c=0;c<NC;c++){const x=xs[c],l=leanOf(x),m=centre(x),a=wallAt(x,-1,new Float64Array(9)),b=wallAt(x,1,new Float64Array(9)),w0=a[1]+(a[2]-a[1])*.68,w1=b[1]+(b[2]-b[1])*.68;for(const u of U){const w=(u<0?w0:w1)*1.0+4,z=m+u*w/l;p.push(x,.6,z);d.push(u*(w/(w-4)),rawShade(x,z),l)}if(c)for(let j=0;j<U.length-1;j++){const q=c*U.length+j,o=q-U.length;I.push(o,o+1,q+1,o,q+1,q)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('shore',new THREE.Float32BufferAttribute(d,3));g.setIndex(I);list.push(water(g))}
+ // ---- trees ----
+ const q0=(()=>{let s=4241;return()=>(s=(s*16807)%2147483647)/2147483647})(),cells=new Map(),shape=treeShapes();grove.geo[3]=shape.spruce;grove.geo[4]=shape.bush;
+ for(let n=0;n<34000;n++){const ring=n<14000?900:n<26000?2100:4600,x=(q0()*2-1)*ring,z=(q0()*2-1)*ring;if(n>=26000&&Math.max(Math.abs(x),Math.abs(z))<2100)continue;const side=z>centre(x)?1:-1,d=Math.abs(z-centre(x))*leanOf(x),K=wallAt(x,side,wall9),far=d-K[8],wood=hills(x*.0026+60,z*.0026,3)*.7+hills(x*.011,z*.011+8,2)*.3;let kind=3;
+  if(far>4){if(roadGap(x,z)<9||q0()>Math.pow(sstep(.40,.60,wood),1.3)*.97+.025||Math.abs(x)<16&&Math.abs(z)<190||Math.hypot(x-45,z-150)<16)continue;if(wood<.47||q0()<.16)kind=4}else if(d>K[4]+2&&d<K[5]-2||d>K[2]+4&&d<K[3]-6){if(q0()>.16||Math.abs(x)<22)continue;kind=q0()<.25?3:4}else continue;
+  const y=landH(x,z),s=(kind===3?.72+q0()*.75:.6+q0()*.8)*(far>0?1:.7);if(Math.abs(landH(x+2,z)-y)+Math.abs(landH(x,z+2)-y)>2.6)continue;const SZ=n>=26000?1150:380,i=Math.floor(x/SZ),j=Math.floor(z/SZ),key=SZ+'_'+i+'_'+j+'_'+kind;if(!cells.has(key))cells.set(key,{kind,SZ,cx:(i+.5)*SZ,cz:(j+.5)*SZ,at:[]});cells.get(key).at.push([x,y,z,s,q0()*6.28,.85+q0()*.4])}
+ const o=new THREE.Object3D(),tint=new THREE.Color();grove.wild=new Map();for(const c of cells.values()){const wrap=G0=>{const g=new THREE.BufferGeometry();for(const a of ['position','normal','color'])g.setAttribute(a,G0.attributes[a]);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,190,0),c.SZ*.74+110);return g},full=c.kind===3?shape.spruce:shape.bush,low=c.kind===3?shape.spruceFar:shape.bushFar,m=new THREE.InstancedMesh(wrap(full),shape.mat,c.at.length),m2=new THREE.InstancedMesh(wrap(low),shape.mat,c.at.length);m.position.set(c.cx,0,c.cz);m2.position.copy(m.position);m2.instanceMatrix=m.instanceMatrix;m2.visible=false;m.twin=m2;m.near=c.SZ<500?250:0;m.SZ=c.SZ;m.castShadow=m2.castShadow=c.SZ<500;m.receiveShadow=m2.receiveShadow=true;
+  c.at.forEach(([x,y,z,s,ry,sy],i)=>{o.position.set(x-c.cx,y-.3,z-c.cz);o.rotation.set(0,ry,0);o.scale.set(s,s*sy,s);o.updateMatrix();m.setMatrixAt(i,o.matrix);const l=.78+q0()*.44;m.setColorAt(i,tint.setRGB(l*(.92+q0()*.24),l,l*(.88+q0()*.14)));if(c.SZ<500)plant(grove.wild,{m,i,x,z,y,s,sy,ry,type:c.kind,col:[tint.r,tint.g,tint.b]})});m2.instanceColor=m.instanceColor;list.push(m,m2)}
+ // ---- rocks: slabs along the rim, boulders on the slopes and in the river ----
+ {const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=v=>Math.sign(v)*Math.pow(Math.abs(v),.45),k=.86+.28*vnoise(x*2.1+5,y*2.3+z*1.7+9);p.setXYZ(i,f(x)*k*.8,f(y)*k*.8,f(z)*k*.8)}const place=[],C=(y)=>{const v=.8+q0()*.4;return y>108?[.44*v,.315*v,.245*v]:y>60?[.40*v,.30*v,.255*v]:[.29*v,.26*v,.245*v]};
+  for(let n=0;n<1500;n++){const x=(q0()*2-1)*(n<800?420:1300),side=q0()<.5?-1:1,K=wallAt(x,side,wall9),r=q0();let d,s;if(r<.48){d=K[8]+q0()*q0()*16-1;s=.5+2.6*Math.pow(q0(),2.2)}else if(r<.72){d=K[4]+q0()*(K[5]-K[4]);s=.6+3*Math.pow(q0(),2)}else if(r<.9){d=K[2]+q0()*(K[3]-K[2]);s=.6+2.6*Math.pow(q0(),2)}else{d=K[1]-4+q0()*9;s=.8+3.2*Math.pow(q0(),2)}if(Math.abs(x)<11)continue;const z=centre(x)+side*d/leanOf(x),y=landH(x,z);place.push([x,y,z,s,q0()*6.28,C(y),r<.48])}
+  const m=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:'#fff',roughness:.95,flatShading:true}),place.length);place.forEach(([x,y,z,s,a,c,slab],i)=>{o.position.set(x,y+s*(slab?.12:.2),z);o.rotation.set((q0()-.5)*(slab?.25:.9),a,(q0()-.5)*(slab?.25:.9));o.scale.set(s*(1.1+q0()*.8),s*(slab?.45+q0()*.25:.8+q0()*.4),s*(.9+q0()*.5));o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,tint.setRGB(...c))});m.castShadow=m.receiveShadow=true;m.frustumCulled=false;list.push(m)}
+ // ---- footings of the bridge ----
+ {const L=[],b=(x,y,z,w1,h,d)=>L.push([new THREE.BoxGeometry(w1,h,d,1,1,1).translate(x,y,z),'#a39a8d']);for(const s of [-1,1]){for(const e of [-1,1]){b(e*9.8,63.2,s*81.6,4.2,7.5,5.6);b(e*9.4,69.8,s*90,3.2,5.6,3.4);b(e*6.9,114,s*108,2.8,5,2.8)}b(0,133.4,s*121,14,9.0,6.6);for(const e of [-1,1])b(e*6.6,137.4,s*127,.9,4.2,12)}const m=new THREE.Mesh(weld(L),pbr('concrete',{vertexColors:true,rough:1,metric:.25,bumpy:1.2,was:[.95,0]}));m.castShadow=m.receiveShadow=true;list.push(m)}
+ return gorgeKit=list}
+const rawShade=(x,z)=>{const fl=Math.hypot(SUN.x,SUN.z),up=SUN.y/fl;let lit=1;if(Math.abs(x)<2300)for(let t=9;t<900;t*=1.24){const o=rawAt(x+SUN.x/fl*t,z+SUN.z/fl*t)-(.6+t*up);if(o>-t*.06)lit=Math.min(lit,1-sstep(-.06,.05,o/t))}return lit};
+function treeShapes(){const build=list=>{const P=[],N=[],C=[],c=new THREE.Color(),d=new THREE.Color();for(const [g0,dark,light,y0,y1] of list){const g=g0.index?g0.toNonIndexed():g0,p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const h=Math.max(0,Math.min(1,(p.getY(i)-y0)/(y1-y0))),r=Math.min(1,Math.hypot(p.getX(i),p.getZ(i))/3);P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(n.getX(i),n.getY(i)+.3,n.getZ(i));c.set(dark).lerp(d.set(light),h*.45+r*.55);C.push(c.r,c.g,c.b)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return g},
+  // a skirt of branches: points that stick out and droop unevenly
+  skirt=(r,y,h,n,s)=>{const g=new THREE.ConeGeometry(r,h,n*2,1,true).toNonIndexed(),p=g.attributes.position;for(let i=0;i<p.count;i++){if(p.getY(i)>0)continue;const a=Math.atan2(p.getZ(i),p.getX(i)),k=Math.round((a/6.2832+1)*n*2)%(n*2),f=k%2?.66+.1*spin(k,s+1):.86+.34*spin(k,s),b=a+s*1.7;p.setXYZ(i,Math.cos(b)*r*f,p.getY(i)+(k%2?.55:-.5*spin(k,s+3)),Math.sin(b)*r*f)}g.translate(0,y+h/2,0);g.computeVertexNormals();return g},
+  trunk=(r,h)=>new THREE.CylinderGeometry(r*.5,r,h,5,1,true).translate(0,h/2,0),D='#121d16',Lt='#31462d',sp=[[trunk(.34,5),'#33261c','#4b3a2c',0,5]];
+ for(let i=0;i<10;i++){const t=i/9;sp.push([skirt(2.9*Math.pow(1-t*.87,.85)*(.9+.2*spin(i,5)),1.3+t*13.6,3.3-t*1.0,i<6?7:5,i),D,Lt,1,18])}
+ const blob=(r,x,y,z,s)=>{const g=new THREE.IcosahedronGeometry(r,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),k=.62+.62*vnoise(a*1.3+s*7,b*1.3+c*1.1+s*3)+.3*vnoise(a*4.1+s,b*3.7+c*3.9);p.setXYZ(i,a*k+x,b*k*.8+y,c*k+z)}g.computeVertexNormals();return g};
+ const bush=[[trunk(.28,2),'#3b2d21','#54402f',0,2],[blob(1.9,.2,2.7,.1,1),'#161d12','#3a4228',.8,4.4],[blob(1.35,-1.3,2.0,.5,2),'#161d12','#3a4228',.6,3.4],[blob(1.25,1.1,1.8,-.9,3),'#161d12','#3a4228',.6,3.2]];
+ return{spruce:build(sp),bush:build(bush),spruceFar:build([[new THREE.ConeGeometry(2.7,15.6,5,1,true).translate(0,9,0),D,Lt,1,17]]),bushFar:build([[new THREE.IcosahedronGeometry(2.1,0).translate(0,2.3,0),'#161d12','#3a4228',.5,4.2]]),mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide})}}
 const RIVER={map:{value:null},mat:{value:new THREE.Matrix4()}};
-function river(){const geo=new THREE.PlaneGeometry(21000,100,640,40);geo.rotateX(-Math.PI/2);stretch(geo.attributes.position,10500);
- const o=new THREE.Mesh(geo,new THREE.ShaderMaterial({uniforms:{time:clock3,...GFX,shMap:RIVER.map,shMat:RIVER.mat},
- vertexShader:`uniform float time;varying vec3 wp;void main(){vec3 p=position;p.y+=.28*sin(p.x*.35-time*2.2+p.z*.12)+.16*sin(p.x*.8-time*3.1-p.z*.4)+.08*sin(p.z*1.3+time*2.7);wp=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
- fragmentShader:`uniform float time,uSpec,uRefl,uShade;uniform samplerCube uEnv;uniform sampler2D shMap;uniform mat4 shMat;varying vec3 wp;
+function water(geo){const o=new THREE.Mesh(geo,new THREE.ShaderMaterial({uniforms:{time:clock3,...GFX,shMap:RIVER.map,shMat:RIVER.mat},
+ vertexShader:`attribute vec3 shore;uniform float time;varying vec3 wp,sh;void main(){sh=shore;wp=position;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
+ fragmentShader:`uniform float time,uSpec,uRefl,uShade;uniform samplerCube uEnv;uniform sampler2D shMap,uSoil;uniform mat4 shMat;varying vec3 wp,sh;
 #include <packing>
 `+AIR+`
- void main(){vec2 p=wp.xz,g=vec2(0.);vec4 w[5];w[0]=vec4(1.,.3,.35,2.2);w[1]=vec4(.9,-.5,.8,3.1);w[2]=vec4(.2,1.,1.3,2.7);w[3]=vec4(.8,.6,2.6,4.3);w[4]=vec4(1.,-.2,4.7,5.9);
-  for(int i=0;i<5;i++){vec2 k=normalize(w[i].xy)*w[i].z;g+=k*cos(dot(k,p)-time*w[i].w)*(.09/w[i].z);}
+ void main(){vec2 p=wp.xz,g=vec2(0.);vec4 w[5];w[0]=vec4(1.,.3,.35,2.2);w[1]=vec4(.9,-.5,.8,3.1);w[2]=vec4(.2,1.,1.3,2.7);w[3]=vec4(.8,.6,2.6,4.3);w[4]=vec4(1.,-.2,4.7,5.9);float eye=length(cameraPosition-wp),calm=1./(1.+eye*.016);
+  for(int i=0;i<5;i++){vec2 k=normalize(w[i].xy)*w[i].z;g+=k*cos(dot(k,p)-time*w[i].w)*(.09/w[i].z)*calm;}
+  vec4 a=texture2D(uSoil,vec2(p.x-time*3.4,p.y)/61.),b=texture2D(uSoil,vec2(p.x-time*5.1,p.y+p.x*.2)/23.);g+=(vec2(a.g,b.g)-.5)*.16;
   vec3 n=normalize(vec3(-g.x,1.,-g.y)),v=normalize(cameraPosition-wp),sun=uSun,r=reflect(-v,n);r.y=abs(r.y);
-  float f=.03+.97*pow(1.-max(dot(n,v),0.),5.);vec3 sky=mix(HAZE,vec3(.16,.34,.60),clamp(r.y,0.,1.));sky=mix(sky,textureCube(uEnv,r).rgb,min(1.,uRefl));
-  float lit=1.;if(uShade>0.){vec4 q=shMat*vec4(wp+vec3(n.x,0.,n.z)*2.5,1.);if(q.x>.01&&q.x<.99&&q.y>.01&&q.y<.99){float s=0.;for(int i=0;i<4;i++){vec2 o=vec2(i==0||i==2?-1.:1.,i<2?-1.:1.)*.0006;s+=step(q.z-.002,unpackRGBAToDepth(texture2D(shMap,q.xy+o)));}lit=1.-(1.-s*.25)*min(uShade,1.);}}
-  vec3 c=mix(vec3(.03,.16,.17)*(.55+.45*lit),sky*(.7+.3*lit),clamp(f*(.6+.6*uRefl),0.,.95))+vec3(1.,.88,.66)*(pow(max(dot(r,sun),0.),220.)*1.6+pow(max(dot(r,sun),0.),24.)*.12)*uSpec*lit;
-  c+=vec3(.5)*smoothstep(42.,48.,abs(wp.z)+3.*sin(wp.x*.3+time));
-  gl_FragColor=vec4(air(c,wp,1.),1.);}`}));o.position.y=.6;scene.add(o);scenery.push(o)}
+  float f=.04+.96*pow(1.-max(dot(n,v),0.),5.);vec3 sky=mix(HAZE,vec3(.30,.42,.60),clamp(r.y*1.3,0.,1.));sky=mix(sky,textureCube(uEnv,r).rgb,min(.75,uRefl*.8)*smoothstep(1500.,300.,eye));
+  float lit=mix(1.,sh.y,smoothstep(240.,300.,length(wp-vec3(0.,95.,0.))));if(uShade>0.&&eye<1400.){vec4 q=shMat*vec4(wp+vec3(n.x,0.,n.z)*2.5,1.);if(q.x>.01&&q.x<.99&&q.y>.01&&q.y<.99){float s=0.;for(int i=0;i<4;i++){vec2 o=vec2(i==0||i==2?-1.:1.,i<2?-1.:1.)*.0006;s+=step(q.z-.002,unpackRGBAToDepth(texture2D(shMap,q.xy+o)));}lit=min(lit,s*.25);}}lit=1.-(1.-lit)*min(uShade,1.);
+  float e=abs(sh.x),deep=1.-smoothstep(.55,1.02,e);vec3 body=mix(vec3(.27,.25,.20),vec3(.15,.185,.165),deep)*(.5+.6*lit);
+  vec3 c=mix(body,sky*(.72+.28*lit),clamp(.10+f*(.6+.6*uRefl),0.,.95))+vec3(1.,.88,.66)*(pow(max(dot(r,sun),0.),220.)*1.6+pow(max(dot(r,sun),0.),24.)*.12)*uSpec*lit;
+  // white water along the banks and over the shallows
+  vec4 s1=texture2D(uSoil,vec2((p.x-time*5.)/150.,sh.x*.55)),s2=texture2D(uSoil,vec2((p.x-time*7.)/52.,sh.x*1.3+.3));float rapid=smoothstep(.25,.8,sin(p.x*.0093+1.)*sin(p.x*.0041+2.4)+.1);float foam=smoothstep(.93,1.0,e+(a.g-.5)*.16)*.5+smoothstep(.50,.72,s1.b*.45+s2.g*.55)*(.16+.75*rapid);c=mix(c,vec3(.80,.82,.82)*(.55+.5*lit),clamp(foam,0.,.8));
+  gl_FragColor=vec4(air(c,wp,1.),1.);}`}));o.frustumCulled=false;return o}
 let woods=null;
 function forest(){if(woods)return woods;woods=[];const clump=(list)=>{const P=[],N=[],C=[],c=new THREE.Color(),m=new THREE.Matrix4(),v=new THREE.Vector3();for(const [g0,x,y,z,k,dark,light] of list){const g=g0.index?g0.toNonIndexed():g0,p=g.attributes.position,n=g.attributes.normal;g0.computeBoundingBox();const lo=g0.boundingBox.min.y,hi=g0.boundingBox.max.y;m.makeScale(k,k,k).setPosition(x,y*k,z);
    for(let i=0;i<p.count;i+=3){const t=[0,1,2].map(j=>new THREE.Vector3().fromBufferAttribute(p,i+j));if(t[0].distanceTo(t[1])<.01||t[1].distanceTo(t[2])<.01||t[0].distanceTo(t[2])<.01)continue;t.forEach((q,j)=>{const h=(q.y-lo)/(hi-lo||1);v.copy(q).applyMatrix4(m);P.push(v.x,v.y,v.z);N.push(n.getX(i+j),n.getY(i+j)+.35,n.getZ(i+j));c.set(dark).lerp(new THREE.Color(light),h);C.push(c.r,c.g,c.b)})}}
@@ -1309,39 +1459,39 @@ function mountains(){if(range)return range;const NA=330,NR=104,A0=-Math.PI/2,SPA
  return range}
 // ---------- trees that can be hit ----------
 // The forest is drawn in clumps. A clump that is touched turns into its separate trees, and those can topple one by one.
-const CLUMPS=[[[0,0,0,1.25],[0,10,4,1],[0,-8,7,1.1],[0,5,-10,.9],[0,-11,-6,1.2],[0,13,-7,1.05]],[[1,0,1,1.2],[1,11,-5,1],[1,-10,-7,1.1],[0,4,11,1],[0,-9,8,.9]]],TALL=[15,12.4,12.4],WIDE=[3.8,4.6,4.6],ROOM0=[620,620,320];
+const CLUMPS=[[[0,0,0,1.25],[0,10,4,1],[0,-8,7,1.1],[0,5,-10,.9],[0,-11,-6,1.2],[0,13,-7,1.05]],[[1,0,1,1.2],[1,11,-5,1],[1,-10,-7,1.1],[0,4,11,1],[0,-9,8,.9]]],TALL=[15,12.4,12.4,17.4,4.4],WIDE=[3.8,4.6,4.6,3.1,2.6],ROOM0=[620,620,320,420,260],groundAt=(x,z)=>w.map==='tower'?0:landH(x,z);
 const grove={woods:new Map(),yard:new Map(),geo:[],mesh:[],used:[0,0,0],moving:[],opened:[]},plot40=(x,z)=>(Math.floor(x/40)+500)*1000+Math.floor(z/40)+500;
 const plant=(map,r)=>{const k=plot40(r.x,r.z),l=map.get(k);l?l.push(r):map.set(k,[r])};
-const treesOf=r=>r.T||(r.T=r.yard?[{type:2,x:r.x,z:r.z,s:r.s,sy:r.sy,ry:r.ry,rec:r,slot:-1}]:CLUMPS[r.k].map(([type,x,z,k])=>{const c=Math.cos(r.ry),s=Math.sin(r.ry);return{type,x:r.x+(x*c+z*s)*r.s,z:r.z+(z*c-x*s)*r.s,s:r.s*k,sy:r.sy,ry:r.ry+x,rec:r,slot:-1}}));
+const treesOf=r=>r.T||(r.T=r.type?[{type:r.type,x:r.x,z:r.z,y0:r.y,s:r.s,sy:r.sy,ry:r.ry,rec:r,slot:-1}]:r.yard?[{type:2,x:r.x,z:r.z,s:r.s,sy:r.sy,ry:r.ry,rec:r,slot:-1}]:CLUMPS[r.k].map(([type,x,z,k])=>{const c=Math.cos(r.ry),s=Math.sin(r.ry);return{type,x:r.x+(x*c+z*s)*r.s,z:r.z+(z*c-x*s)*r.s,s:r.s*k,sy:r.sy,ry:r.ry+x,rec:r,slot:-1}}));
 // every tree whose trunk stands within R of a point
-function treesNear(x,z,R,fn){if(w.map!=='tower'||!grove.mesh.length)return;const S=R+20;for(const map of [grove.woods,grove.yard])for(let i=Math.floor((x-S)/40);i<=Math.floor((x+S)/40);i++)for(let k=Math.floor((z-S)/40);k<=Math.floor((z+S)/40);k++){const l=map.get((i+500)*1000+k+500);if(l)for(const r of l){if(Math.abs(r.x-x)>S||Math.abs(r.z-z)>S)continue;for(const t of treesOf(r))if((t.x-x)**2+(t.z-z)**2<R*R)fn(t)}}}
+function treesNear(x,z,R,fn){if(!grove.mesh.length)return;const S=R+20;for(const map of w.map==='tower'?[grove.woods,grove.yard]:[grove.wild])for(let i=Math.floor((x-S)/40);i<=Math.floor((x+S)/40);i++)for(let k=Math.floor((z-S)/40);k<=Math.floor((z+S)/40);k++){const l=map.get((i+500)*1000+k+500);if(l)for(const r of l){if(Math.abs(r.x-x)>S||Math.abs(r.z-z)>S)continue;for(const t of treesOf(r))if((t.x-x)**2+(t.z-z)**2<R*R)fn(t)}}}
 const fallQ=new THREE.Quaternion(),fallA=new THREE.Vector3();
-function putTree(t){D3.position.set(t.x,LOW-.25+(t.lean?WIDE[t.type]*t.s*.62*Math.pow(Math.min(1,t.lean/1.4),2):0),t.z);D3.rotation.set(0,t.ry,0,'XYZ');if(t.lean){fallA.set(Math.sin(t.dir),0,-Math.cos(t.dir));D3.quaternion.premultiply(fallQ.setFromAxisAngle(fallA,t.lean))}D3.scale.set(t.s,t.s*t.sy,t.s);D3.updateMatrix();const m=grove.mesh[t.type];m.setMatrixAt(t.slot,D3.matrix);m.instanceMatrix.needsUpdate=true}
+function putTree(t){D3.position.set(t.x,(t.y0===undefined?LOW-.25:t.y0-.3)+(t.lean?WIDE[t.type]*t.s*.62*Math.pow(Math.min(1,t.lean/1.4),2):0),t.z);D3.rotation.set(0,t.ry,0,'XYZ');if(t.lean){fallA.set(Math.sin(t.dir),0,-Math.cos(t.dir));D3.quaternion.premultiply(fallQ.setFromAxisAngle(fallA,t.lean))}D3.scale.set(t.s,t.s*t.sy,t.s);D3.updateMatrix();const m=grove.mesh[t.type];m.setMatrixAt(t.slot,D3.matrix);m.instanceMatrix.needsUpdate=true}
 function tintTree(t,k=1){const m=grove.mesh[t.type],c=t.rec.col;m.setColorAt(t.slot,new THREE.Color(c[0]*k,c[1]*k*(k<1?.8:1),c[2]*k*(k<1?.7:1)));m.instanceColor.needsUpdate=true}
 // swap a clump for its separate trees; false when there is no room left
-function openUp(r){if(r.open)return true;const T=treesOf(r),need=[0,0,0];for(const t of T)need[t.type]++;if(need.some((n,k)=>grove.used[k]+n>ROOM0[k]))return false;r.open=true;grove.opened.push(r);r.was=new THREE.Matrix4();r.m.getMatrixAt(r.i,r.was);r.m.setMatrixAt(r.i,hidden);r.m.instanceMatrix.needsUpdate=true;
+function openUp(r){if(r.open)return true;const T=treesOf(r),need=[0,0,0,0,0];for(const t of T)need[t.type]++;if(need.some((n,k)=>grove.used[k]+n>ROOM0[k]))return false;r.open=true;grove.opened.push(r);r.was=new THREE.Matrix4();r.m.getMatrixAt(r.i,r.was);r.m.setMatrixAt(r.i,hidden);r.m.instanceMatrix.needsUpdate=true;
  for(const t of T){t.slot=grove.used[t.type]++;grove.mesh[t.type].count=grove.used[t.type];putTree(t);tintTree(t)}return true}
-function regrow(){for(const r of grove.opened)if(!r.yard){r.m.setMatrixAt(r.i,r.was);r.m.instanceMatrix.needsUpdate=true;r.open=false;r.T=null}grove.opened=[];grove.moving=[];grove.used=[0,0,0];grove.yard.clear();grove.geo.forEach((g,k)=>{if(!grove.mesh[k]){const m=grove.mesh[k]=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}),ROOM0[k]);m.setColorAt(0,new THREE.Color(1,1,1));m.frustumCulled=false;m.castShadow=m.receiveShadow=true;scene.add(m)}grove.mesh[k].count=0;grove.mesh[k].visible=GAME.map==='tower'})}
+function regrow(){for(const r of grove.opened)if(!r.yard){r.m.setMatrixAt(r.i,r.was);r.m.instanceMatrix.needsUpdate=true;r.open=false;r.T=null}grove.opened=[];grove.moving=[];grove.used=[0,0,0,0,0];grove.yard.clear();grove.geo.forEach((g,k)=>{if(!grove.mesh[k]){const m=grove.mesh[k]=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}),ROOM0[k]);m.setColorAt(0,new THREE.Color(1,1,1));m.frustumCulled=false;m.castShadow=m.receiveShadow=true;scene.add(m)}grove.mesh[k].count=0;grove.mesh[k].visible=GAME.map==='tower'?k<3:k>2})}
 // m kilos at v metres per second in direction (dx,dz) knock a tree over
-function topple(t,dx,dz,v,m){if(t.down||!openUp(t.rec))return false;t.down=true;t.dir=Math.atan2(dz,dx)+rnd(.18);t.lean=.02;const big=t.s*t.s*t.s*2600;t.lv=.22+Math.min(2.4,v*.11*Math.min(1,m/big));grove.moving.push(t);const p={x:t.x,y:TALL[t.type]*t.s*.55,z:t.z};play('timber',p,.9,110,.8+Math.random()*.35,.07);burst(DUST,p,4,5,1.5,1.6,1.6);return true}
+function topple(t,dx,dz,v,m){if(t.down||!openUp(t.rec))return false;t.down=true;t.dir=Math.atan2(dz,dx)+rnd(.18);t.lean=.02;const big=t.s*t.s*t.s*2600;t.lv=.22+Math.min(2.4,v*.11*Math.min(1,m/big));grove.moving.push(t);const p={x:t.x,y:(t.y0||0)+TALL[t.type]*t.s*.55,z:t.z};play('timber',p,.9,110,.8+Math.random()*.35,.07);burst(DUST,p,4,5,1.5,1.6,1.6);return true}
 // does something of size r at (x,y,z) touch a standing tree? topples it and returns it
-function hitTree(x,y,z,r,vx,vy,vz,m){if(y>30)return null;let hit=null;treesNear(x,z,r+8,t=>{if(hit||t.down)return;const h=TALL[t.type]*t.s*t.sy;if(y-r>h)return;const c=WIDE[t.type]*t.s,u=t.type?Math.sqrt(Math.max(0,1-((y/(t.s*t.sy)-8)/4.6)**2)):y>2*t.s?Math.max(0,1-y/h):0,R=r+Math.max(.5,c*u*.72);if((t.x-x)**2+(t.z-z)**2<R*R)hit=t});
+function hitTree(x,y,z,r,vx,vy,vz,m){const Y=y;if(Y>30&&(w.map==='tower'||Y-groundAt(x,z)>34))return null;let hit=null;treesNear(x,z,r+8,t=>{if(hit||t.down)return;const y=Y-(t.y0||0);if(y<-9)return;const h=TALL[t.type]*t.s*t.sy;if(y-r>h)return;const c=WIDE[t.type]*t.s,u=t.type===4?1:t.type===1||t.type===2?Math.sqrt(Math.max(0,1-((y/(t.s*t.sy)-8)/4.6)**2)):y>2*t.s?Math.max(0,1-y/h):0,R=r+Math.max(.5,c*u*.72);if((t.x-x)**2+(t.z-z)**2<R*R)hit=t});
  if(!hit)return null;const v=Math.hypot(vx,vz),dx=v>1?vx:hit.x-x,dz=v>1?vz:hit.z-z;return topple(hit,dx,dz,Math.hypot(vx,vy,vz),m)?hit:null}
-function blastTrees(p,R){if(p.y>R+16)return;const L=R*2.3;treesNear(p.x,p.z,L,t=>{const d=Math.hypot(t.x-p.x,t.z-p.z)||.1;if(t.down||d>L*(.75+Math.random()*.25))return;if(topple(t,t.x-p.x,t.z-p.z,34*(1-d/L)+3,9e3)&&d<R*1.25){tintTree(t,.22);if(Math.random()<.16)sizzle({x:t.x+(t.x-p.x)/d*4,y:1.6,z:t.z+(t.z-p.z)/d*4,vx:0,vy:0,vz:0},1.5,38)}})}
+function blastTrees(p,R){if(p.y-groundAt(p.x,p.z)>R+16)return;const L=R*2.3;treesNear(p.x,p.z,L,t=>{const d=Math.hypot(t.x-p.x,t.z-p.z)||.1;if(t.down||d>L*(.75+Math.random()*.25))return;if(topple(t,t.x-p.x,t.z-p.z,34*(1-d/L)+3,9e3)&&d<R*1.25){tintTree(t,.22);if(Math.random()<.16)sizzle({x:t.x+(t.x-p.x)/d*4,y:(t.y0||0)+1.6,z:t.z+(t.z-p.z)/d*4,vx:0,vy:0,vz:0},1.5,38)}})}
 // wreckage and falling steel against trees: heavy things plough on, light things are stopped
-function woodStep(dt){if(w.map!=='tower'||!grove.mesh.length)return;
- const run=(o,x,y,z,r,m,vx,vy,vz)=>{if(y>26||vx*vx+vy*vy+vz*vz<4)return;const t=hitTree(x,y,z,r,vx,vy,vz,m);if(!t)return;const k=Math.max(.35,1-t.s*t.s*t.s*1500/Math.max(m,1));o.vx*=k;o.vz*=k;o.vy*=.5+.5*k};
- for(const c of w.balls){if(c.sleep||c.y>26+(c.L||0)/2)continue;if(c.L)for(const o of [-.45,0,.45])run(c,c.x+c.ux*c.L*o,c.y+c.uy*c.L*o,c.z+c.uz*c.L*o,c.r,c.m,c.vx,c.vy,c.vz);else run(c,c.x,c.y,c.z,c.r+.8,c.m,c.vx,c.vy,c.vz)}
+function woodStep(dt){if(!grove.mesh.length)return;const T=w.map==='tower',gy=(x,z)=>T?0:landH(x,z);
+ const run=(o,x,y,z,r,m,vx,vy,vz)=>{if(vx*vx+vy*vy+vz*vz<4||y-gy(x,z)>26)return;const t=hitTree(x,y,z,r,vx,vy,vz,m);if(!t)return;const k=Math.max(.35,1-t.s*t.s*t.s*1500/Math.max(m,1));o.vx*=k;o.vz*=k;o.vy*=.5+.5*k};
+ for(const c of w.balls){if(c.sleep||T&&c.y>26+(c.L||0)/2)continue;if(c.L)for(const o of [-.45,0,.45])run(c,c.x+c.ux*c.L*o,c.y+c.uy*c.L*o,c.z+c.uz*c.L*o,c.r,c.m,c.vx,c.vy,c.vz);else run(c,c.x,c.y,c.z,c.r+.8,c.m,c.vx,c.vy,c.vz)}
  for(const d of debris)if(!d.rest&&hitTree(d.m.position.x,d.m.position.y,d.m.position.z,1.5,d.v.x,d.v.y,d.v.z,900))d.v.multiplyScalar(.6);
- if(w.awake>0&&w.torn)for(const b of w.beams){if(b.dead||b.ghost)continue;const p=w.nodes[b.a],q=w.nodes[b.b];if(p.y>24&&q.y>24||!fast(p,2)&&!fast(q,2)||Math.hypot(p.x,p.z)<230&&Math.hypot(q.x,q.z)<230)continue;for(const u of [.1,.35,.65,.9])hitTree(p.x+(q.x-p.x)*u,p.y+(q.y-p.y)*u,p.z+(q.z-p.z)*u,thick(b),(p.vx+q.vx)/2,(p.vy+q.vy)/2,(p.vz+q.vz)/2,p.m+q.m)}
- for(const r of rubble.list)if(!r.rest&&r.y<9&&r.s>1.3&&fast(r,5))run(r,r.x,r.y,r.z,r.s*.5,r.s*r.s*r.s*1500,r.vx,r.vy,r.vz);
+ if(T&&w.awake>0&&w.torn)for(const b of w.beams){if(b.dead||b.ghost)continue;const p=w.nodes[b.a],q=w.nodes[b.b];if(p.y>24&&q.y>24||!fast(p,2)&&!fast(q,2)||Math.hypot(p.x,p.z)<230&&Math.hypot(q.x,q.z)<230)continue;for(const u of [.1,.35,.65,.9])hitTree(p.x+(q.x-p.x)*u,p.y+(q.y-p.y)*u,p.z+(q.z-p.z)*u,thick(b),(p.vx+q.vx)/2,(p.vy+q.vy)/2,(p.vz+q.vz)/2,p.m+q.m)}
+ if(rubble)for(const r of rubble.list)if(!r.rest&&r.y<9&&r.s>1.3&&fast(r,5))run(r,r.x,r.y,r.z,r.s*.5,r.s*r.s*r.s*1500,r.vx,r.vy,r.vz);
  // the falling itself: slow at first, then faster, a small bounce on the branches
  grove.moving=grove.moving.filter(t=>{const h=TALL[t.type]*t.s*t.sy,end=t.type?1.36:1.46;t.lv+=14.7/h*Math.sin(Math.max(.05,t.lean))*dt;t.lean+=t.lv*dt;stir++;const dx=Math.cos(t.dir),dz=Math.sin(t.dir);
   if(!t.passed&&t.lean>.55){t.passed=true;const x=t.x+dx*h*.6,z=t.z+dz*h*.6;treesNear(x,z,3.2,o=>{if(!o.down&&o!==t&&Math.random()<.4)topple(o,dx,dz,3,900)})}
-  if(t.lean>end){t.lean=end;if(t.lv>.5){const p={x:t.x+dx*h*.55,y:1.2,z:t.z+dz*h*.55};play('thud',p,.5,80,1.25,.05);burst(DUST,p,6,5,2.2,2,2)}t.lv*=-.16;if(t.lv>-.09){putTree(t);return false}}putTree(t);return true})}
+  if(t.lean>end){t.lean=end;if(t.lv>.5){const p={x:t.x+dx*h*.55,y:(t.y0||0)+1.2,z:t.z+dz*h*.55};play('thud',p,.5,80,1.25,.05);burst(DUST,p,6,5,2.2,2,2)}t.lv*=-.16;if(t.lv>-.09){putTree(t);return false}}putTree(t);return true})}
 // a plane between the trees: every tree it clips goes down, tears at the plane and slows it
 const CLIP={f16:1,b17:.75};
-function planeInTrees(P,Q,type){let n=0;if(w.map!=='tower'||P.y>70)return 0;for(const q of Q)if(q.y<28&&hitTree(q.x,q.y,q.z,Math.max(1,q.r),q.vx,q.vy,q.vz,Math.max(2e3,q.m))){n++;if(P===plane&&CLIP[type]){const o=struck(new THREE.Vector3(q.x,q.y,q.z),9);if(o)damage(o,.4)}}if(n){P.hp-=n*(CLIP[type]||9);P.v*=Math.pow(.965,n);P.roll+=rnd(.09)*n;play('crush',P,.5,90,1.3,.15)}return n}
+function planeInTrees(P,Q,type){let n=0;const g=groundAt(P.x,P.z);if(P.y-g>70&&(w.map==='tower'||P.y-landH(P.x+12,P.z)>70&&P.y-landH(P.x-12,P.z)>70&&P.y-landH(P.x,P.z+12)>70&&P.y-landH(P.x,P.z-12)>70))return 0;for(const q of Q)if((w.map!=='tower'||q.y<28)&&hitTree(q.x,q.y,q.z,Math.max(1,q.r),q.vx,q.vy,q.vz,Math.max(2e3,q.m))){n++;if(P===plane&&CLIP[type]){const o=struck(new THREE.Vector3(q.x,q.y,q.z),9);if(o)damage(o,.4)}}if(n){P.hp-=n*(CLIP[type]||9);P.v*=Math.pow(.965,n);P.roll+=rnd(.09)*n;play('crush',P,.5,90,1.3,.15)}return n}
 // ---------- streets with depth ----------
 function sharp(size,draw){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
 const grain=(g,S,n,a)=>{for(let i=0;i<n;i++){g.fillStyle=`rgba(${R()<.5?'0,0,0':'255,255,255'},${R()*a})`;g.fillRect(R()*S,R()*S,1+R()*2,1+R()*2)}};
@@ -1536,7 +1686,7 @@ const ang=(x,z)=>Math.atan2(z,x);
 function houseAt(x,z){if(!burbs)return null;const L=burbs.index.get(Math.floor(x/24)*1000+Math.floor(z/24));if(L)for(const h of L){const dx=x-h.x,dz=z-h.z,c=Math.cos(h.ry),s=Math.sin(h.ry);if(Math.abs(dx*c-dz*s)<h.w/2&&Math.abs(dx*s+dz*c)<h.d/2)return h}return null}
 // height of whatever stands on the ground outside the city blocks: trees or a house
 const roofs=(x,z)=>{if(w.map!=='tower'||!burbs)return 0;if(z<-1800){const m=rangeAt(x,z);if(m>0)return m}const h=houseAt(x,z);return h?(h.down?1.5:h.h):0};
-const canopy=(x,z)=>{if(w.map!=='tower'||!burbs)return 0;const n=burbs.barAt(x,z);if(n>=0&&burbs.tall[n])return 13;const h=houseAt(x,z);return h?(h.down?1.5:h.h):0};
+const canopy=(x,z)=>{if(w.map!=='tower'){let h=0;treesNear(x,z,3.5,t=>{if(!t.down)h=Math.max(h,t.y0+TALL[t.type]*t.s*t.sy*.9)});return h}if(!burbs)return 0;const n=burbs.barAt(x,z);if(n>=0&&burbs.tall[n])return 13;const h=houseAt(x,z);return h?(h.down?1.5:h.h):0};
 // the ground seen from above: gardens, fields, paths; blended over the grass by the ground shader
 function aerial(){const P=plan();if(P.map)return P.map;const S=2048,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),m=S/(2*ZONE),X=v=>(v+ZONE)*m,q=P.q,turned=(o,ry,f)=>{g.save();g.translate(X(o.x),X(o.z));g.rotate(-ry);g.scale(m,m);f();g.restore()};
  const blob=(r,col,feather)=>{g.fillStyle=col;for(const [o,a] of feather){g.globalAlpha=a;g.beginPath();for(let i=0;i<720;i++){const a=i/720*6.28318,R0=r(a)+o+4*Math.sin(a*47+o);g.lineTo(X(Math.cos(a)*R0),X(Math.sin(a)*R0))}g.fill()}g.globalAlpha=1};
@@ -1693,12 +1843,12 @@ function sheetGeo(A,I){const g=new THREE.BufferGeometry(),n=A.P.length/3,C=I?A.C
 // A height map of the city is turned into two things for every spot: how much open sky it sees (at 2, 30 and 70 m), and up to what height the air above it lies in shade.
 const ROOFN=256,ROOFM=1024,ROOFH=420,tallPix=new Uint8Array(ROOFN*ROOFN*4),tallTex=new THREE.DataTexture(tallPix,ROOFN,ROOFN,THREE.RGBAFormat),airRT=new THREE.WebGLRenderTarget(ROOFN,ROOFN,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false});
 tallTex.minFilter=tallTex.magFilter=THREE.LinearFilter;GFX.uAir.value=airRT.texture;let airDue=0,towerTop=0;
-const airPass=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tall:{value:tallTex},uSun:GFX.uSun},vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',
- fragmentShader:`uniform sampler2D tall;uniform vec3 uSun;varying vec2 q;float top(vec2 m){vec2 p=q+m/${ROOFM}.;return p.x<0.||p.y<0.||p.x>1.||p.y>1.?0.:texture2D(tall,p).r*${ROOFH}.;}
+const airPass=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tall:{value:tallTex},uSun:GFX.uSun,uBox:GFX.uBox},vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:`uniform sampler2D tall;uniform vec3 uSun;varying vec2 q;uniform vec4 uBox;float top(vec2 m){vec2 p=q+m/uBox.z;return p.x<0.||p.y<0.||p.x>1.||p.y>1.?0.:texture2D(tall,p).r*uBox.w;}
  void main(){vec3 sky=vec3(0.),y=vec3(2.,30.,70.);for(int i=0;i<14;i++){float a=float(i)*.4488+.2;vec2 d=vec2(cos(a),sin(a));vec3 m=vec3(0.);float r=5.;for(int k=0;k<11;k++){m=max(m,(vec3(top(d*r))-y)/r);r=r*1.27+2.;}sky+=1./(1.+m*m);}
   float shade=0.,k=uSun.y/length(uSun.xz);vec2 s=normalize(uSun.xz);for(int i=0;i<110;i++){float r=float(i)*8.5;shade=max(shade,top(s*r)-r*k);}
-  gl_FragColor=vec4(sky/14.,shade/${ROOFH}.);}`})),airScene=new THREE.Scene(),airCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);airPass.frustumCulled=false;airScene.add(airPass);
-function townAir(){if(plain||w.map!=='tower')return;const t=Math.max(0,...[0,2,6,8].map(i=>w.nodes[w.nodes.length-9+i].y));if(Math.abs(t-towerTop)>12)airDue=Math.max(airDue,1);if(!airDue||airDue===1&&frameNo%14)return;airDue=0;towerTop=t;
+  gl_FragColor=vec4(sky/14.,shade/uBox.w);}`})),airScene=new THREE.Scene(),airCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);airPass.frustumCulled=false;airScene.add(airPass);
+function townAir(){if(plain)return;if(w.map!=='tower'){if(!airDue||!RAW.h)return;airDue=0;for(let j=0;j<ROOFN;j++)for(let i=0;i<ROOFN;i++)tallPix[(j*ROOFN+i)*4]=Math.max(0,Math.min(255,rawAt((i+.5-ROOFN/2)*16,(j+.5-ROOFN/2)*16)/640*255));tallTex.needsUpdate=true;const T=gl.getRenderTarget();gl.setRenderTarget(airRT);gl.render(airScene,airCam);gl.setRenderTarget(T);return}const t=Math.max(0,...[0,2,6,8].map(i=>w.nodes[w.nodes.length-9+i].y));if(Math.abs(t-towerTop)>12)airDue=Math.max(airDue,1);if(!airDue||airDue===1&&frameNo%14)return;airDue=0;towerTop=t;
  tallPix.fill(0);const set=(x0,x1,z0,z1,h)=>{const s=ROOFN/ROOFM,o=ROOFN/2,v=Math.max(0,Math.min(255,h/ROOFH*255));for(let j=Math.max(0,Math.round(z0*s+o));j<Math.min(ROOFN,Math.round(z1*s+o));j++)for(let i=Math.max(0,Math.round(x0*s+o));i<Math.min(ROOFN,Math.round(x1*s+o));i++)tallPix[(j*ROOFN+i)*4]=v};
 
  for(const b of w.solid){const X=Math.abs(b.w/2*b.c)+Math.abs(b.d/2*b.s),Z=Math.abs(b.w/2*b.s)+Math.abs(b.d/2*b.c),s=ROOFN/ROOFM,o=ROOFN/2,f=v=>Math.max(0,Math.min(ROOFN-1,Math.floor(v*s+o))),tops=b.cells?Array.from({length:16},(_,q)=>{let j=b.ny-1;while(j>=0&&!b.cells[j*16+q])j--;return(j+1)*b.H}):null;
@@ -1724,7 +1874,7 @@ function slideBlock(b){const d=b.fall.s-b.at,M=b.part,p=b.mesh.geometry.attribut
 function sinkBlock(b,dt){const f=b.fall;f.v+=9.81*.8*dt;f.s+=f.v*dt;if(!b.part)b.dirty=true;let guard=0;while(b.fall&&f.s>=b.H&&guard++<3){b.dirty=true;f.s-=b.H;const j=f.j-1,at={x:b.x,y:j*b.H+3,z:b.z};b.cells.copyWithin(j*16,(j+1)*16,b.ny*16);b.hp.copyWithin(j*16,(j+1)*16,b.ny*16);b.lay.splice(j,1);b.ny--;b.y=b.ny*b.H;f.j=Math.max(1,j);f.v*=.8;play('crumble',at,1.2,130,.8,.08);
    for(let i=0;i<9;i++){const a=Math.random()*6.283,r=b.w*.52;emit(DUST,b.x+Math.cos(a)*r,at.y,b.z+Math.sin(a)*r,Math.cos(a)*(8+Math.random()*9),2+Math.random()*4,Math.sin(a)*(8+Math.random()*9),9,4.5,2.4);if(i<4)toss(b.x+Math.cos(a)*r*1.05,at.y,b.z+Math.sin(a)*r*1.05,Math.cos(a)*(4+Math.random()*9),2+Math.random()*4,Math.sin(a)*(4+Math.random()*9),1.4+Math.random()*2.4)}
    for(let q=0;q<b.ny*16;q++)b.hp[q]=Math.min(b.hp[q],.55+Math.random()*.4);if(b.ny<=1||f.v<3||Math.random()<.13){b.fall=null;b.check=b.ny>1}}}
-const roofAt=(x,z)=>{if(!w.grid)return Math.abs(z)>50?30.1:0;let top=0;const B=town().blockAt(x,z);if(B&&inQuad(B.pad,x,z))top=.28;const i=Math.floor(x/HS+HN/2),k=Math.floor(z/HS+HN/2),L=i>=0&&k>=0&&i<HN&&k<HN&&w.grid[i*HN+k];if(L)for(const b of L){if(b.y<=top||Math.abs(turnX(b,x,z))>=b.w/2||Math.abs(turnZ(b,x,z))>=b.d/2)continue;if(!b.cells){top=b.y;continue}for(let j=b.ny-1;j>=0;j--)if(b.cells[cellAt(b,x,(j+.5)*b.H,z)]){top=Math.max(top,(j+1)*b.H);break}}return top};
+const roofAt=(x,z)=>{if(!w.grid)return Math.max(0,landH(x,z));let top=0;const B=town().blockAt(x,z);if(B&&inQuad(B.pad,x,z))top=.28;const i=Math.floor(x/HS+HN/2),k=Math.floor(z/HS+HN/2),L=i>=0&&k>=0&&i<HN&&k<HN&&w.grid[i*HN+k];if(L)for(const b of L){if(b.y<=top||Math.abs(turnX(b,x,z))>=b.w/2||Math.abs(turnZ(b,x,z))>=b.d/2)continue;if(!b.cells){top=b.y;continue}for(let j=b.ny-1;j>=0;j--)if(b.cells[cellAt(b,x,(j+.5)*b.H,z)]){top=Math.max(top,(j+1)*b.H);break}}return top};
 // the nearest spot on the roof of a building, a little away from its edge
 const ontoRoof=(b,x,z,m)=>{const u=Math.max(-b.w/2+m,Math.min(b.w/2-m,turnX(b,x,z))),v=Math.max(-b.d/2+m,Math.min(b.d/2-m,turnZ(b,x,z)));return[b.x+u*b.c-v*b.s,b.z+u*b.s+v*b.c]};
 let gunFall=0;
@@ -1750,15 +1900,13 @@ function cityStep(dt){stir=0;if(!w.grid||!parked)return;traffic(dt);
  const g=roofAt(gun.position.x,gun.position.z);if(gun.position.y>g+.05){gunFall+=9.81*dt;gun.position.y=Math.max(g,gun.position.y-gunFall*dt)}else gunFall=0}
 let clock4=0;
 let bedrock=null;
-function thin(){if(w.map==='tower')thinWoods();if(plain&&bedrock)bedrock.position.y=LOW-.52;if(landMesh&&w.map==='tower')for(const o of landMesh){const b=o.geometry.boundingSphere;o.visible=Math.hypot(b.center.x*o.scale.x+o.position.x-cam.position.x,b.center.z*o.scale.z+o.position.z-cam.position.z)<b.radius+8200&&!plain}
+function thin(){if(gorgeKit&&w.map==='bridge'){gorgeLand.forEach(o=>{const b=o.geometry.boundingSphere;o.far=b.center.distanceTo(cam.position)-b.radius});gorgeLand.sort((a,b)=>a.far-b.far).forEach((o,i)=>o.renderOrder=i+1);for(const m of gorgeKit)if(m.twin){const d=Math.max(Math.abs(cam.position.x-m.position.x),Math.abs(cam.position.z-m.position.z)),near=d<m.near+m.SZ*.5;m.visible=near;m.twin.visible=!near&&d<5200;m.twin.count=d>2400?Math.ceil(m.count*.6):m.count}if(plain&&!gorgeKit[0].material.vertexColors){const c=gorgeKit[0].material;gorgeKit.forEach(o=>{if(o.geometry.attributes.bake){o.material.vertexColors=true;o.material.needsUpdate=true}})}}if(w.map==='tower')thinWoods();if(plain&&bedrock)bedrock.position.y=LOW-.52;if(landMesh&&w.map==='tower')for(const o of landMesh){const b=o.geometry.boundingSphere;o.visible=Math.hypot(b.center.x*o.scale.x+o.position.x-cam.position.x,b.center.z*o.scale.z+o.position.z-cam.position.z)<b.radius+8200&&!plain}
  if(woods&&w.map==='tower')for(const m of woods)if(m.twin){const d=Math.max(Math.abs(cam.position.x-m.position.x),Math.abs(cam.position.z-m.position.z)),near=d<m.near;m.visible=near;m.twin.visible=!near&&d<3100+m.SZ*.5;m.twin.count=d>1900?Math.ceil(m.count*.42):d>1150?Math.ceil(m.count*.68):m.count}
  if(parked&&parked.far){const d=Math.hypot(cam.position.x,cam.position.y,cam.position.z);parked.mesh.visible=d<720;parked.far.visible=!parked.mesh.visible;lamps.mesh.visible=d<1100}}
 function buildScenery(){regrow();remove(scenery);scenery=[];const put=(w_,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w_,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;scene.add(o);scenery.push(o)},tiles=(a,b)=>{const u=scenery[scenery.length-1].geometry.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*a,u.getY(i)*b)},std=(map,color='#fff',metalness=0,roughness=.9)=>new THREE.MeshStandardMaterial({map,color,metalness,roughness});
- const city=w.map==='tower';{const m=std(TEX.grass,city?'#6c7a55':'#fff');put(21000,1,21000,0,city?LOW-14:-1,0,m);if(city){bedrock=scenery[scenery.length-1];bedrock.renderOrder=3}tiles(2.1,2.1)}if(city){GFX.uZone.value=aerial();const F=fieldMeshes();GFX.uRows.value=rowTex;GFX.uSoil.value=soilTex;for(const o of F){scene.add(o);scenery.push(o)}for(const m of [...forest(),mountains()]){scene.add(m);scenery.push(m)}suburb()}
- for(const b of w.solid){if(b.cliff){cliff(b);put(b.w,.6,b.d,0,b.y+.3,b.z,std(TEX.grass));tiles(2.5,2.5);put(14,.3,b.d,0,b.y+.7,b.z,std(TEX.road));tiles(1,2.5)}
-  }
+ const city=w.map==='tower';if(city){const m=std(TEX.grass,'#6c7a55');put(21000,1,21000,0,LOW-14,0,m);bedrock=scenery[scenery.length-1];bedrock.renderOrder=3;tiles(2.1,2.1)}if(city){GFX.uZone.value=aerial();const F=fieldMeshes();GFX.uRows.value=rowTex;GFX.uSoil.value=soilTex;for(const o of F){scene.add(o);scenery.push(o)}for(const m of [...forest(),mountains()]){scene.add(m);scenery.push(m)}suburb()}
  if(city)raiseCity();else parked=lamps=rubble=null;
- if(!city){river();for(let i=0;i<90;i++){const r=3+R()*9;put(r,r*.8,r,(R()-.5)*600,r*.2,(R()<.5?-1:1)*(40+R()*12),std(TEX.concrete,'#7d6a55'))}}}
+ if(!city){for(const o of gorge()){scene.add(o);scenery.push(o)}regrow()}}
 let w,left,phase,plane,shots,rods=[],balls=[],craft,clock,cool,gcool;const keys={};
 // ---------- keyboard and gamepad ----------
 // every action has one gamepad binding and one key per player. b7 = button 7, a2+ = axis 2 pushed to the positive side
@@ -1910,8 +2058,8 @@ let paused=false,menuOpen=false;
 const say=t=>$('msg').textContent=t,bot=side=>GAME.mode===(side==='def'?'attack':'defend');
 function remove(a){a.forEach(m=>scene.remove(m))}
 function reset(preview){quiet0();letGo();dismiss();shown='';frameNo=0;probeIn=3;if(plane)plane=null;clearFX();cine=null;if(leaving){scene.remove(leaving.m);leaving=null}const key=GAME.map,M=MAPS[key];debris.forEach(d=>scene.remove(d.m));debris=[];if(w){remove(rods);remove(balls);remove(shots);craft&&scene.remove(craft)}
- GFX.uTown.value=key==='tower'?1:0;w=world(key);left={...cfg.arms[key]};if(bot('atk')&&cfg.botPick==='random'){const K=Object.keys(left);for(const k of K)left[k]=0;for(let i=0;i<TOTAL;i++)left[K[Math.random()*K.length|0]]++}plane=craft=null;shots=[];balls=[];
- rods=[key==='tower'?MATS.steel:MATS.worn||(MATS.worn=pbr('oldsteel',{paint:true,metric:.2,rough:1,metal:1,was:[.38,.25]})),broken].map(mt=>{const m=new THREE.InstancedMesh(GEO.steel,mt,w.beams.length);m.castShadow=true;m.frustumCulled=false;scene.add(m);return m});buildPanels();buildScenery();gun.position.set(...MAPS[key].flak);settle0();aim.yaw=Math.PI;aim.pitch=.15;
+ {const T=key==='tower';GFX.uTown.value=T?1:0;GFX.uGorge.value=T?0:1;T?GFX.uBox.value.set(500,425,1024,420):GFX.uBox.value.set(1900,420,4096,640);airDue=2;towerTop=-1}w=world(key);left={...cfg.arms[key]};if(bot('atk')&&cfg.botPick==='random'){const K=Object.keys(left);for(const k of K)left[k]=0;for(let i=0;i<TOTAL;i++)left[K[Math.random()*K.length|0]]++}plane=craft=null;shots=[];balls=[];
+ rods=[key==='tower'?MATS.steel:MATS.worn||(MATS.worn=pbr('oldsteel',{paint:true,metric:.2,rough:1,metal:1,was:[.38,.25],color:'#9b938b'})),broken].map(mt=>{const m=new THREE.InstancedMesh(GEO.steel,mt,w.beams.length);m.castShadow=true;m.frustumCulled=false;scene.add(m);return m});buildPanels();buildScenery();gun.position.set(...MAPS[key].flak);settle0();aim.yaw=Math.PI;aim.pitch=.15;
  weigh(w);for(let i=0;i<2400;i++)step(w,true);if(preview===true){phase='menu';clock=0}else idle()}
 function idle(){phase='idle';
  if(fallen(w))return end('The core is down. Attacker wins.');
@@ -1964,7 +2112,7 @@ function shoot(from,dir,speed,kind){const m=mesh(sph,kind==='flak'?'#222':'#e8e8
 function sees(a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz),n=Math.ceil(d/7),p={x:0,y:0,z:0},close=d-48;for(let i=1;i<n;i++){const t=i/n;p.x=a.x+dx*t;p.y=a.y+dy*t;p.z=a.z+dz*t;if(solidAt(w,p.x,p.y,p.z))return false;if(t*d<close&&inBase(p))return false}return true}
 // rate possible places by how much of the likely approach they overlook within range, and take one of the best
 function lookout(type){const by=plane?Math.atan2(plane.z,plane.x)-Math.PI:0,cb=Math.cos(by),sb=Math.sin(by),T=w.map==='tower',M=MAPS[w.map],spots=[];if(T){for(const b of w.solid){if(b.fall||b.cells&&b.cells.slice((b.ny-1)*16,b.ny*16).some(c=>!c))continue;if(Math.hypot(b.x,b.z)<100||Math.hypot(b.x,b.z)>345||b.y<20||Math.min(b.w,b.d)<11)continue;for(const [u,v] of [[0,0],[-.5,-.5],[.5,.5]]){const [x,z]=ontoRoof(b,b.x+u*b.w*b.c-v*b.d*b.s,b.z+u*b.w*b.s+v*b.d*b.c,5);if(!solidAt(w,x,b.y+1,z)&&!(b.units||[]).some(o=>Math.hypot(b.x+o.x*b.c-o.z*b.s-x,b.z+o.x*b.s+o.z*b.c-z)<4.6))spots.push({x,y:b.y,z})}}}
- else for(let x=-260;x<=260;x+=40)for(const z of [-150,-105,-64,64,105,150])spots.push({x,y:30.1,z});
+ else for(let x=-300;x<=300;x+=40)for(const s of [-1,1])for(const o of [9,34,70,120]){const K=wallAt(x,s,wall9),z=centre(x)+s*(K[8]+o)/leanOf(x),y=landH(x,z);if(roadGap(x,z)<8||Math.abs(x)<13&&Math.abs(z)<200||Math.abs(landH(x+3,z)-y)+Math.abs(landH(x,z+3)-y)>1.5||canopy(x,z))continue;spots.push({x,y,z})}
  const way=[],end=M.target;for(const z of [-190,0,190])for(let i=1;i<=9;i++){const t=.42+i*.062;const x=-1500*(1-t)-24*t,z1=z*(1-t);way.push([{x:x*cb-z1*sb,y:(M.spawn-end[1])*1500*(1-t)/M.far+end[1],z:x*sb+z1*cb},t])}
  for(const s1 of spots){const eye={x:s1.x,y:s1.y+3,z:s1.z};let got=0,all=0;for(const [p,t] of way){const d=Math.hypot(p.x-eye.x,p.y-eye.y,p.z-eye.z),v=d<540?1+(1-d/540):.25;all+=1.6;if(sees(eye,p))got+=v}const stay=Math.hypot(s1.x-gun.position.x,s1.z-gun.position.z)<3?.05:0;s1.score=got/all+stay+Math.random()*.07}
  spots.sort((a,b)=>b.score-a.score);const top=spots.slice(0,7);return top[Math.random()*top.length|0]}
@@ -2024,13 +2172,13 @@ function fireAA(){if(cool>0)return;cool=.12;const d=aimDir(),eye=new THREE.Vecto
  point=eye.clone().addScaledVector(d,plane?eye.distanceTo(V(plane)):400),from=gun.position.clone().add(new THREE.Vector3(0,1.9,0)).addScaledVector(d,4);shoot(from,point.sub(from),800,'flak')}
 function under(e,list=scenery.filter(o=>!o.isInstancedMesh)){const r=cv.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);return ray.intersectObjects(list)[0]||null}
 function place(hit){if(!hit)return;const p=hit.point.clone(),n=hit.face?hit.face.normal:UP;
- if(Math.abs(n.y)<.6){const b=solidAt(w,p.x-n.x*.6,p.y,p.z-n.z*.6)||solidAt(w,p.x+n.x*.6,p.y,p.z+n.z*.6)||solidAt(w,p.x-n.x*.3,.5,p.z-n.z*.3);if(!b||b.cliff)return say('Too steep for the AA gun. Pick flat ground or a roof.');[p.x,p.z]=ontoRoof(b,p.x,p.z,4);p.y=roofAt(p.x,p.z)}
- if(w.map!=='tower'&&p.y<6)return say('The AA gun cannot stand in the river.');if(canopy(p.x,p.z))return say('Trees or a house are in the way there. Pick open ground, a street or a city roof.');if(w.grid&&solidAt(w,p.x,.5,p.z))p.y=roofAt(p.x,p.z);gun.position.copy(p);gunFall=0;say('AA gun placed. Start the attack when ready.')}
+ if(Math.abs(n.y)<.6){const b=solidAt(w,p.x-n.x*.6,p.y,p.z-n.z*.6)||solidAt(w,p.x+n.x*.6,p.y,p.z+n.z*.6)||solidAt(w,p.x-n.x*.3,.5,p.z-n.z*.3);if(!b||b.cliff)return say(w.map==='tower'?'Too steep for the AA gun. Pick flat ground or a roof.':'Too steep for the AA gun. Pick flatter ground.');[p.x,p.z]=ontoRoof(b,p.x,p.z,4);p.y=roofAt(p.x,p.z)}
+ if(w.map!=='tower'){if(p.y<5)return say('The AA gun cannot stand in the river.');if(roadGap(p.x,p.z)<5)return say('That is the road. Pick a spot beside it.');p.y=landH(p.x,p.z)}if(canopy(p.x,p.z))return say(w.map==='tower'?'Trees or a house are in the way there. Pick open ground, a street or a city roof.':'A tree is in the way there. Pick open ground.');if(w.grid&&solidAt(w,p.x,.5,p.z))p.y=roofAt(p.x,p.z);gun.position.copy(p);gunFall=0;say('AA gun placed. Start the attack when ready.')}
 function pose(){craft.position.copy(V(plane));craft.rotation.set(plane.roll,-plane.yaw,plane.pitch,'YZX');craft.updateMatrixWorld()}
 // where a missile fired now would land: walk along its straight path to the first thing in the way
 function impact(){if(WEAPONS[plane.type].bombs)return fallPoint(new THREE.Vector3(Math.cos(plane.pitch)*Math.cos(plane.yaw),Math.sin(plane.pitch),Math.cos(plane.pitch)*Math.sin(plane.yaw)));const c=Math.cos(plane.pitch),fx=c*Math.cos(plane.yaw),fy=Math.sin(plane.pitch),fz=c*Math.sin(plane.yaw),ox=plane.x+fx*10,oy=plane.y+fy*10,oz=plane.z+fz*10,M=1400;let d=fy<0?Math.min(M,(oy-1)/-fy):M,base=false;
  const h=paneHit(ox,oy,oz,ox+fx*d,oy+fy*d,oz+fz*d);if(h){d=Math.hypot(h.point.x-ox,h.point.y-oy,h.point.z-oz);base=true}
- const X=w.map==='tower'?34:18,Zs=w.map==='tower'?34:60,p={x:0,y:0,z:0};for(let t=0;t<d;t+=4){p.x=ox+fx*t;p.y=oy+fy*t;p.z=oz+fz*t;if(inSolid(p)||p.y<canopy(p.x,p.z)){d=t;base=false;break}if(Math.abs(p.x)<X&&Math.abs(p.z)<Zs&&nearBeam(p,2.5)){d=t;base=true;break}}
+ const X=w.map==='tower'?34:18,Zs=w.map==='tower'?34:125,p={x:0,y:0,z:0};for(let t=0;t<d;t+=4){p.x=ox+fx*t;p.y=oy+fy*t;p.z=oz+fz*t;if(inSolid(p)||p.y<canopy(p.x,p.z)){d=t;base=false;break}if(Math.abs(p.x)<X&&Math.abs(p.z)<Zs&&nearBeam(p,2.5)){d=t;base=true;break}}
  return{p:new THREE.Vector3(ox+fx*d,oy+fy*d,oz+fz*d),d:d+10,base,far:d>=M}}
 // an arrow towards the target whenever it is out of view
 const homeAt=new THREE.Vector3();
@@ -2126,14 +2274,14 @@ function strayed(W,dt){if(bot('atk'))return clock>(plane.ram?170:80)||V(plane).l
 function fly(dt){const W=WEAPONS[plane.type],J=four(plane.type),D=k=>plane.dmg[k]||0;clock+=dt;
  let turn=Math.max(-1,Math.min(1,stick.x+pair('atk','right','left',1.25/cfg.fly))),climb=Math.max(-1,Math.min(1,stick.y+pair('atk','up','down',1.25/cfg.fly)))*(cfg.invFly?-1:1);
  if(bot('atk')){if(W.gun&&!plane.ram&&(!plane.ammo||clock>75)){plane.ram=true;plane.off=0;plane.aim=weakSpot(plane);if(plane.wit)plane.wit.nerve=Math.max(plane.wit.nerve,10);say(`${W.name} is ${plane.ammo?'done waiting':`out of ${W.bombs?'bombs':'missiles'}`} and flies at the ${w.map==='tower'?'tower':'bridge'}!`)}
-  const ram=plane.ram;if(plane.way){const q=plane.way,l=Math.hypot(q.x-plane.x,q.z-plane.z);if(l<Math.max(140,plane.v/W.turn*.55)||(q.x-plane.x)*Math.cos(plane.yaw)+(q.z-plane.z)*Math.sin(plane.yaw)<0&&l<700)plane.way=null}
+  const ram=plane.ram;if(plane.run)gorgeRun(plane);if(plane.way&&!plane.run){const q=plane.way,l=Math.hypot(q.x-plane.x,q.z-plane.z);if(l<Math.max(140,plane.v/W.turn*.55)||(q.x-plane.x)*Math.cos(plane.yaw)+(q.z-plane.z)*Math.sin(plane.yaw)<0&&l<700)plane.way=null}
   // too close to turn onto the target: fly on and come round for another pass, aimed a bit better
-  else if(!W.gun||ram||W.bombs&&plane.ammo===W.gun){const [tx,,tz]=plane.aim,l=Math.hypot(tx-plane.x,tz-plane.z),R=plane.v/W.turn;if(l<R*2.2&&Math.abs(bend(Math.atan2(tz-plane.z,tx-plane.x)-plane.yaw))>1.1){const far=ram?W.bombs?4.6:6:3.2;plane.aim=ram?weakSpot(plane):plane.aim.map((v,n)=>v+(MAPS[w.map].target[n]-v)*.6);plane.way={x:plane.x+Math.cos(plane.yaw)*R*far,y:ram?plane.aim[1]+90:Math.max(plane.y,plane.aim[1]+(W.bombs?0:140)),z:plane.z+Math.sin(plane.yaw)*R*far}}}
+  else if(!plane.run&&(!W.gun||ram||W.bombs&&plane.ammo===W.gun)){const [tx,,tz]=plane.aim,l=Math.hypot(tx-plane.x,tz-plane.z),R=plane.v/W.turn;if(l<R*2.2&&Math.abs(bend(Math.atan2(tz-plane.z,tx-plane.x)-plane.yaw))>1.1){const far=ram?W.bombs?4.6:6:3.2;plane.aim=ram?weakSpot(plane):plane.aim.map((v,n)=>v+(MAPS[w.map].target[n]-v)*.6);plane.way={x:plane.x+Math.cos(plane.yaw)*R*far,y:ram?plane.aim[1]+90:Math.max(plane.y,plane.aim[1]+(W.bombs?0:140)),z:plane.z+Math.sin(plane.yaw)*R*far}}}
   const way=plane.way,[ax,ay,az]=way?[way.x,way.y,way.z]:plane.aim,x=ax-plane.x,y=ay-plane.y,z=az-plane.z,d=Math.hypot(x,z),e=Math.atan2(z,x)-plane.yaw,a=Math.atan2(Math.sin(e),Math.cos(e)),pe=Math.atan2(y,d)-plane.pitch;
   if(plane.type==='f16'&&!way&&!ram){if(d<240&&!plane.off)plane.off=Math.sin(Math.atan2(gun.position.z-plane.z,gun.position.x-plane.x)-plane.yaw)>0?-1:1;else if(d>700)plane.off=0}const away=W.gun&&!way&&!ram&&(plane.off||W.bombs&&d<150);const gone=bend(Math.atan2(plane.z,plane.x)-plane.yaw);turn=away?plane.off&&Math.abs(gone)>.5?(d<420&&Math.abs(gone)>2?plane.off:Math.sign(gone)):0:Math.max(-1,Math.min(1,a*4));climb=away?plane.off?Math.max(-1,Math.min(1,(.22*(plane.y<ay+130)-plane.pitch)*5)):1:Math.max(-1,Math.min(1,pe*5));if(W.gun&&!ram&&d<540&&!way&&!away&&Math.abs(a)<(d<450?.1:.05))keys[' ']=true;else keys[' ']=false;
   // bombing run: hold height over the target and start the row just before it
   if(W.bombs&&!ram){const c=Math.cos(plane.yaw),s2=Math.sin(plane.yaw),h=fallPoint(new THREE.Vector3(c*Math.cos(plane.pitch),Math.sin(plane.pitch),s2*Math.cos(plane.pitch))).p,s=(ax-h.x)*c+(az-h.z)*s2;turn=d>260||way?Math.max(-1,Math.min(1,a*3)):0;climb=Math.max(-1,Math.min(1,(Math.max(-.32,Math.atan2(MAPS[w.map].level-plane.y,420))-plane.pitch)*4));keys[' ']=plane.ammo<W.gun||!way&&s<58&&s>-40&&Math.abs(a)<.5}
-  [turn,climb]=dodge(plane,turn,climb,way?1e4:d,dt);if(W.gun&&(!ram||way))[turn,climb]=clear(plane,turn,climb)}
+  if(plane.run&&plane.y>172)climb=overHills(plane,climb,20);if(!plane.run){[turn,climb]=dodge(plane,turn,climb,way?1e4:d,dt);if(W.gun&&(!ram||way))[turn,climb]=clear(plane,turn,climb);if(way||W.gun&&!ram||d>420||Math.abs(a)>.3)climb=overHills(plane,climb,W.bombs?60:38)}}
  plane.expert=cfg.flight==='expert'&&!bot('atk');plane.rud=Math.max(-1,Math.min(1,rudA.x+yawDrag.gun+pair('atk','yawR','yawL',1.2/cfg.fly)))*(bot('atk')?0:1);
  const f=motion(plane,craft,W,turn,climb,dt);
  if((keys[' ']||keys.tap||!bot('atk')&&pushed('atk','fire'))&&plane.ammo>0&&gcool<=0){keys.tap=false;gcool=W.bombs?.13:1;plane.ammo--;if(W.bombs)release(f);else{shoot(V(plane).addScaledVector(f,10),f.clone(),350,'aam');play('launch',plane,2.55,90,1,.05)}}
@@ -2153,16 +2301,23 @@ function fly(dt){const W=WEAPONS[plane.type],J=four(plane.type),D=k=>plane.dmg[k
 const PILOT={missile:{span:1.05,turnIn:1100,press:300,beat:.85,size:4},f16:{span:1.05,turnIn:1100,press:430,beat:.8,size:7},b17:{span:.5,turnIn:1400,press:620,beat:1.8,size:17}};
 const POINTS=['north','north-east','east','south-east','south','south-west','west','north-west'],degrees=yaw=>((yaw*57.29578+90)%360+360)%360,pointOf=yaw=>POINTS[Math.round(degrees(yaw)/45)%8];
 // picks the way in where the gun sees the plane least: behind buildings, behind the tower, or low over the roofs
+// fly through the canyon: aim at the middle of the river a little way ahead, low between the walls, and turn in at the bridge
+function gorgeRun(P){const s=P.run,x=P.x-s*(P.type==='missile'?250:210),a=Math.abs(P.x),low=82+12*Math.sin(P.x*.004);if(a<330||P.x*s<0){P.run=0;P.way=null;return}const lined=Math.abs(P.z-centre(P.x))*leanOf(P.x)<62;if(a<950&&P.y>134&&!lined){P.run=0;P.way=null;return}P.way={x:a>1750?s*1700:x,y:a>1750?330:a>1350?low+(a-1350)*.45:low,z:centre(a>1750?s*1700:x)};if(!lined&&P.y>140)P.way.y=Math.max(P.way.y,landH(P.x,P.z)+70,landH(P.x-s*200,P.z)+70)}
+// never fly into a hill: look ahead along the path and pull up in time
+function overHills(P,climb,room){if(w.map==='tower')return climb;const c=Math.cos(P.yaw),s=Math.sin(P.yaw);for(const t of [.5,1.1,1.9,2.8]){const d=P.v*t,g=landH(P.x+c*d,P.z+s*d),y=P.y+(Math.sin(P.pitch)*P.v+P.vs)*t;if(y<g+room)return y<g+room*.4?1:Math.max(climb,.7)}return climb}
 function approach(P){const K=PILOT[P.type],T=w.map==='tower',b0=Math.atan2(P.z,P.x),R0=Math.hypot(P.x,P.z),R=Math.min(K.turnIn,R0*.6),g=jet()?null:{x:gun.position.x,y:gun.position.y+3,z:gun.position.z},q={x:0,y:0,z:0};let best=1e9,way=null;
  for(let i=-4;i<=4;i++)for(const low of P.type==='missile'||P.type==='f16'?[0,1]:[0]){const b=b0+K.span*i/4,at={x:Math.cos(b)*R,z:Math.sin(b)*R,y:low?(T?155:95):P.aim[1]+(P.y-P.aim[1])*R/R0};let c=Math.abs(i)*.15+Math.random()*1.6;
-  // the ground guards both ends of the bridge, so come in over the ravine
+  // the ground guards both ends of the bridge, so come in over the canyon
   if(!T)c+=Math.max(0,Math.abs(Math.sin(b))-.72)*60;
+  if(!T&&low)continue;
   if(g)for(let n=0;n<14;n++){const [a,z,t]=n<5?[P,at,n/5]:[at,{x:P.aim[0],y:P.aim[1],z:P.aim[2]},(n-5)/9.6];q.x=a.x+(z.x-a.x)*t;q.y=a.y+(z.y-a.y)*t;q.z=a.z+(z.z-a.z)*t;const d=Math.hypot(q.x-g.x,q.y-g.y,q.z-g.z);if(d<2000&&sees(g,q))c+=d<1200?1:.5}
   if(c<best){best=c;way=at}}
+ // every other fighter or missile takes the canyon
+ if(!T&&(P.type==='missile'||P.type==='f16')&&Math.random()<.5){P.run=P.x>0?1:-1;return{x:P.run*1700,y:330,z:centre(P.run*1700)}}
  return way}
 // out of missiles or bombs: the plane itself is the last weapon. It aims for a standing beam where the structure is already weakest
 function weakSpot(P){const T=w.map==='tower',l=Math.hypot(P.x,P.z)||1,mid=b=>{const p=w.nodes[b.a],q=w.nodes[b.b];return[(p.x+q.x)/2,(p.y+q.y)/2,(p.z+q.z)/2]},gone=w.beams.filter(b=>b.dead&&!b.ghost).map(b=>{const p=w.nodes[b.a],q=w.nodes[b.b];return[(p.sx+q.sx)/2,(p.sy+q.sy)/2,(p.sz+q.sz)/2]});let best=-1e9,at=MAPS[w.map].target;
- for(const b of w.beams){if(b.dead||b.ghost)continue;const m=mid(b);if(T&&(m[1]<130||m[1]>330||b.rest<18||Math.abs(w.nodes[b.a].y-w.nodes[b.b].y)<15))continue;let c=Math.random()*1.2+(m[0]*P.x+m[2]*P.z)/l/(T?22:14)+(T?(330-m[1])/260:b.s*.25);for(const g of gone)if(Math.hypot(g[0]-m[0],g[1]-m[1],g[2]-m[2])<32)c+=.45;if(c>best){best=c;at=m}}
+ for(const b of w.beams){if(b.dead||b.ghost)continue;const m=mid(b);if(!T&&(Math.abs(m[2])>58||m[1]<98)||T&&(m[1]<130||m[1]>330||b.rest<18||Math.abs(w.nodes[b.a].y-w.nodes[b.b].y)<15))continue;let c=Math.random()*1.2+(m[0]*P.x+m[2]*P.z)/l/(T?22:14)+(T?(330-m[1])/260:b.s*.25);for(const g of gone)if(Math.hypot(g[0]-m[0],g[1]-m[1],g[2]-m[2])<32)c+=.45;if(c>best){best=c;at=m}}
  const miss=T?5:3.5;return at.map(v=>v+(Math.random()-.5)*2*miss)}
 // looks out for rounds about to hit and for the defending jet behind it, and turns the wanted course into jinks and breaks
 function dodge(P,turn,climb,d,dt){const K=PILOT[P.type],W=WEAPONS[P.type],T=w.map==='tower',e=P.wit||(P.wit={heat:0,beat:0,x:Math.random()<.5?-1:1,y:0,hold:0,hx:1,hy:1,nerve:18,tail:false}),c=Math.cos(P.pitch),vx=c*Math.cos(P.yaw)*P.v,vy=Math.sin(P.pitch)*P.v+P.vs,vz=c*Math.sin(P.yaw)*P.v,rx=-Math.sin(P.yaw),rz=Math.cos(P.yaw);
@@ -2180,13 +2335,13 @@ function dodge(P,turn,climb,d,dt){const K=PILOT[P.type],W=WEAPONS[P.type],T=w.ma
  if(e.hold>0){turn+=(e.hx-turn)*k;climb+=(e.hy*.9-climb)*k}
  else if(e.heat>0&&(!W.bombs||e.tail)){turn+=(lim(turn*.5+e.x*.9)-turn)*k;climb+=(lim(climb*.5+e.y*.8)-climb)*k}else return[turn,climb];
  // never dodge into the ground, a roof or a stall
- const floor=W.bombs&&!P.ram&&d<1e4?MAPS[w.map].level*.92:T?140:62;if(P.y+vy*2.8<floor)climb=P.y+vy<floor?1:.6;else if(P.pitch>.5||P.y>MAPS[w.map].spawn*1.25)climb=Math.min(climb,-.4);else if(P.pitch<-.5)climb=Math.max(climb,.4);
+ const floor=W.bombs&&!P.ram&&d<1e4?MAPS[w.map].level*.92:T?140:d<700?40:190;if(P.y+vy*2.8<floor)climb=P.y+vy<floor?1:.6;else if(P.pitch>.5||P.y>MAPS[w.map].spawn*1.25)climb=Math.min(climb,-.4);else if(P.pitch<-.5)climb=Math.max(climb,.4);
  return[turn,climb]}
 // fighters and bombers do not want to hit the tower or the bridge: look ahead and swing past it
 function clear(P,turn,climb){const c=Math.cos(P.pitch),fx=c*Math.cos(P.yaw),fy=Math.sin(P.pitch),fz=c*Math.sin(P.yaw);for(const m of [40,90,150,220]){const q={x:P.x+fx*m,y:P.y+fy*m,z:P.z+fz*m};if(inBase(q,22)||inSolid(q)){const side=bend(Math.atan2(P.z,P.x)-P.yaw);return[side>0?1:-1,q.y<w.nodes[w.core].y-60?Math.max(climb,.3):1]}}return[turn,climb]}
 // ---------- the defender's F-16 ----------
 const ALLY={...WEAPONS.f16,v:150};let guard=null,escort=null,downFor=0,ccool=0;const lost=new THREE.Vector3(),jet=()=>GAME.defence==='jet';
-const orbitOf=()=>w.map==='tower'?{r:215,y:485}:{r:190,y:185};
+const orbitOf=()=>w.map==='tower'?{r:215,y:485}:{r:430,y:360};
 // appears on a circle above the target, already banked into the turn
 function enlist(){dismiss();const R=orbitOf(),a=Math.random()*6.283;guard={type:'f16',x:Math.cos(a)*R.r,y:R.y,z:Math.sin(a)*R.r,v:ALLY.v,hp:ALLY.hp,pitch:0,yaw:a+Math.PI/2,roll:.55,q:0,vs:0,ct:0,cc:0,dmg:{},burn:{},ammo:0,auto:true,wob:Math.random()*9};
  escort=model('f16');for(const o of escort.children)if(o.userData.zone==='fin'&&o.userData.loose){o.material=o.material.clone();o.material.color.set('#2f6fb3')}escort.userData.tint='blue';scene.add(escort);seat(guard,escort);downFor=0}
@@ -2197,8 +2352,8 @@ function patrol(P){const R=orbitOf(),a=Math.atan2(P.z,P.x),d=Math.hypot(P.x,P.z)
 // bot pilot: fly to where the target will be, pull away from anything solid, fire when lined up
 function hunt(P){const c=Math.cos(plane.pitch),vx=c*Math.cos(plane.yaw)*plane.v,vy=Math.sin(plane.pitch)*plane.v+plane.vs,vz=c*Math.sin(plane.yaw)*plane.v,d=Math.hypot(plane.x-P.x,plane.y-P.y,plane.z-P.z),t=d>700?Math.min(4,d/300):d/900,x=plane.x+vx*t-P.x,y=plane.y+vy*t-P.y,z=plane.z+vz*t-P.z;
  const e=bend(Math.atan2(z,x)-P.yaw)+.03*Math.sin(clock*1.9+P.wob),pe=Math.atan2(y,Math.hypot(x,z))-P.pitch+.03*Math.sin(clock*1.3+P.wob*2);let turn=lim(e*3.2),climb=lim(pe*5);
- const k=Math.cos(P.pitch),f=[k*Math.cos(P.yaw),Math.sin(P.pitch),k*Math.sin(P.yaw)];for(const m of [50,100,160,230]){const q={x:P.x+f[0]*m,y:P.y+f[1]*m,z:P.z+f[2]*m};if(q.y<30+m*.12||inSolid(q)||inBase(q,26)){climb=1;if(inBase(q,26)&&q.y<w.nodes[w.core].y-20)turn=bend(Math.atan2(P.z,P.x)-P.yaw)>0?1:-1;break}}
- const near={b17:110}[plane.type]||80;if(d<near){climb=plane.y>P.y+8?-1:1;if(P.y<90)climb=1}return[turn,climb,d>near&&d<620&&Math.abs(e)<.05&&Math.abs(pe)<.05]}
+ const k=Math.cos(P.pitch),f=[k*Math.cos(P.yaw),Math.sin(P.pitch),k*Math.sin(P.yaw)];for(const m of [50,100,160,230]){const q={x:P.x+f[0]*m,y:P.y+f[1]*m,z:P.z+f[2]*m};if(q.y<(w.map==='tower'?0:landH(q.x,q.z))+30+m*.12||inSolid(q)||inBase(q,26)){climb=1;if(inBase(q,26)&&q.y<w.nodes[w.core].y-20)turn=bend(Math.atan2(P.z,P.x)-P.yaw)>0?1:-1;break}}
+ const near={b17:110}[plane.type]||80;if(d<near){climb=plane.y>P.y+8?-1:1;if(P.y<(w.map==='tower'?90:landH(P.x,P.z)+70))climb=1}return[turn,climb,d>near&&d<620&&Math.abs(e)<.05&&Math.abs(pe)<.05]}
 const tracer=new THREE.MeshBasicMaterial({color:'#ffe2a0'}),FORE=new THREE.Vector3(1,0,0),ROUND=900;
 function cannon(P,f,spread){if(ccool>0)return;ccool=Math.max(ccool,-.045)+.05;const v=new THREE.Vector3(f.x+rnd(spread),f.y+rnd(spread),f.z+rnd(spread)).normalize(),m=new THREE.Mesh(box,tracer);m.scale.set(7,.13,.13);m.quaternion.setFromUnitVectors(FORE,v);m.position.set(P.x,P.y,P.z).addScaledVector(v,9);m.u={v:v.multiplyScalar(ROUND),kind:'cannon',life:1.25};scene.add(m);shots.push(m);play('gun',P,.3,70,1.9,.045);emit(FIRE,P.x+f.x*8,P.y+f.y*8,P.z+f.z*8,f.x*P.v,f.y*P.v,f.z*P.v,.55,.07,.4)}
 function fall(text){const P=guard,C=escort;C.updateMatrixWorld();scene.remove(C);lost.set(P.x,P.y,P.z);play('down',P,1.5,650,1,.05,.5);burst(FIRE,P,24,18,2.6,1.2,2);burst(SMOKE,P,14,10,2.8,5,2.2);burst(SPARK,P,20,30,.3,1.4,0,6);guard=escort=null;scatter(parts(P),C,true,2,true);w.awake=2;w.loose=true;downFor=5;shown='';if(text)say(text)}
@@ -2244,10 +2399,10 @@ function slider(id){const el=$(id),nub=el.querySelector('.nub'),word=el.querySel
 // free camera: stick moves, dragging the view looks around, pinch or wheel goes forward and back
 const roam={p:new THREE.Vector3(),yaw:0,pitch:0,set:false,on:false,t:1,from:new THREE.Vector3(),q:new THREE.Quaternion(),fov:55},walk=joystick('walk',v=>ease1(v,.1,1.4)),rise=(()=>{const el=$('lift'),nub=el.querySelector('.nub'),st={y:0,id:null},show=px=>nub.style.transform=px?`translateY(${px}px)`:'',move=e=>{const r=el.getBoundingClientRect(),K=(r.height-r.width)/2,y=Math.max(-1,Math.min(1,(r.top+r.height/2-e.clientY)/K));show(-y*K);st.y=ease1(y,.1,1.3)};
  st.free=()=>{st.y=0;st.id=null;show(0)};el.onpointerdown=e=>{e.preventDefault();if(st.id!==null)return;st.id=e.pointerId;el.setPointerCapture(e.pointerId);move(e)};el.onpointermove=e=>{if(e.pointerId===st.id)move(e)};el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{if(e.pointerId===st.id)st.free()};return st})();
-const heading2=(o=new THREE.Vector3())=>o.set(Math.cos(roam.pitch)*Math.cos(roam.yaw),Math.sin(roam.pitch),Math.cos(roam.pitch)*Math.sin(roam.yaw)),lookBy=(x,y)=>{roam.yaw-=x*.0042;roam.pitch=Math.max(-1.5,Math.min(.6,roam.pitch+y*.0042))},floorAt=(x,z)=>{const b=solidAt(w,x,.5,z);return(b?roofAt(x,z):w.map==='tower'?canopy(x,z):0)+3};
+const heading2=(o=new THREE.Vector3())=>o.set(Math.cos(roam.pitch)*Math.cos(roam.yaw),Math.sin(roam.pitch),Math.cos(roam.pitch)*Math.sin(roam.yaw)),lookBy=(x,y)=>{roam.yaw-=x*.0042;roam.pitch=Math.max(-1.5,Math.min(.6,roam.pitch+y*.0042))},floorAt=(x,z)=>{if(w.map!=='tower')return Math.max(0,landH(x,z))+3;const b=solidAt(w,x,.5,z);return(b?roofAt(x,z):canopy(x,z))+3};
 // one step, kept inside the map, out of buildings and above the ground
-function roamBy(dx,dy,dz){const T=w.map==='tower',L=T?1000:420,p=roam.p,go=(x,z)=>{x=Math.max(-L,Math.min(L,x));z=Math.max(-L,Math.min(L,z));const f=floorAt(x,z);if(p.y<f){if(f-p.y>14)return false;p.y=f}p.x=x;p.z=z;return true};
- p.y=Math.max(floorAt(p.x,p.z),Math.min(T?800:400,p.y+dy));if(!go(p.x+dx,p.z+dz)){go(p.x+dx,p.z);go(p.x,p.z+dz)}}
+function roamBy(dx,dy,dz){const T=w.map==='tower',L=1000,p=roam.p,go=(x,z)=>{x=Math.max(-L,Math.min(L,x));z=Math.max(-L,Math.min(L,z));const f=floorAt(x,z);if(p.y<f){if(f-p.y>14)return false;p.y=f}p.x=x;p.z=z;return true};
+ p.y=Math.max(floorAt(p.x,p.z),Math.min(800,p.y+dy));if(!go(p.x+dx,p.z+dz)){go(p.x+dx,p.z);go(p.x,p.z+dz)}}
 function freeCam(dt){if(!roam.set){const v=MAPS[w.map].view;roam.p.set(v[0],v[1],v[2]);roam.yaw=Math.atan2(v[5]-v[2],v[3]-v[0]);roam.pitch=Math.atan2(v[4]-v[1],Math.hypot(v[3]-v[0],v[5]-v[2]));roam.set=true}
  if(!roam.on){roam.on=true;roam.t=0;roam.from.copy(cam.position);roam.q.copy(cam.quaternion);roam.fov=cine&&cine.fov||cam.fov;cine=null;if(roam.p.y<floorAt(roam.p.x,roam.p.z))roam.p.y=floorAt(roam.p.x,roam.p.z)}
  const K=(a,b)=>keyAct('def',a)-keyAct('def',b),J=(a,b)=>curved(padAct('def',a)-padAct('def',b),1.4),f=lim(walk.y+K('up','down')+J('cF','cB')),r=lim(walk.x+K('right','left')+J('cR','cL')),u=lim(rise.y+K('yawR','yawL')+J('cU','cD')),lx=J('right','left'),ly=J('up','down'),v=(28+Math.max(0,roam.p.y)*.55)*dt,c=Math.cos(roam.yaw),s=Math.sin(roam.yaw);
@@ -2296,7 +2451,7 @@ function ruins(){if(w.lean)return w.nodes.filter(n=>n.i%3===0||n.i===w.core);con
 function frameUp(P,az,el){const A=RW/RH,W=widen(A);const d=cineDir(az,el),r=new THREE.Vector3(-Math.sin(az),0,Math.cos(az)),u=new THREE.Vector3().crossVectors(r,d);if(u.y<0)u.negate();const q=P.map(p=>[p.x*r.x+p.z*r.z,p.x*u.x+p.y*u.y+p.z*u.z,p.x*d.x+p.y*d.y+p.z*d.z]),lo=[0,1,2].map(i=>Math.min(...q.map(a=>a[i]))),hi=[0,1,2].map(i=>Math.max(...q.map(a=>a[i]))),c=[0,1,2].map(i=>(lo[i]+hi[i])/2);
  const dist=Math.max(...q.map(a=>Math.max((Math.abs(a[1]-c[1])+4)/(TAN*W),(Math.abs(a[0]-c[0])+4)/(TAN*W*A))+a[2]-c[2]))*1.12;
  return{at:new THREE.Vector3().addScaledVector(r,c[0]).addScaledVector(u,c[1]).addScaledVector(d,c[2]),dist:Math.max(34,Math.min(1100,w.lean?dist*1.28:dist))}}
-const inBase=(p,m=0)=>{const T=w.map==='tower';return Math.abs(p.x)<(T?25:9)+m&&Math.abs(p.z)<(T?25:52)+m&&p.y>(T?0:27)-m&&p.y<w.nodes[w.core].y+(T?3:14)+m};
+const inBase=(p,m=0)=>{const T=w.map==='tower';if(!T){const z=Math.abs(p.z);return Math.abs(p.x)<6.2+4.3*Math.max(0,138-p.y)/72+m*.7&&z<112+m&&p.y<w.nodes[w.core].y+4+m&&p.y>(z>84?72:62+59*(1-z*z/6400))-m}return Math.abs(p.x)<25+m&&Math.abs(p.z)<25+m&&p.y>-m&&p.y<w.nodes[w.core].y+3+m};
 // how much scenery hides the scene from there
 function hiddenBy(P,az,el){const g=frameUp(P,az,el),eye=g.at.clone().addScaledVector(cineDir(az,el),g.dist);if(eye.y<4||inSolid(eye))return 9;let n=inBase(eye,14)?6:0;if(w.lean){const c=w.nodes[w.core],a=c.x-c.sx,b=c.z-c.sz,l=Math.hypot(a,b);if(l>12)n+=5*Math.abs(Math.cos(az)*a+Math.sin(az)*b)/l;if(eye.y<130)n+=(130-eye.y)*.03;n+=Math.max(0,el-.6)*3}for(let i=0;i<14;i++){const p=P[(i*P.length/14)|0];for(let k=1;k<30;k++){const t=.03+k/31*.97;tmp.set(p.x+(eye.x-p.x)*t,p.y+1.5+(eye.y-p.y)*t,p.z+(eye.z-p.z)*t);if(inSolid(tmp)){n++;break}if(!inBase(p)&&inBase(tmp)){n+=.6;break}}}return n}
 function direct(dt){const home=phase==='idle'||cine&&cine.home,v=MAPS[w.map].view;let P=home?[]:ruins();
@@ -2327,9 +2482,9 @@ const ABOUT={missile:'Turns fairly well. One big explosion.',f16:'Turns fast. Fi
  BRIEF={attack:'You fly the attack and the bot defends.',defend:'You defend and the bot attacks.',two:'One player attacks, the other defends, on the same screen.'},WITH={attack:'Bot uses',defend:'You use',two:'Defender uses'},
  WHOSE={attack:'Your weapons',defend:"The bot's weapons",two:"The attacker's weapons"},pics={};
 // pictures of the real models, drawn once
-function picture(type){if(pics[type])return pics[type];bakeSky();GFX.uTown.value=0;const held=[GFX.uRefl.value,GFX.uScat.value,GFX.uRefr.value];GFX.uRefl.value=GFX.uScat.value=GFX.uRefr.value=0;const W=640,H=300,sc=new THREE.Scene(),m=model(type),L=type==='f16'?17:type==='b17'?29:6.4;sc.add(m,new THREE.HemisphereLight(0xdfeaff,0x6a665c,.95));const l=new THREE.DirectionalLight(0xffe9cc,1);l.position.set(3,6,5);sc.add(l);
+function picture(type){if(pics[type])return pics[type];bakeSky();GFX.uTown.value=GFX.uGorge.value=0;const held=[GFX.uRefl.value,GFX.uScat.value,GFX.uRefr.value];GFX.uRefl.value=GFX.uScat.value=GFX.uRefr.value=0;const W=640,H=300,sc=new THREE.Scene(),m=model(type),L=type==='f16'?17:type==='b17'?29:6.4;sc.add(m,new THREE.HemisphereLight(0xdfeaff,0x6a665c,.95));const l=new THREE.DirectionalLight(0xffe9cc,1);l.position.set(3,6,5);sc.add(l);
  const c=new THREE.PerspectiveCamera(11.5,W/H,L*.1,L*20);c.position.set(L*1.35,L*.95,L*2.05);c.lookAt(type==='f16'?L*.04:0,0,0);
- const rt=new THREE.WebGLRenderTarget(W,H),px=new Uint8Array(W*H*4),col=new THREE.Color();gl.getClearColor(col);const al=gl.getClearAlpha();gl.setRenderTarget(rt);gl.setClearColor(0,0);gl.clear();gl.render(sc,c);gl.readRenderTargetPixels(rt,0,0,W,H,px);gl.setRenderTarget(null);gl.setClearColor(col,al);[GFX.uRefl.value,GFX.uScat.value,GFX.uRefr.value]=held;GFX.uTown.value=GAME.map==='tower'?1:0;m.traverse(o=>{if(o.material)o.material.needsUpdate=true});rt.dispose();
+ const rt=new THREE.WebGLRenderTarget(W,H),px=new Uint8Array(W*H*4),col=new THREE.Color();gl.getClearColor(col);const al=gl.getClearAlpha();gl.setRenderTarget(rt);gl.setClearColor(0,0);gl.clear();gl.render(sc,c);gl.readRenderTargetPixels(rt,0,0,W,H,px);gl.setRenderTarget(null);gl.setClearColor(col,al);[GFX.uRefl.value,GFX.uScat.value,GFX.uRefr.value]=held;GFX.uTown.value=GAME.map==='tower'?1:0;GFX.uGorge.value=1-GFX.uTown.value;m.traverse(o=>{if(o.material)o.material.needsUpdate=true});rt.dispose();
  const cv2=document.createElement('canvas');cv2.width=W;cv2.height=H;const g=cv2.getContext('2d'),im=g.createImageData(W,H);for(let y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);g.putImageData(im,0,0);return pics[type]=cv2.toDataURL()}
 function cards(){const A=cfg.arms[cfg.map];$('cards').classList.toggle('many',Object.keys(A).length>3);$('cards').innerHTML='';const all=[];for(const k in A){const d=document.createElement('div');d.className='card';const n=WEAPONS[k].name;
   d.innerHTML=`<img alt="" src="${picture(k)}"><b>${n}</b><div class="step" role="group" aria-label="${n}"><button type="button" aria-label="One fewer">\u2212</button><output></output><button type="button" aria-label="One more">+</button></div><small>${ABOUT[k]}</small>`;
@@ -2353,7 +2508,7 @@ for(const i of document.querySelectorAll('[data-opt]')){if(i.type==='checkbox')i
 addEventListener('keydown',e=>{if(e.code!==cfg.menuKey&&e.key!=='Escape'||e.repeat||capture)return;if(!menuOpen)openMenu();else if(!$('options').hidden)showOptions(false);else if(phase!=='menu')closeMenu()});
 // slow circle around the chosen map, shifted clear of the controls
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),orbit={a:2.6,at:new THREE.Vector3()};
-function circle(dt){const T=GAME.map==='tower',wide=RW>RH;if(!calm.matches)orbit.a+=dt*.05;const d=T?610:165;orbit.at.set(0,T?165:30,0);cam.position.set(Math.cos(orbit.a)*d,T?270:85,Math.sin(orbit.a)*d);
+function circle(dt){const T=GAME.map==='tower',wide=RW>RH;if(!calm.matches)orbit.a+=dt*.05;const d=T?610:255;orbit.at.set(0,T?165:106,0);cam.position.set(Math.cos(orbit.a)*d,T?270:185,Math.sin(orbit.a)*d);if(!T)cam.position.y=Math.max(185,landH(cam.position.x,cam.position.z)+22);
  if(wide)orbit.at.x+=Math.sin(orbit.a)*-d*.16,orbit.at.z+=Math.cos(orbit.a)*d*.16;else orbit.at.y-=d*.2;cam.lookAt(orbit.at);return 50}
 let still=0,testIn=5,last=0,acc=0,frameNo=0,fpsT=0,fpsN=0;
 // when the device cannot keep up, draw a little less sharp; go back if that does not help or is no longer needed
@@ -2383,7 +2538,7 @@ still=phase==='fly'&&w.awake<=0&&!w.loose?still+1:0;if(still<4){let gone=false;w
  rods.forEach(m=>m.instanceMatrix.needsUpdate=true);rods[1].visible=gone}
  drawPanels();core.position.copy(V(w.nodes[w.core]));w.balls.forEach((c,i)=>{const m=c.mesh;if(!m)return;m.position.copy(V(c));const v=Math.hypot(c.vx,c.vy,c.vz);if(v>1){m.rotation.x+=v*dt*.01*(i%3-1);m.rotation.z+=v*dt*.008}});
  for(const p of w.bits.slice(0,60))emit(Math.random()<.35?SPARK:DUST,p.x,p.y,p.z,p.vx,p.vy,p.vz,.35+Math.random()*.5,1.4,2);w.bits=[];
- for(const h of w.hits){const wet=w.map==='bridge'&&h.y<4&&Math.abs(h.z)<46;play(wet?'splash':'thud',h,Math.min(.8,.12+h.v*.018)*((h.k||1)>1?1.2:1),90,wet?1:.8,.07);const k=Math.min(3,h.v/12)*(h.k||1);burst(wet?STEAM:DUST,h,wet?7:5,3+k*3,1.6+k*1.5,wet?1.6:4+k*.4,2.2,wet?6+k*2:1+k*.5)}w.hits=[];
+ for(const h of w.hits){const wet=w.map==='bridge'&&h.y<2.5;play(wet?'splash':'thud',h,Math.min(.8,.12+h.v*.018)*((h.k||1)>1?1.2:1),90,wet?1:.8,.07);const k=Math.min(3,h.v/12)*(h.k||1);burst(wet?STEAM:DUST,h,wet?7:5,3+k*3,1.6+k*1.5,wet?1.6:4+k*.4,2.2,wet?6+k*2:1+k*.5)}w.hits=[];
  burn(dt);
  if(phase!=='idle')roam.on=false;let fov=55;if(plane){pose();fov=follow(dt)}
  else if(phase==='idle'&&human()){fov=freeCam(dt);tilt=0}

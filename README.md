@@ -39,9 +39,18 @@ The town plan is generated from a fixed seed, so the city is the same every game
 Six facades, each computed in the browser as one tile of 19 by 20 m with its own colour, relief, roughness and glass: concrete grid, brick, glass curtain wall, concrete flats with real balconies, window strips and stone piers. The kind of block decides which ones it can get. All window glass, including that of the skyscraper, the flats and the houses, mirrors the sky, the skyline and the sun. It uses one picture of the surroundings, taken from beside the skyscraper, so moving things such as planes, cars and smoke do not appear in it. Every pane hangs at a slightly different angle. "Reflections" in the options sets the strength.
 
 ## Landscape
-The farmland around the skyscraper city is generated, not a photo: the land is cut in two again and again, first by country roads and then by field borders. Every field is its own surface with exact edges. A shader draws its rows, mowing lines, dry and green streaks, machine tracks, the strip along the edge with turning loops, and a border of ditch, track or rough grass. Whole parcels are wooded, and farms and rows of trees stand along the roads. The ravine map has plain grass for now.
+The farmland around the skyscraper city is generated, not a photo: the land is cut in two again and again, first by country roads and then by field borders. Every field is its own surface with exact edges. A shader draws its rows, mowing lines, dry and green streaks, machine tracks, the strip along the edge with turning loops, and a border of ditch, track or rough grass. Whole parcels are wooded, and farms and rows of trees stand along the roads.
 
 A mountain range closes off the north: dark rock with snow above about 900 m and in the hollows, peaks up to about 2000 m. Spurs and foothills reach into the farmland, but stay more than 4.7 km from the skyscraper, outside the area where planes can fly (4.5 km). Its shadows and hollows are worked out once at start-up, and the haze lies low so the peaks stand clear. The foothills carry conifer and broadleaf woods, loose trees, shrubs and dry meadows, thinning out towards the rock.
+
+## Canyon bridge map
+
+A steel deck arch (160 m span, deck 138 m above the river) across a winding canyon with stepped red walls, and wooded hills with roads that wind between them.
+
+- One height function describes the land. The picture, collisions, the AA gun, the cameras and the bots all use it. The river follows a sum of sines; the walls step up through cliffs and rubble slopes and are eroded with gullies and broken blocks. Around the bridge footings the erosion is switched off.
+- The walls are 230 to 450 m apart at the rim, wide enough to fly an F-16 through (turning circle about 185 m across). Every other missile or F-16 of the computer comes in low through the canyon.
+- Rock layers, soil, roads and lane lines are drawn in the shader. Trees can be hit and topple.
+- The bridge stands on its feet and the ends of the deck are loose joints, so it falls when the arch is cut. Light bracing snaps with every hit; the heavy arch gives way after several. In 12 test matches without any defence, the computer's three attacks brought it down 10 times.
 
 ## Light and air
 Late afternoon: a low, warm sun. The air shows distance: everything further away is a step paler, golden towards the sun and lavender blue away from it. The haze lies low over the ground and is capped, so distant land stays visible. In the city a height map of all buildings is turned into two things for every spot: how much open sky it sees, and up to what height its air lies in shade. The first makes light softer and darker down in the streets, the second separates sunlit from shaded air, which shows as sunbeams between the buildings. Both follow the damage. "Light scattering" in the options sets the strength.
