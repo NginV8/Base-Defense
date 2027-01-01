@@ -75,7 +75,7 @@ h1{margin:0;font-size:clamp(28px,8vmin,68px);line-height:.95;letter-spacing:-.01
 #menu #pick{margin-bottom:8px;display:flex;width:fit-content}
 @media(orientation:landscape) and (max-height:400px){#menu #pick:not([hidden])~#cards .card img{height:26px}#menu #pick{margin-bottom:5px}#menu #pick:not([hidden])~#cards .card{padding:3px 5px}}#luck{margin:0;max-width:26em;padding:12px 14px;background:var(--plate);border:1.5px solid var(--edge);border-radius:4px}.seg label:has(+label[hidden]) span{border-radius:0 4px 4px 0}
 #cards{display:flex;gap:var(--gap)}.card{flex:0 1 15em;min-width:0;background:var(--plate);border:1.5px solid var(--edge);border-radius:4px;padding:8px;display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
-.card img{grid-column:1/-1;width:100%;height:clamp(44px,15vmin,120px);object-fit:contain}.card b{font-size:1.1em}.card small{grid-column:1/-1;font-size:.9em;font-weight:500;line-height:1.2}.card.none img,.card.none b,.card.none small{opacity:.45}
+.card img{grid-column:1/-1;width:100%;height:clamp(44px,15vmin,120px);object-fit:contain}.card b{font-size:1.1em}.card i{font-style:normal;font-weight:500;font-size:.82em;white-space:nowrap}.card small{grid-column:1/-1;font-size:.9em;font-weight:500;line-height:1.2}.card.none img,.card.none b,.card.none small{opacity:.45}
 .step{display:flex;align-items:center;gap:2px}.step button{width:40px;min-height:40px;padding:0;font-size:1.4em;line-height:1}.step output{min-width:1.4em;text-align:center;font-weight:700;font-size:1.2em;font-variant-numeric:tabular-nums}
 #menu footer{grid-area:foot;align-self:end;display:flex;flex-direction:column;gap:var(--gap)}#menu footer button{min-height:clamp(52px,12vmin,76px);padding:0 1.5em;font-size:1.2em;font-weight:700;white-space:nowrap}#start,body.paused #resume{background:var(--hot);border-color:rgba(255,255,255,.55)}body.paused #start{background:var(--plate);border-color:var(--edge)}
 #options .page{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#options .page{display:none}#options[data-page=play] [data-of=play],#options[data-page=look] [data-of=look],#options[data-page=pad] [data-of=pad],#options[data-page=keys] [data-of=keys]{display:grid}
@@ -99,6 +99,7 @@ body[data-pad~=b][data-phase=idle]:not([data-mode=attack]):not(.menu) #dot{displ
 @media(orientation:portrait) and (max-width:380px){.card{padding:6px 2px}.step button{width:36px}}
 @media(orientation:landscape) and (max-height:480px){.card small,#brief{display:none}#setup{flex-direction:row;flex-wrap:wrap}.card img{height:max(40px,17vh)}.row{min-height:46px;padding:3px 12px}#options .page{gap:6px}}
 @media(orientation:landscape) and (max-width:760px){.card{flex:1 1 0;grid-template-columns:1fr;justify-items:center;text-align:center;padding:5px;gap:2px}.card img{height:max(34px,13vh)}#menu footer button{padding:0 1em;font-size:1.05em}.seg span{padding:0 .75em}#maps span{white-space:nowrap}}
+@media(orientation:landscape) and (max-height:480px){#cards.many{gap:6px}#cards.many .card{flex:1 1 0;max-width:13em;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);justify-items:center;text-align:left;padding:5px 6px;gap:3px 6px}#cards.many .card img{grid-column:1;height:max(30px,12vh)}#cards.many .card b{justify-self:start;font-size:1em;line-height:1.1}#cards.many .card i{display:block}#cards.many .step{grid-column:1/-1}}
 </style></head><body data-phase="idle" data-mode="attack">
 <main id="game"><canvas id="c" width="1920" height="1080"></canvas>
 <section id="attacker" class="hud zone" aria-label="Attacker controls"><canvas id="compassA" class="compass" role="img" aria-label="Compass with your heading. The orange mark points to the target."></canvas><div id="sight" hidden><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 20V8h12M40 8h12v12M52 40v12H40M20 52H8V40"/><circle cx="30" cy="30" r="2.6"/></svg><span></span></div><div id="count"></div><div id="goal" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l13 30-13-7-13 7z"/></svg><span></span></div><div id="stick" role="group" aria-label="Flight stick. Drag to steer, or use the arrow keys."><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l8 11H42zM50 94l8-11H42zM6 50l11-8v16zM94 50l-11-8v16z"/></svg><div class="knob"></div></div><div id="rudA" class="rud" role="group" aria-label="Yaw. Slide left or right to turn the nose, or use the Q and E keys."><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M6 20l10-8v16zM114 20l-10-8v16z"/></svg><i>Yaw</i><div class="nub"></div></div><button id="gun" class="trigger">Fire<br>missile</button></section>
@@ -115,7 +116,7 @@ body[data-pad~=b][data-phase=idle]:not([data-mode=attack]):not(.menu) #dot{displ
 <fieldset class="seg" id="guards"><legend>Defence</legend><b id="with">Defend with</b><label><input type="radio" name="defence" value="gun"><span>AA gun</span></label><label><input type="radio" name="defence" value="jet"><span>F-16</span></label><label id="any"><input type="radio" name="defence" value="random"><span>Random</span></label></fieldset>
 <p id="brief"></p>
 </div>
-<fieldset id="loadout"><legend id="whose">Your weapons</legend><fieldset class="seg" id="pick" hidden><legend>How the bot gets its weapons</legend><label><input type="radio" name="botPick" value="manual"><span>I choose</span></label><label><input type="radio" name="botPick" value="random"><span>Random</span></label></fieldset><p id="luck" hidden>The bot draws three weapons at random. You see each one when it attacks.</p><div id="cards"></div></fieldset>
+<fieldset id="loadout"><legend id="whose">Your weapons</legend><fieldset class="seg" id="pick" hidden><legend>How the bot gets its weapons</legend><label><input type="radio" name="botPick" value="manual"><span>I choose</span></label><label><input type="radio" name="botPick" value="random"><span>Random</span></label></fieldset><p id="luck" hidden>The bot fills three slots at random. You see each weapon when it attacks.</p><div id="cards"></div></fieldset>
 <div id="options" hidden data-page="play">
 <div class="page" data-of="play">
 <div class="row" id="style"><span>Flight controls<small id="about"></small></span><fieldset class="seg"><legend>Flight controls</legend><label><input type="radio" name="flight" value="normal"><span>Normal</span></label><label><input type="radio" name="flight" value="expert"><span>Expert</span></label></fieldset></div>
@@ -167,8 +168,8 @@ const MAT={
  steel:{E:200e9,rho:7850,A:.03,t:400e6,c:400e6,yield:250e6,hit:90000,duct:.15,cost:60,col:'#285f8f',w:.45}};
 const SOFT=.05, G=9.81, DT=1/600;
 const MAPS={
- tower:{name:'100-storey tower',arms:{missile:1,f16:1,b17:1},spawn:950,far:2900,level:520,target:[0,200,0],view:[-520,260,420,0,180,0],flak:[90,5,90],boom:1.75,bomb:[8,1.15],drop:25},
- bridge:{name:'Canyon bridge',arms:{missile:1,f16:1,b17:1},spawn:720,far:2700,level:390,target:[0,126,0],view:[-215,190,150,0,104,0],flak:[45,138,150],boom:.85,bite:2.6,bomb:[9,.9],drop:32}};
+ tower:{name:'100-storey tower',arms:{missile:1,f16:1,b17:1,f117:0},spawn:950,far:2900,level:520,target:[0,200,0],view:[-520,260,420,0,180,0],flak:[90,5,90],boom:1.75,bomb:[8,1.15],frag:11.5,drop:25},
+ bridge:{name:'Canyon bridge',arms:{missile:1,f16:1,b17:1,f117:0},spawn:720,far:2700,level:390,target:[0,126,0],view:[-215,190,150,0,104,0],flak:[45,138,150],boom:.85,bite:2.6,bomb:[9,.9],frag:11.5,drop:32}};
 // smooth noise from a fixed table, the same on every device
 const grainy=(()=>{const A=new Float32Array(65536);let s=90017;for(let i=0;i<65536;i++)A[i]=(s=(s*16807)%2147483647)/2147483647;return A})();
 const vnoise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,f=u*u*(3-2*u),g=v*v*(3-2*v),a=(j&255)*256,b=((j+1)&255)*256,c=i&255,d=(i+1)&255;return(grainy[a+c]*(1-f)+grainy[a+d]*f)*(1-g)+(grainy[b+c]*(1-f)+grainy[b+d]*f)*g};
@@ -443,6 +444,7 @@ const body=(len,span,r)=>[[.5,0,0],[.25,0,0],[0,0,0],[-.25,0,0],[-.5,0,0],[0,.25
 const WEAPONS={
  missile:{name:'Cruise missile',m:1500,v:130,turn:.7,hp:2,n:3,boom:16,parts:body(6,3,.5)},
  f16:{name:'F-16',m:12000,v:120,turn:1.3,hp:6,n:2,gun:4,parts:body(15,10,1)},
+ f117:{name:'Stealth fighter',m:14000,v:114,turn:1.08,hp:5,n:1,gun:1,cluster:true,stealth:true,slots:2,parts:body(18,12.4,1)},
  b17:{name:'B-17',m:25000,v:88,turn:.42,hp:14,n:1,gun:10,bombs:true,parts:body(22,30,1.3)}};
 function parts(p){const cp=Math.cos(p.pitch),sp=Math.sin(p.pitch),cy=Math.cos(p.yaw),sy=Math.sin(p.yaw),f=[cp*cy,sp,cp*sy],W=WEAPONS[p.type];
  const cr=Math.cos(p.roll||0),sr=Math.sin(p.roll||0);return W.parts.map(([a,b,c,r,m])=>({x:p.x+f[0]*a-sy*b*cr,y:p.y+f[1]*a+c-b*sr,z:p.z+f[2]*a+cy*b*cr,vx:f[0]*p.v,vy:f[1]*p.v+(p.vs||0),vz:f[2]*p.v,r,m:m*W.m})).filter((_,i)=>!p.dmg||!(i===7&&p.dmg.wingR>=1||i===8&&p.dmg.wingL>=1))}
@@ -935,10 +937,58 @@ function falcon(){const K=falconParts(),g=new THREE.Group(),Q=Math.PI/2,S=s=>FN-
  {const o=new THREE.Mesh(metre(new THREE.CylinderGeometry(.81,.67,1.45,20,1,true)),pbr('machined',{color:'#6a6f76',rough:1.25,metal:1,air:true,was:[.42,.35],flatShading:true}));o.position.x=-8.2;o.rotation.z=-Q;o.userData={nozzle:1,zone:'eng1'};g.add(o)}
  add(rod(.715,.715,.1,30),K.dark,{zone:'eng1'},S(13.27)).rotation.z=-Q;
  return g}
-// these two take long to shape, so they are built once and every plane is a copy that shares the shapes
+// ---------- stealth fighter: flat facets, hardly a curve anywhere ----------
+// Corners in metres (forward, up, right). The edge runs straight from the nose to the wing tips; corners marked "on" lie in the plane of a facet, so that every facet is truly flat.
+let hawkKit=null;
+function hawkParts(){if(hawkKit)return hawkKit;const skin1=(color,o={})=>pbr('panels',{color,rough:2.2,bumpy:.10,air:true,metal:0,tile:[.115,.115],was:[.62,.05],side:THREE.DoubleSide,...o}),cv1=(W,H,draw)=>{const c=document.createElement('canvas');c.width=W;c.height=H;draw(c.getContext('2d'),W,H);const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t},
+ mark=cv1(128,64,(g,W,H)=>{const r=17,x=W/2,y=H/2,ink='#565c62';g.strokeStyle=g.fillStyle=ink;g.lineWidth=3;g.strokeRect(x-r*2.5,y-r*.42,r*5,r*.84);g.clearRect(x-r-2,y-r,r*2+4,r*2);g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.38:r*.92;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.fill()}),
+ grill=cv1(128,128,(g,W)=>{g.fillStyle='#07090a';g.fillRect(0,0,W,W);g.strokeStyle='#2b3034';g.lineWidth=2;for(let i=0;i<=16;i++){g.beginPath();g.moveTo(i*8,0);g.lineTo(i*8,W);g.moveTo(0,i*8);g.lineTo(W,i*8);g.stroke()}g.fillStyle='#3a4046';g.fillRect(W*.48,0,W*.04,W);g.lineWidth=7;g.strokeStyle='#3a4046';g.strokeRect(0,0,W,W)});
+ return hawkKit={skin:skin1('#1b1e21'),edge:skin1('#141619'),under:skin1('#17191c'),tail:skin1('#181b1e'),lip:skin1('#4a4337',{rough:1,metal:.6}),vane:skin1('#4f4b43'),dark:pbr(null,{color:'#08090b',rough:.95,air:true,was:[.95,0],side:THREE.DoubleSide}),grill:pbr(null,{map:grill,rough:.8,air:true,was:[.8,0],side:THREE.DoubleSide}),
+  mark:pbr(null,{map:mark,rough:.9,transparent:true,alphaTest:.3,air:true,was:[.9,0],side:THREE.DoubleSide}),glass:glossy({color:'#33270f',rough:.05,was:[.05,.3],side:THREE.DoubleSide}),eye:glossy({color:'#0e1330',rough:.08,was:[.08,.3],side:THREE.DoubleSide})}}
+function nighthawk(){const K=hawkParts(),g=new THREE.Group(),Q=Math.PI/2,V3=p=>new THREE.Vector3(...p),add=(geo,m,u={})=>{const o=new THREE.Mesh(geo,m);o.userData=u;g.add(o);return o},
+  // height of a facet through three corners at a place (x, z)
+  plane3=(a,b,c)=>{const n=V3(b).sub(V3(a)).cross(V3(c).sub(V3(a)));return(x,z,up=0)=>[x,a[1]-(n.x*(x-a[0])+n.z*(z-a[2]))/n.y+up,z]},
+  // flat polygons, facing away from the middle of the plane; the panel lines lie along each facet
+  facet=(polys,away=[0,0,0],square)=>{const P=[],N=[],U=[];for(const poly of polys){const q=poly.map(V3),n=new THREE.Vector3();for(let i=1;i<q.length-1;i++)n.add(q[i].clone().sub(q[0]).cross(q[i+1].clone().sub(q[0])));n.normalize();const mid=q.reduce((a,v)=>a.add(v),new THREE.Vector3()).divideScalar(q.length);if(n.dot(mid.sub(V3(away)))<0){n.negate();q.reverse()}
+    const e=new THREE.Vector3(1,0,0).addScaledVector(n,-n.x);if(e.lengthSq()<.01)e.set(0,0,1).addScaledVector(n,-n.z);e.normalize();const f=n.clone().cross(e),uv=v=>square?square[poly.findIndex(p=>V3(p).distanceTo(v)<1e-6)]:[v.dot(e),v.dot(f)];for(let i=1;i<q.length-1;i++)for(const v of [q[0],q[i],q[i+1]]){P.push(v.x,v.y,v.z);N.push(n.x,n.y,n.z);U.push(...uv(v))}}return geom(P,U,N)};
+ const N0=[10.05,-.05,0],P0=[5.1,1.72,0],M0=[-2.3,1,0],T=[-7.7,.34,0],G0=[7.6,-.42,0];
+ for(const d of [1,-1]){const S=d>0?'R':'L',m=p=>[p[0],p[1],p[2]*d],F=(pts,mat,u,o)=>add(facet([].concat([pts.map(m)]),...(o||[])),mat,u);
+  const C1=[8.6,0,.6],C2=[6.3,-.03,1.55],C3=[4.2,-.06,2.42],side=plane3(P0,C1,C2),W=side(7.05,.36),H1=side(2.7,1.42),K1=side(5.3,1.35),R0=[7.75,C1[1]+(W[1]-C1[1])*(8.6-7.75)/(8.6-7.05),0],take=plane3(C2,K1,C3),K2=take(4.35,2.02),high=plane3(K1,H1,K2),H2=high(.1,2.2),B1=[1.2,-.1,2.9],B2=[-3.4,-.12,2.78],X1=[-3.6,.3,2.5],X0=[-4.4,-.14,2.64],T1=[-6.9,.27,.3],T0=[-8.05,-.06,.28],G1=[4.2,-.78,1.25],G2=[-3.6,-.7,1.5],G3=[-7,-.25,.3];
+  // nose and cockpit
+  F([N0,C1,R0],K.skin,{zone:'nose'});F([R0,C1,W,[W[0],W[1],0]],K.skin,{zone:'nose'});F([[W[0],W[1],0],W,P0],K.edge,{zone:'nose'});F([C1,C2,K1,H1,P0,W],K.skin,{zone:'nose'});
+  const up=(x,z)=>side(x,z,.02);F([up(6.62,.5),up(5.5,.19),up(4.95,.56),up(5.62,.86)],K.glass,{zone:'nose'});
+  // intake with its grill, and the facet above it
+  F([C2,C3,K2,K1],K.skin,{zone:'eng1'});{const on=(x,z)=>take(x,z,.025),a=on(5.78,1.5),b=on(4.45,2.18),c=on(4.52,1.99),e=on(5.28,1.42),pts=[a,b,c,e].map(m);add(facet([pts],[0,0,0],[[0,0],[1,0],[1,1],[0,1]]),K.grill,{zone:'eng1'})}
+  F([K1,K2,H2,H1],K.edge,{zone:'body'});
+  // flanks and roof
+  add(facet([[C3,B1,H2,K2].map(m)]),K.skin,{zone:'body'});add(facet([[B1,B2,X1,H2].map(m)]),K.skin,{zone:'body'});F([P0,H1,M0],K.skin,{zone:'body'});F([H1,H2,X1],K.skin,{zone:'body'});F([H1,X1,M0],K.skin,{zone:'body'});F([X1,T1,T,M0],K.skin,{zone:'eng1'});
+  // wide, flat exhaust: a dark slot with vanes, and a lip of heat tiles below it
+  F([X1,T1,[T1[0]-.05,-.04,T1[2]],[X1[0]-.1,-.08,X1[2]]],K.dark,{zone:'eng1'});F([[X1[0],-.08,X1[2]],[T1[0],-.04,T1[2]],T0,X0],K.lip,{zone:'eng1'},[[0,-5,0]]);F([X1,B2,X0],K.edge,{zone:'eng1'});F([T1,T,[-8.75,.06,0],T0],K.edge,{zone:'eng1'});
+  {const L=[];for(let i=1;i<12;i++){const t=i/12;L.push([new THREE.BoxGeometry(.5,.27,.025),[X1[0]+(T1[0]-X1[0])*t-.16,.07,(X1[2]+(T1[2]-X1[2])*t)*d]])}add(fuse(L),K.vane,{zone:'eng1'})}
+  // belly
+  for(const [q,z] of [[[N0,C1,G0],'nose'],[[C1,C2,G1,G0],'nose'],[[C2,C3,G1],'body'],[[C3,B1,G1],'body'],[[B1,B2,G2,G1],'body'],[[G0,G1,[4.2,-.78,0]],'nose'],[[G1,G2,[-3.6,-.7,0],[4.2,-.78,0]],'body'],[[B2,X0,G2],'eng1'],[[X0,T0,G3,G2],'eng1'],[[G2,G3,[-7,-.25,0],[-3.6,-.7,0]],'eng1'],[[T0,G3,[-7,-.25,0],[-8.75,.06,0]],'eng1']])F(q,K.under,{zone:z},[[0,.5,0]]);
+  // thin slabs with a flat-sided section: wings and tails. t runs from root to tip, f from the front edge to the back
+  const slab=(A,t0,t1,f0,f1)=>{const at=(t,f,s)=>{const [l,e]=A.at(t),[y,z]=A.pos(t),h=A.thick*(1-.6*t)*Math.min(1,f/.34,(1-f)/.66+.06)*s;return[l+(e-l)*f,y+A.up[0]*h,z*1+A.up[1]*h]},L=[];const cuts=[f0,...[.34].filter(f=>f>f0&&f<f1),f1];const mid=at((t0+t1)/2,(f0+f1)/2,0).map((v,i)=>i===2?v*d:v);
+   for(const s of [1,-1]){for(let i=0;i<cuts.length-1;i++)L.push([at(t0,cuts[i],s),at(t1,cuts[i],s),at(t1,cuts[i+1],s),at(t0,cuts[i+1],s)].map(m))}for(const f of [f0,f1])L.push([at(t0,f,1),at(t1,f,1),at(t1,f,-1),at(t0,f,-1)].map(m));for(const t of [t0,t1])L.push([at(t,f0,1),at(t,.5*(f0+f1),1),at(t,f1,1),at(t,f1,-1),at(t,.5*(f0+f1),-1),at(t,f0,-1)].map(m));return facet(L,mid)};
+  const WG={thick:.19,up:[1,0],at:t=>[4.84-9.39*t,-1.5-5.4*t],pos:t=>[-.08+.05*t,2.15+3.9*t]},zone='wing'+S,n=7;
+  for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n-.0015;add(slab(WG,t0,t1,0,.77),K.skin,{loose:1,zone});const o=add(slab(WG,t0,t1,.776,1),K.edge,{loose:1,zone});if(i>0){o.userData.ctl='ail'+d;o.hinge=[t0,t1].map(t=>{const [l,e]=WG.at(t),[y,z]=WG.pos(t);return new THREE.Vector3(l+(e-l)*.776,y,z*d)})}}
+  // clipped wing tip
+  add(facet([[[-4.55,.02,6.05],[-5.95,0,6.6],[-7.25,0,6.38],[-6.9,.02,6.05]],[[-4.55,-.06,6.05],[-5.95,-.02,6.6],[-7.25,-.02,6.38],[-6.9,-.06,6.05]]].map(q=>q.map(m)),[-5.9,-.02,0]),K.edge,{loose:1,zone});
+  // swept V tail: a fixed foot, and above it a fin that turns as a whole
+  const VT0={thick:.085,up:[-.64,.77].map((v,i)=>i?v:v),at:t=>[-5.1-4.35*t,-8-2.6*t],pos:t=>[.2+2.75*t,.14+2.2*t]},tz='stab'+S;add(slab(VT0,0,.27,0,1),K.skin,{loose:1,zone:tz});
+  {const H=[.28,1].map(t=>{const [l,e]=VT0.at(t),[y,z]=VT0.pos(t);return new THREE.Vector3(l+(e-l)*.45,y,z*d)});for(let i=0;i<4;i++){const o=add(slab(VT0,.28+.18*i,.458+.18*i,0,1),K.tail,{loose:1,zone:tz,ctl:'rv'+d});o.hinge=H.map(v=>v.clone())}}
+  // markings: on the flank and, as on the real one, only on the left wing above
+  {const on=plane3(C3,K2,H2),s=(cx,cz)=>{const a=on(cx+.75,cz+.10,.03),b=on(cx-.75,cz+.10,.03),c=on(cx-.75,cz-.16,.03),e=on(cx+.75,cz-.16,.03);return[a,b,c,e]};add(facet([s(2.2,2.42).map(m)],[0,0,0],d>0?[[1,0],[0,0],[0,1],[1,1]]:[[0,0],[1,0],[1,1],[0,1]]),K.mark,{zone:'body'})}
+  if(d<0)add(facet([[[-4.1,.17,-4.75],[-4.1,.17,-3.55],[-3.5,.17,-3.55],[-3.5,.17,-4.75]]],[0,-9,0],[[0,0],[1,0],[1,1],[0,1]]),K.mark,{loose:1,zone})}
+ // front window in its frame, the sensor window below it, and the air data probes
+ {const w0=[7.05,0,.36],y0=(()=>{const s=plane3(P0,[8.6,0,.6],[6.3,-.03,1.55]);return s(7.05,.36)[1]})(),fr=(x,z)=>[x,P0[1]+(y0-P0[1])*(5.1-x)/(5.1-7.05)+.02,z];add(facet([[fr(6.85,.25),fr(6.85,-.25),fr(5.55,-.025),fr(5.55,.025)]]),K.glass,{zone:'nose'});
+  const lo=(x,z)=>[x,y0*(8.6-x)/(8.6-7.05)+.018,z];add(facet([[lo(7.62,.1),lo(7.62,-.1),lo(7.42,-.24),lo(7.18,-.2),lo(7.18,.2),lo(7.42,.24)]]),K.eye,{zone:'nose'})}
+ add(fuse([[10.05,-.05,0],[9.45,-.02,.25],[8.95,0,-.46],[9.45,-.02,-.25]].map(([x,y,z])=>[new THREE.CylinderGeometry(.008,.045,.85,6),[x+.33,y,z,0,0,-Q]])),K.edge,{zone:'nose',loose:1});
+ return g}
+// these take long to shape, so they are built once and every plane is a copy that shares the shapes
 const moulds={};
-function spare0(type){const F=type==='f16',M=moulds[type]||(moulds[type]=(()=>{const g=F?falcon():fortress();hinges(g,0);return g})()),g=new THREE.Group();for(const o of M.children){const c=new THREE.Mesh(o.geometry,o.material);c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);c.userData={...o.userData};if(o.userData.home)c.userData.home=o.userData.home.clone();g.add(c)}zones(g,type,F?15:22.8);if(F)afterburner(g);return g}
-function model(type){craftKind=type;if(type==='f16'||type==='b17')return spare0(type);const g=new THREE.Group(),add=(geo,m,x=0,y=0,z=0)=>{if(!m.map)metre(geo);const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
+function spare0(type){const F=type==='f16',M=moulds[type]||(moulds[type]=(()=>{const g=F?falcon():type==='f117'?nighthawk():fortress();hinges(g,0);return g})()),g=new THREE.Group();for(const o of M.children){const c=new THREE.Mesh(o.geometry,o.material);c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);c.userData={...o.userData};if(o.userData.home)c.userData.home=o.userData.home.clone();g.add(c)}zones(g,type,F?15:type==='f117'?18:22.8);if(F)afterburner(g);return g}
+function model(type){craftKind=type;if(type!=='missile')return spare0(type);const g=new THREE.Group(),add=(geo,m,x=0,y=0,z=0)=>{if(!m.map)metre(geo);const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
  const L=6,r=.4,body=skin('#c9ccc2'),dark=skin('#3a434c');
  const tube=(a,b,len,x,m=body,y=0,z=0)=>{const o=add(new THREE.CylinderGeometry(a,b,len,20),m,x,y,z);o.rotation.z=-Math.PI/2;return o};
  // swept surface cut into pieces: span s, chords a/b, sweep k; fixed skin plus a hinged trailing part
@@ -984,18 +1034,18 @@ function afterburner(g){const n=g.children.find(o=>o.userData.nozzle),H=new THRE
  g.userData.burner={H,u,halo,n:0,s:0}}
 const tailE=new THREE.Vector3(),backE=new THREE.Vector3();
 // each frame: strength follows the engine, and a few sparks and wisps blow out of the pipe
-function burnStep(C,P,W,climb,dt){const b=C.userData.burner;if(!b)return;vortex(C,P,dt);const d=P.dmg.eng1||0,flick=.92+.08*Math.sin(clock3.value*41+b.u.seed.value)+rnd(.05),want=d>=1?0:(.82+.2*Math.max(0,climb)-.45*d)*(d>.3&&Math.random()<d*.35?.35:1);
+function burnStep(C,P,W,climb,dt){if(TIPS[P.type])vortex(C,P,dt);const b=C.userData.burner;if(!b)return;const d=P.dmg.eng1||0,flick=.92+.08*Math.sin(clock3.value*41+b.u.seed.value)+rnd(.05),want=d>=1?0:(.82+.2*Math.max(0,climb)-.45*d)*(d>.3&&Math.random()<d*.35?.35:1);
  b.u.power.value+=(want*flick-b.u.power.value)*Math.min(1,dt*18);const p=b.u.power.value;b.H.visible=true;b.halo.material.opacity=.5*p;b.halo.scale.setScalar(2.7+rnd(.16));if(p<.15||dt<=0)return;
  backE.set(1,0,0).applyQuaternion(C.quaternion);const c=Math.cos(P.pitch),vx=backE.x*P.v,vy=backE.y*P.v+P.vs,vz=backE.z*P.v,out=(at)=>{tailE.set(at,rnd(.3),rnd(.3)).applyMatrix4(C.matrixWorld);const u=Math.random()*dt;tailE.x-=vx*u;tailE.y-=vy*u;tailE.z-=vz*u};
  for(b.n+=dt*70*p;b.n>1;b.n--){out(NOZ-1.2-Math.random()*3.6);emit(WISP,tailE.x,tailE.y,tailE.z,vx*.74+rnd(1.5),vy*.74+rnd(1.5),vz*.74+rnd(1.5),0.16+Math.random()*.2,.14+Math.random()*.24,1.5)}
  for(b.s+=dt*15*p;b.s>1;b.s--){out(NOZ-.3);const k=.35+Math.random()*.35;emit(SPARK,tailE.x,tailE.y,tailE.z,vx*k+rnd(4),vy*k+rnd(4),vz*k+rnd(4),.05+Math.random()*.05,.25+Math.random()*.4,0)}}
 // ---------- wingtip vortices ----------
-// Hard pulls squeeze the air over the wing so much that the whirl behind each tip turns white. Only from about three quarters of the sharpest turn or climb the F-16 can make.
-const VN=1500,VT={n:0,lo:VN,hi:0},TIPS=[[-4.2,.06,-5.42],[-4.2,.06,5.42]],upT=new THREE.Vector3(),dirT=new THREE.Vector3(),tipT=new THREE.Vector3();
+// Hard pulls squeeze the air over the wing so much that the whirl behind each tip turns white. Only from about three quarters of the sharpest turn or climb the plane can make.
+const VN=1500,VT={n:0,lo:VN,hi:0},TIPS={f16:[[-4.2,.06,-5.42],[-4.2,.06,5.42]],f117:[[-6.6,0,-6.55],[-6.6,0,6.55]]},upT=new THREE.Vector3(),dirT=new THREE.Vector3(),tipT=new THREE.Vector3();
 function vortex(C,P,dt){if(dt<=0)return;const c=Math.cos(P.pitch),o=C.userData.vt||(C.userData.vt={was:null,tip:[new THREE.Vector3(),new THREE.Vector3()],k:0,n:0});dirT.set(c*Math.cos(P.yaw),Math.sin(P.pitch),c*Math.sin(P.yaw));upT.set(0,1,0).applyQuaternion(C.quaternion);
  // how fast the flight path bends towards the top of the plane, in radians per second at cruising speed
- const pull=o.was?tipT.copy(dirT).sub(o.was).dot(upT)/dt*Math.min(1.1,P.v/120):0,want=Math.max(0,Math.min(1,(pull-.92)/.26)),first=!o.was;(o.was=o.was||new THREE.Vector3()).copy(dirT);o.k+=(want-o.k)*(1-Math.exp(-dt*(want>o.k?11:7)));
- TIPS.forEach((t,i)=>{tipT.set(...t).applyMatrix4(C.matrixWorld);const a=o.tip[i],d=first?0:a.distanceTo(tipT);if(o.k>.03&&d>0&&d<40&&(P.dmg[i?'wingR':'wingL']||0)<.9){const n=Math.ceil(d/.21);for(let j=0;j<n;j++){if(cfg.lowFx&&j%2)continue;const u=(j+Math.random())/n,q=VT.n,w=(o.n+u)*1.9+i*2;VT.n=(q+1)%VN;VT.lo=Math.min(VT.lo,q);VT.hi=Math.max(VT.hi,q+1);
+ const pull=o.was?tipT.copy(dirT).sub(o.was).dot(upT)/dt*Math.min(1.1,P.v/WEAPONS[P.type].v)*1.3/WEAPONS[P.type].turn:0,want=Math.max(0,Math.min(1,(pull-.92)/.26)),first=!o.was;(o.was=o.was||new THREE.Vector3()).copy(dirT);o.k+=(want-o.k)*(1-Math.exp(-dt*(want>o.k?11:7)));
+ TIPS[P.type].forEach((t,i)=>{tipT.set(...t).applyMatrix4(C.matrixWorld);const a=o.tip[i],d=first?0:a.distanceTo(tipT);if(o.k>.03&&d>0&&d<40&&(P.dmg[i?'wingR':'wingL']||0)<.9){const n=Math.ceil(d/.21);for(let j=0;j<n;j++){if(cfg.lowFx&&j%2)continue;const u=(j+Math.random())/n,q=VT.n,w=(o.n+u)*1.9+i*2;VT.n=(q+1)%VN;VT.lo=Math.min(VT.lo,q);VT.hi=Math.max(VT.hi,q+1);
    // the air stays where it is; a slow swirl makes the trail wander a little
    VT.a.setXYZW(q,a.x+(tipT.x-a.x)*u,a.y+(tipT.y-a.y)*u,a.z+(tipT.z-a.z)*u,FX.t.value-dt*(1-u));VT.b.setXYZW(q,Math.sin(w*.9)*.9,Math.cos(w*1.3)*.9-.5,Math.sin(w*1.1+1)*.9,(.32+.38*o.k)*(.85+Math.random()*.3));VT.c.setXYZW(q,.155+.05*o.k,9+.9*o.k*.999,Math.random(),2.4)}}a.copy(tipT)});o.n+=dt*9}
 function flushTips(){if(VT.hi<=VT.lo)return;for(const k of ['a','b','c'])VT[k].needsUpdate=true;VT.lo=VN;VT.hi=0}
@@ -1091,7 +1141,7 @@ function unpack(C){const p=C.userData.pack;C.userData.hurt=true;C.userData.hold=
 // what the sun sees of a plane: shares shapes and positions with the real one, so it can never lag behind
 function ghostOf(C){const D=C.userData;if(D.ghost)return D.ghost;const S=new THREE.Scene(),R=new THREE.Group();S.overrideMaterial=depthOnly;R.matrixAutoUpdate=false;R.matrix=C.matrixWorld;S.add(R);const add=(g,mx)=>{const m=new THREE.Mesh(g,depthOnly);m.matrixAutoUpdate=false;if(mx)m.matrix=mx;m.frustumCulled=false;R.add(m)};
  if(D.pack)for(const m of D.pack.G.children)add(m.geometry);for(const o of C.children){const u=o.userData;if(!o.isMesh||u.spin||u.blur||o.material.transparent||D.pack&&o.layers.mask!==1)continue;add(o.geometry,o.matrix)}return D.ghost=S}
-const PLANE_R={f16:11,b17:18,missile:4.4},toUnit=new THREE.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),oldClear=new THREE.Color();
+const PLANE_R={f16:11,f117:13,b17:18,missile:4.4},toUnit=new THREE.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),oldClear=new THREE.Color();
 // drawn anew for every view, right before the picture, from exactly the same position
 function planeShadow(C,type){GFX.uPlaneK.value=0;if(!C||plain||!GFX.uShade.value)return;const r=PLANE_R[type]||12,c=planeCam;C.updateMatrixWorld();c.left=c.bottom=-r;c.right=c.top=r;c.up.copy(upward);c.position.copy(C.position).addScaledVector(SUN,80);c.lookAt(C.position);c.updateProjectionMatrix();c.updateMatrixWorld();
  gl.getClearColor(oldClear);const a=gl.getClearAlpha();gl.setClearColor(0xffffff,1);gl.setRenderTarget(planeRT);gl.render(ghostOf(C),c);gl.setRenderTarget(null);gl.setClearColor(oldClear,a);GFX.uPlaneMat.value.multiplyMatrices(toUnit,c.projectionMatrix).multiply(c.matrixWorldInverse);GFX.uPlaneMap.value=planeRT.texture;GFX.uPlaneK.value=r/512}
@@ -1257,11 +1307,11 @@ const heading=new THREE.Vector3(),was=new THREE.Vector3();let swing=0;
 function hear(dt){if(!ac||ac.state!=='running'||dt<=0)return;const live=new Set(),keep=(key,make)=>{live.add(key);let v=loops.get(key);if(!v)loops.set(key,v=make());return v};
  if(plane&&craft){const c=Math.cos(plane.pitch),W=WEAPONS[plane.type],D=k=>plane.dmg[k]||0;heading.set(c*Math.cos(plane.yaw),Math.sin(plane.pitch),c*Math.sin(plane.yaw));const v=loops.has(craft);swing+=((v?heading.angleTo(was)/dt:0)-swing)*Math.min(1,dt*9);was.copy(heading);
   const n=four(plane.type)?4:1;let th=0;for(let i=1;i<=n;i++)th+=(1-D('eng'+i))/n;const r=plane.v/W.v,g=Math.max(0,Math.min(1,(swing-(n>1?.05:.18))/(n>1?.3:.95)));
-  keep(craft,()=>engine(plane.type)).update(plane,{x:heading.x*plane.v,y:heading.y*plane.v+plane.vs,z:heading.z*plane.v},{ref:(n>1?170:W.gun?85:60)*(GAME.mode==='defend'?2.4:1),vol:(n>1?.62:W.gun?.42:.5)*(.35+.65*th),spin:Math.max(.25,(.55+.45*r)*(.4+.6*th)),rush:g*r*(n<2&&W.gun?1:.55),dead:[1,2,3,4].map(i=>D('eng'+i))})}
+  keep(craft,()=>engine(W.stealth?'f16':plane.type)).update(plane,{x:heading.x*plane.v,y:heading.y*plane.v+plane.vs,z:heading.z*plane.v},{ref:(n>1?170:W.stealth?55:W.gun?85:60)*(GAME.mode==='defend'?2.4:1),vol:(n>1?.62:W.stealth?.3:W.gun?.42:.5)*(.35+.65*th),spin:Math.max(.25,(.55+.45*r)*(.4+.6*th)),rush:g*r*(n<2&&W.gun?1:.55),dead:[1,2,3,4].map(i=>D('eng'+i))})}
  if(guard){const c=Math.cos(guard.pitch),r=guard.v/ALLY.v;keep(escort,()=>engine('f16')).update(guard,{x:c*Math.cos(guard.yaw)*guard.v,y:Math.sin(guard.pitch)*guard.v+guard.vs,z:c*Math.sin(guard.yaw)*guard.v},{ref:85,vol:.42,spin:.55+.45*r,rush:Math.max(0,Math.abs(Math.sin(guard.roll))-.4)/.6*r})}
  if(leaving)keep(leaving.m,()=>engine('f16')).update(leaving.m.position,leaving.v,{ref:85,vol:.42,spin:1,rush:0});
- for(const m of shots)if(m.u.kind==='aam')keep(m,()=>engine('rocket')).update(m.position,m.u.v,{ref:32,vol:.55,spin:1,rush:0});
- {const B=shots.filter(m=>m.u.kind==='bomb');for(const m of B)keep(m,whistle).update(m.position,m.u.v,Math.min(1,m.u.age/m.u.fall),B.length)}
+ for(const m of shots)if(m.u.kind==='aam'||m.u.kind==='agm')keep(m,()=>engine('rocket')).update(m.position,m.u.v,{ref:32,vol:.55,spin:1,rush:0});
+ {const B=shots.filter(m=>m.u.kind==='bomb'||m.u.kind==='frag');for(const m of B)keep(m,whistle).update(m.position,m.u.v,Math.min(1,m.u.age/m.u.fall),B.length)}
  // the structure: tearing members, groaning steel, and a rumble that follows how much is falling
  for(const c of w.cracks.splice(0))play('snap',c,.6+Math.min(.6,c.s*.05),130,c.s>6?.72:1,.045);
  if(phase==='wreck'||phase==='fly'&&w.awake>0){let e=0,n=0,x=0,y=0,z=0;for(const q of w.nodes){if(q.fixed)continue;const v=Math.hypot(q.vx,q.vy,q.vz);if(v>.35){n++;const m=Math.min(v,30);e+=m;x+=q.x*m;y+=q.y*m;z+=q.z*m}}if(n){const p={x:x/e,y:y/e,z:z/e},big=e/(w.nodes.length*9);if(Math.random()<dt*Math.min(3.2,.25+n*.03))play('crush',p,Math.min(1.6,.4+n*.013+big*.75),170,.82+Math.random()*.3,.45);
@@ -1505,7 +1555,7 @@ function woodStep(dt){if(!grove.mesh.length)return;const T=w.map==='tower',gy=(x
   if(!t.passed&&t.lean>.55){t.passed=true;const x=t.x+dx*h*.6,z=t.z+dz*h*.6;treesNear(x,z,3.2,o=>{if(!o.down&&o!==t&&Math.random()<.4)topple(o,dx,dz,3,900)})}
   if(t.lean>end){t.lean=end;if(t.lv>.5){const p={x:t.x+dx*h*.55,y:(t.y0||0)+1.2,z:t.z+dz*h*.55};play('thud',p,.5,80,1.25,.05);burst(DUST,p,6,5,2.2,2,2)}t.lv*=-.16;if(t.lv>-.09){putTree(t);return false}}putTree(t);return true})}
 // a plane between the trees: every tree it clips goes down, tears at the plane and slows it
-const CLIP={f16:1,b17:.75};
+const CLIP={f16:1,f117:1,b17:.75};
 function planeInTrees(P,Q,type){let n=0;const g=groundAt(P.x,P.z);if(P.y-g>70&&(w.map==='tower'||P.y-landH(P.x+12,P.z)>70&&P.y-landH(P.x-12,P.z)>70&&P.y-landH(P.x,P.z+12)>70&&P.y-landH(P.x,P.z-12)>70))return 0;for(const q of Q)if((w.map!=='tower'||q.y<28)&&hitTree(q.x,q.y,q.z,Math.max(1,q.r),q.vx,q.vy,q.vz,Math.max(2e3,q.m))){n++;if(P===plane&&CLIP[type]){const o=struck(new THREE.Vector3(q.x,q.y,q.z),9);if(o)damage(o,.4)}}if(n){P.hp-=n*(CLIP[type]||9);P.v*=Math.pow(.965,n);P.roll+=rnd(.09)*n;play('crush',P,.5,90,1.3,.15)}return n}
 // ---------- streets with depth ----------
 function sharp(size,draw){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
@@ -2065,7 +2115,8 @@ function picTarget(){const need=grading()||cfg.aa!==startAA&&!(cfg.aa&&!gl.capab
  if(need&&!post){const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,stencilBuffer:true};post=cfg.aa&&gl.capabilities.isWebGL2?new THREE.WebGLMultisampleRenderTarget(RW,RH,o):new THREE.WebGLRenderTarget(RW,RH,o);post.soft=cfg.aa}return post}
 function showTarget(T){quad.material=copyMat;gl.setRenderTarget(null);gl.setScissorTest(false);gl.setViewport(0,0,RW,RH);copyMat.uniforms.map.value=T.texture;gl.render(copyScene,copyCam)}
 const cfg={mode:'attack',map:'tower',defence:'gun',botPick:'manual',arms:{tower:{...MAPS.tower.arms},bridge:{...MAPS.bridge.arms}},flight:'normal',invFly:false,invAim:false,fly:1,aim:1,lowFx:false,uhd:false,aa:true,adapt:true,pbr:true,grade:true,tone:'natural',toneMix:1,bloom:.4,ev:0,autoEv:true,pad:{...PADSET},padSide:'atk',keyset:{atk:{...KEYSET.atk},def:{...KEYSET.def}},menuKey:'Escape',fps:true,vol:.8,spec:.6,refl:.6,shade:.8,detail:2,scat:.6,refr:.5},GAME={mode:'attack',map:'tower',defence:'gun'};
-const TOTAL=3,carried=A=>Object.values(A).reduce((a,b)=>a+b,0);
+// three slots; the stealth fighter takes two of them
+const TOTAL=3,slots=k=>WEAPONS[k].slots||1,carried=A=>Object.keys(A).reduce((a,k)=>a+A[k]*slots(k),0);
 try{const o=JSON.parse(localStorage.getItem('base-defense')||'{}');readBinds(o);for(const k in cfg)if(!['arms','pad','keyset','menuKey','padSide'].includes(k)&&typeof o[k]===typeof cfg[k])cfg[k]=o[k];if(!['attack','defend','two'].includes(cfg.mode))cfg.mode='attack';if(!MAPS[cfg.map])cfg.map='tower';if(cfg.defence!=='jet'&&!(cfg.defence==='random'&&cfg.mode==='attack'))cfg.defence='gun';if(cfg.botPick!=='random')cfg.botPick='manual';if(cfg.flight!=='expert')cfg.flight='normal';
  for(const m in cfg.arms)for(const k in cfg.arms[m]){const n=o.arms&&o.arms[m]&&o.arms[m][k];if(Number.isInteger(n))cfg.arms[m][k]=Math.max(0,Math.min(TOTAL,n))}for(const m in cfg.arms)if(carried(cfg.arms[m])>TOTAL||!carried(cfg.arms[m])||Object.keys(o.arms&&o.arms[m]||{}).some(k=>!WEAPONS[k]))cfg.arms[m]={...MAPS[m].arms}}catch(e){}
 const keep=()=>{try{localStorage.setItem('base-defense',JSON.stringify(cfg))}catch(e){}};
@@ -2073,13 +2124,13 @@ let paused=false,menuOpen=false;
 const say=t=>$('msg').textContent=t,bot=side=>GAME.mode===(side==='def'?'attack':'defend');
 function remove(a){a.forEach(m=>scene.remove(m))}
 function reset(preview){quiet0();letGo();dismiss();shown='';frameNo=0;probeIn=3;if(plane)plane=null;clearFX();cine=null;if(leaving){scene.remove(leaving.m);leaving=null}const key=GAME.map,M=MAPS[key];debris.forEach(d=>scene.remove(d.m));debris=[];if(w){remove(rods);remove(balls);remove(shots);craft&&scene.remove(craft)}
- {const T=key==='tower';GFX.uTown.value=T?1:0;GFX.uGorge.value=T?0:1;T?GFX.uBox.value.set(500,425,1024,420):GFX.uBox.value.set(1900,420,4096,640);airDue=2;towerTop=-1}w=world(key);left={...cfg.arms[key]};if(bot('atk')&&cfg.botPick==='random'){const K=Object.keys(left);for(const k of K)left[k]=0;for(let i=0;i<TOTAL;i++)left[K[Math.random()*K.length|0]]++}plane=craft=null;shots=[];balls=[];
+ {const T=key==='tower';GFX.uTown.value=T?1:0;GFX.uGorge.value=T?0:1;T?GFX.uBox.value.set(500,425,1024,420):GFX.uBox.value.set(1900,420,4096,640);airDue=2;towerTop=-1}w=world(key);left={...cfg.arms[key]};if(bot('atk')&&cfg.botPick==='random'){const K=Object.keys(left);for(const k of K)left[k]=0;for(;;){const F=K.filter(k=>carried(left)+slots(k)<=TOTAL);if(!F.length)break;left[F[Math.random()*F.length|0]]++}}plane=craft=null;shots=[];balls=[];
  rods=[key==='tower'?MATS.steel:MATS.worn||(MATS.worn=pbr('oldsteel',{paint:true,metric:.2,rough:1,metal:1,was:[.38,.25],color:'#9b938b'})),broken].map(mt=>{const m=new THREE.InstancedMesh(GEO.steel,mt,w.beams.length);m.castShadow=true;m.frustumCulled=false;scene.add(m);return m});buildPanels();buildScenery();gun.position.set(...MAPS[key].flak);settle0();aim.yaw=Math.PI;aim.pitch=.15;
  weigh(w);for(let i=0;i<2400;i++)step(w,true);if(preview===true){phase='menu';clock=0}else idle()}
 function idle(){phase='idle';
  if(fallen(w))return end(`The ${w.map==='tower'?'skyscraper':'bridge'} is down. Attacker wins.`);
  const have=Object.keys(left).filter(k=>left[k]);if(!have.length)return end('The core still stands. Defender wins.');
- {const n=carried(left);say(`${n} attack${n>1?'s':''} left.`)}arms(have);if(jet()&&!guard)enlist()}
+ {const n=Object.values(left).reduce((a,b)=>a+b,0);say(`${n} attack${n>1?'s':''} left.`)}arms(have);if(jet()&&!guard)enlist()}
 function end(t){phase='over';say(t);arms([]);const b=document.createElement('button');b.textContent='Play again';b.onclick=begin;$('arms').append(b)}
 const HINT={attack:'Pick a weapon to start the attack.',defend:'Move with the stick and drag to look around. Tap the ground or a roof to place the AA gun.',two:'Defender: move the camera, then tap the ground or a roof to place the AA gun. Attacker: pick a weapon.'},
  HINTJ={attack:'Pick a weapon to start the attack.',defend:'Your F-16 is circling the target. Start the attack when ready.',two:'Defender: your F-16 is circling. Attacker: pick a weapon.'},FLYJ={attack:'',defend:'Take the stick. Aim ahead of the attacker and fire.',two:''},
@@ -2104,11 +2155,11 @@ function launch(type){heft.y=heft.p=heft.dy=heft.dp=0;const mid=phase==='wreck'&
  if(mid)w.loose=true;else{w.age=0;for(const n of w.nodes){n.sx=n.x;n.sy=n.y;n.sz=n.z}}
  const M0=MAPS[w.map],from=Math.random()*6.2832,R0=M0.far*(.92+Math.random()*.12);plane={type,x:Math.cos(from)*R0,y:M0.spawn*(.88+Math.random()*.24),z:Math.sin(from)*R0,aim:MAPS[w.map].target.map((v,n)=>v+(Math.random()-.5)*(W.bombs?26:w.map==='tower'?80:type==='missile'?(n===1?14:30):48)),v:W.v,hp:W.hp,pitch:0,yaw:0,roll:0,q:0,vs:0,ct:0,cc:0,dmg:{},burn:{},ammo:W.gun||0};plane.yaw=from+Math.PI;
  craft=model(type);scene.add(craft);
- if(bot('def')&&!jet())settle0(type);if(bot('atk'))plane.way=approach(plane);if(human()&&!jet()){aim.yaw=Math.atan2(plane.z-gun.position.z,plane.x-gun.position.x);aim.pitch=.2}say(`${W.name} inbound${human()?' from the '+pointOf(from):''}.${W.gun?` ${W.gun} ${W.bombs?'bombs':'missiles'}.`:''}`);}
+ if(bot('def')&&!jet())settle0(type);if(bot('atk'))plane.way=approach(plane);if(human()&&!jet()&&!W.stealth){aim.yaw=Math.atan2(plane.z-gun.position.z,plane.x-gun.position.x);aim.pitch=.2}say(`${W.name} inbound${W.stealth?human()?'. It does not show on radar, so watch the sky':'':human()?' from the '+pointOf(from):''}.${W.gun&&!(W.stealth&&human())?` ${W.gun} ${W.bombs?'bombs':W.gun>1?'missiles':'missile'}${W.cluster?' that splits into five':''}.`:''}`);}
 const tmp=new THREE.Vector3();
 let cine=null,focus=null,leaving=null,quiet=0,waited=0;
 function aftermath(text){letGo();w.age=0;plane=null;phase='wreck';quiet=waited=0;offered=false;arms([]);if(text)say(text)}
-function wreck(explode){const shot=plane.hp<=0,ps=parts(plane),W=WEAPONS[plane.type],old=craft,big={b17:3,f16:2}[plane.type]||1;craft=null;old.updateMatrixWorld();scene.remove(old);focus={x:plane.x,y:plane.y,z:plane.z};w.awake=2;if(shot)play('down',plane,1.5,650,1,.05,.5);
+function wreck(explode){const shot=plane.hp<=0,ps=parts(plane),W=WEAPONS[plane.type],old=craft,big={b17:3,f16:2,f117:2}[plane.type]||1;craft=null;old.updateMatrixWorld();scene.remove(old);focus={x:plane.x,y:plane.y,z:plane.z};w.awake=2;if(shot)play('down',plane,1.5,650,1,.05,.5);
  if(W.boom){const R=W.boom*MAPS[w.map].boom;blast(w,plane,R);shake(plane,R);shatterNear(plane,R*1.15);boom(plane,shot?R*.5:R*.75);
   if(!shot)w.nodes.filter(n=>Math.hypot(n.x-focus.x,n.y-focus.y,n.z-focus.z)<R*1.3).slice(0,5).forEach(n=>ignite(n,3.2,14))}
  else{if(!shot)play('thud',plane,four(plane.type)?1.2:.9,160,.75,0);play('crush',plane,.85,150,1,0);burst(shot?FIRE:DUST,plane,shot?26:18,shot?18:14,big*1.3,shot?1.2:4,2,2);burst(SMOKE,plane,16,10,big*1.4,5,2.2);burst(SPARK,plane,24,30,.3,1.4,0,6);
@@ -2129,7 +2180,7 @@ function shoot(from,dir,speed,kind){const m=mesh(sph,kind==='flak'?'#222':'#e8e8
 // can a sees b? blocked by city blocks, cliffs and the base itself
 function sees(a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz),n=Math.ceil(d/7),p={x:0,y:0,z:0},close=d-48;for(let i=1;i<n;i++){const t=i/n;p.x=a.x+dx*t;p.y=a.y+dy*t;p.z=a.z+dz*t;if(solidAt(w,p.x,p.y,p.z))return false;if(t*d<close&&inBase(p))return false}return true}
 // rate possible places by how much of the likely approach they overlook within range, and take one of the best
-function lookout(type){const by=plane?Math.atan2(plane.z,plane.x)-Math.PI:0,cb=Math.cos(by),sb=Math.sin(by),T=w.map==='tower',M=MAPS[w.map],spots=[];if(T){for(const b of w.solid){if(b.fall||b.cells&&b.cells.slice((b.ny-1)*16,b.ny*16).some(c=>!c))continue;if(Math.hypot(b.x,b.z)<100||Math.hypot(b.x,b.z)>345||b.y<20||Math.min(b.w,b.d)<11)continue;for(const [u,v] of [[0,0],[-.5,-.5],[.5,.5]]){const [x,z]=ontoRoof(b,b.x+u*b.w*b.c-v*b.d*b.s,b.z+u*b.w*b.s+v*b.d*b.c,5);if(!solidAt(w,x,b.y+1,z)&&!(b.units||[]).some(o=>Math.hypot(b.x+o.x*b.c-o.z*b.s-x,b.z+o.x*b.s+o.z*b.c-z)<4.6))spots.push({x,y:b.y,z})}}}
+function lookout(type){const by=faint(plane)?Math.random()*6.283:plane?Math.atan2(plane.z,plane.x)-Math.PI:0,cb=Math.cos(by),sb=Math.sin(by),T=w.map==='tower',M=MAPS[w.map],spots=[];if(T){for(const b of w.solid){if(b.fall||b.cells&&b.cells.slice((b.ny-1)*16,b.ny*16).some(c=>!c))continue;if(Math.hypot(b.x,b.z)<100||Math.hypot(b.x,b.z)>345||b.y<20||Math.min(b.w,b.d)<11)continue;for(const [u,v] of [[0,0],[-.5,-.5],[.5,.5]]){const [x,z]=ontoRoof(b,b.x+u*b.w*b.c-v*b.d*b.s,b.z+u*b.w*b.s+v*b.d*b.c,5);if(!solidAt(w,x,b.y+1,z)&&!(b.units||[]).some(o=>Math.hypot(b.x+o.x*b.c-o.z*b.s-x,b.z+o.x*b.s+o.z*b.c-z)<4.6))spots.push({x,y:b.y,z})}}}
  else for(let x=-300;x<=300;x+=40)for(const s of [-1,1])for(const o of [9,34,70,120]){const K=wallAt(x,s,wall9),z=centre(x)+s*(K[8]+o)/leanOf(x),y=landH(x,z);if(roadGap(x,z)<8||Math.abs(x)<13&&Math.abs(z)<200||Math.abs(landH(x+3,z)-y)+Math.abs(landH(x,z+3)-y)>1.5||canopy(x,z))continue;spots.push({x,y,z})}
  const way=[],end=M.target;for(const z of [-190,0,190])for(let i=1;i<=9;i++){const t=.42+i*.062;const x=-1500*(1-t)-24*t,z1=z*(1-t);way.push([{x:x*cb-z1*sb,y:(M.spawn-end[1])*1500*(1-t)/M.far+end[1],z:x*sb+z1*cb},t])}
  for(const s1 of spots){const eye={x:s1.x,y:s1.y+3,z:s1.z};let got=0,all=0;for(const [p,t] of way){const d=Math.hypot(p.x-eye.x,p.y-eye.y,p.z-eye.z),v=d<540?1+(1-d/540):.25;all+=1.6;if(sees(eye,p))got+=v}const stay=Math.hypot(s1.x-gun.position.x,s1.z-gun.position.z)<3?.05:0;s1.score=got/all+stay+Math.random()*.07}
@@ -2141,7 +2192,7 @@ function flak(){if(!plane||cool>0||!sees({x:gun.position.x,y:gun.position.y+3,z:
 const Z=new THREE.Vector3(0,0,1);let debris=[];
 const PART={wingL:['Left wing','rolls and sinks to the left'],wingR:['Right wing','rolls and sinks to the right'],stabL:['Left tailplane','weak pitch control'],stabR:['Right tailplane','weak pitch control'],fin:['Tail fin','yaw is unstable'],nose:['Cockpit','controls respond late'],body:['Fuselage','more drag'],
  eng1:['Engine','losing thrust'],eng2:['Engine 2','losing thrust, pulls left'],eng3:['Engine 3','losing thrust, pulls right'],eng4:['Engine 4','losing thrust, pulls right']};
-const BITE={f16:{wing:.34,eng:.34,stab:.5,fin:.5,nose:.4,body:.25},b17:{wing:.2,eng:.5,stab:.3,fin:.3,nose:.34,body:.12},missile:{wing:.6,eng:.6,stab:.6,fin:.6,nose:.7,body:.4}};
+const BITE={f117:{wing:.36,eng:.36,stab:.5,fin:.5,nose:.42,body:.28},f16:{wing:.34,eng:.34,stab:.5,fin:.5,nose:.4,body:.25},b17:{wing:.2,eng:.5,stab:.3,fin:.3,nose:.34,body:.12},missile:{wing:.6,eng:.6,stab:.6,fin:.6,nose:.7,body:.4}};
 // a whole section breaks away as one tumbling piece
 function shed(list){list=list.filter(o=>o.parent===craft);if(!list.length)return;craft.updateMatrixWorld();const g=new THREE.Group(),c=new THREE.Vector3();list.forEach(o=>c.add(o.getWorldPosition(tmp)));g.position.copy(c.divideScalar(list.length));scene.add(g);g.updateMatrixWorld();list.forEach(o=>{g.attach(o);o.castShadow=true;o.receiveShadow=false});
  const v=new THREE.Vector3(1,0,0).applyQuaternion(craft.quaternion).multiplyScalar(plane.v*.75);v.x+=rnd(6);v.y+=rnd(6);v.z+=rnd(6);debris.push({m:g,v,fire:plane.type==='b17'?1.1:.7})}
@@ -2194,9 +2245,20 @@ function place(hit){if(!hit)return;const p=hit.point.clone(),n=hit.face?hit.face
  if(w.map!=='tower'){if(p.y<5)return say('The AA gun cannot stand in the river.');if(roadGap(p.x,p.z)<5)return say('That is the road. Pick a spot beside it.');p.y=landH(p.x,p.z)}if(canopy(p.x,p.z))return say(w.map==='tower'?'Trees or a house are in the way there. Pick open ground, a street or a city roof.':'A tree is in the way there. Pick open ground.');if(w.grid&&solidAt(w,p.x,.5,p.z))p.y=roofAt(p.x,p.z);gun.position.copy(p);gunFall=0;say('AA gun placed. Start the attack when ready.')}
 function pose(){craft.position.copy(V(plane));craft.rotation.set(plane.roll,-plane.yaw,plane.pitch,'YZX');craft.updateMatrixWorld()}
 // where a missile fired now would land: walk along its straight path to the first thing in the way
-function impact(){if(WEAPONS[plane.type].bombs)return fallPoint(new THREE.Vector3(Math.cos(plane.pitch)*Math.cos(plane.yaw),Math.sin(plane.pitch),Math.cos(plane.pitch)*Math.sin(plane.yaw)));const c=Math.cos(plane.pitch),fx=c*Math.cos(plane.yaw),fy=Math.sin(plane.pitch),fz=c*Math.sin(plane.yaw),ox=plane.x+fx*10,oy=plane.y+fy*10,oz=plane.z+fz*10,M=1400;let d=fy<0?Math.min(M,(oy-1)/-fy):M,base=false;
+// the first thing in the way along a straight line
+function strike(ox,oy,oz,fx,fy,fz,M){let d=fy<0?Math.min(M,(oy-1)/-fy):M,base=false;
  const h=paneHit(ox,oy,oz,ox+fx*d,oy+fy*d,oz+fz*d);if(h){d=Math.hypot(h.point.x-ox,h.point.y-oy,h.point.z-oz);base=true}
  const X=w.map==='tower'?34:18,Zs=w.map==='tower'?34:125,p={x:0,y:0,z:0};for(let t=0;t<d;t+=4){p.x=ox+fx*t;p.y=oy+fy*t;p.z=oz+fz*t;if(inSolid(p)||p.y<canopy(p.x,p.z)){d=t;base=false;break}if(Math.abs(p.x)<X&&Math.abs(p.z)<Zs&&nearBeam(p,2.5)){d=t;base=true;break}}
+ return{d,base}}
+// ---------- the stealth fighter's missile ----------
+// It flies straight on and bursts two seconds before it would hit; five charges fan out from there, so the further away it is fired, the wider they land
+const AGM=250,SPLIT=2;let agmShape=null;
+function agmParts(){if(agmShape)return agmShape;const Q=Math.PI/2,rod=(a,b,l)=>new THREE.CylinderGeometry(a,b,l,10),fins=(x,c,s)=>[0,1].map(i=>[new THREE.BoxGeometry(c,s,.03),[x,0,0,Math.PI/4+i*Q]]);return agmShape={body:fuse([[rod(.2,.2,2.7),[-.1,0,0,0,0,-Q]],[new THREE.SphereGeometry(.2,10,8).scale(2.2,1,1),[1.25,0,0]],...fins(-1.2,.45,1.15),...fins(.1,.6,.85)]),frag:fuse([[rod(.1,.17,.7),[0,0,0,0,0,-Q]],...fins(-.35,.25,.5)]),mat:pbr(null,{color:'#70767a',rough:.6,metal:.4,air:true,was:[.5,.2]})}}
+function launchAgm(f){const m=new THREE.Mesh(agmParts().body,agmParts().mat),v=f.clone().normalize();m.position.copy(V(plane)).addScaledVector(v,7);m.position.y-=1.1;m.quaternion.setFromUnitVectors(FORE,v);m.u={v:v.multiplyScalar(AGM),kind:'agm',life:8,age:0};scene.add(m);shots.push(m);play('launch',plane,2.3,90,.9,.05)}
+function burstAgm(m){const u=m.u,p=m.position,f=u.v.clone().normalize(),rt=new THREE.Vector3(-f.z,0,f.x).normalize(),up0=rt.clone().cross(f),T=w.map==='tower',[sx,sy]=T?[18,36]:[30,13],a0=Math.random()*6.283;
+ play('boom',p,.75,110,1.75,.05);burst(FIRE,p,12,14,1.3,.4,1.4);burst(SMOKE,p,12,11,1.5,2.4,2);burst(SPARK,p,22,34,.2,.8,0);
+ for(let i=0;i<5;i++){const a=a0+i*1.2566+rnd(.35),k=.55+.45*Math.random(),c=new THREE.Mesh(agmParts().frag,agmParts().mat),v=u.v.clone().addScaledVector(rt,Math.cos(a)*sx*k/SPLIT).addScaledVector(up0,Math.sin(a)*sy*k/SPLIT);c.position.copy(p).addScaledVector(rt,Math.cos(a)*.6).addScaledVector(up0,Math.sin(a)*.6);c.quaternion.setFromUnitVectors(FORE,tmp.copy(v).normalize());c.u={v,kind:'frag',life:5,age:0,fall:SPLIT};scene.add(c);shots.push(c)}}
+function impact(){const W0=WEAPONS[plane.type];if(W0.bombs)return fallPoint(new THREE.Vector3(Math.cos(plane.pitch)*Math.cos(plane.yaw),Math.sin(plane.pitch),Math.cos(plane.pitch)*Math.sin(plane.yaw)));const c=Math.cos(plane.pitch),fx=c*Math.cos(plane.yaw),fy=Math.sin(plane.pitch),fz=c*Math.sin(plane.yaw),ox=plane.x+fx*10,oy=plane.y+fy*10,oz=plane.z+fz*10,M=W0.cluster?AGM*6:1400,{d,base}=strike(ox,oy,oz,fx,fy,fz,M);
  return{p:new THREE.Vector3(ox+fx*d,oy+fy*d,oz+fz*d),d:d+10,base,far:d>=M}}
 // an arrow towards the target whenever it is out of view
 const homeAt=new THREE.Vector3();
@@ -2207,11 +2269,14 @@ function sight(){guide();const el=$('sight'),show=phase==='fly'&&plane&&WEAPONS[
  const r=$('attacker').getBoundingClientRect();el.style.transform=`translate(${((v.x+1)/2*r.width).toFixed(1)}px,${((1-v.y)/2*r.height).toFixed(1)}px)`;el.classList.toggle('on',i.base);const t=i.far?'':Math.round(i.d/10)*10+' m',s=el.lastElementChild;if(s.textContent!==t)s.textContent=t}
 // radar round the AA gun, turned so that up is always where the defender looks
 const RANGE=3200;let echo=0;
+// A stealth plane never shows on the radar or the compass. It is found by eye, within a few hundred metres of the gun or the jet; once found it is harder to lose.
+const EYE=650,faint=P=>!!(P&&WEAPONS[P.type].stealth);
+function spotted(){if(!plane)return false;if(!faint(plane))return true;const o=jet()?guard:gun.position;if(!o)return plane.found=false;const d=Math.hypot(plane.x-o.x,plane.y-o.y,plane.z-o.z);return plane.found=d<(plane.found?EYE*1.5:EYE)}
 // the box marks the attacker; jet: the cross shows where the cannon points, leading the shot is up to the pilot
 const ahead=new THREE.Vector3();
 function pin(el,p){p.project(cam);const off=p.z>1||Math.abs(p.x)>1.05||Math.abs(p.y)>1.05,r=$('gunner').getBoundingClientRect();el.hidden=off;if(!off)el.style.transform=`translate(${(p.x*r.width/2).toFixed(1)}px,${(-p.y*r.height/2).toFixed(1)}px)`}
 function marks(){const x=$('cross'),b=$('foe'),P=jet()?guard:gun.position;b.hidden=true;if(!P||jet()&&!plane){x.hidden=true;return}
- if(plane){const d=Math.hypot(plane.x-P.x,plane.y-P.y,plane.z-P.z),t=Math.round(d/10)*10+' m',e=b.firstChild;if(jet()){const c=Math.cos(P.pitch);pin(x,ahead.set(P.x+c*Math.cos(P.yaw)*d,P.y+Math.sin(P.pitch)*d,P.z+c*Math.sin(P.yaw)*d))}pin(b,ahead.set(plane.x,plane.y,plane.z));b.classList.toggle('far',d>(jet()?900:2000));if(e.textContent!==t)e.textContent=t}
+ if(plane){const see=spotted(),d=see?Math.hypot(plane.x-P.x,plane.y-P.y,plane.z-P.z):600,t=Math.round(d/10)*10+' m',e=b.firstChild;if(jet()){const c=Math.cos(P.pitch);pin(x,ahead.set(P.x+c*Math.cos(P.yaw)*d,P.y+Math.sin(P.pitch)*d,P.z+c*Math.sin(P.yaw)*d))}if(see)pin(b,ahead.set(plane.x,plane.y,plane.z));b.classList.toggle('far',d>(jet()?900:2000));if(e.textContent!==t)e.textContent=t}
  if(!jet()){x.hidden=false;x.style.transform=''}}
 function radar(){if(phase!=='fly'||!human()||!plane)return;const own=jet()?(guard||{x:lost.x,y:lost.y,z:lost.z,yaw:Math.atan2(watch.z-stay.z,watch.x-stay.x)}):{x:gun.position.x,y:gun.position.y,z:gun.position.z,yaw:aim.yaw};const c=$('radar'),g=c.getContext('2d'),S=320,R=146,O=S/2,ca=Math.cos(own.yaw),sa=Math.sin(own.yaw),spot=(x,z)=>{const dx=x-own.x,dz=z-own.z,f=dx*ca+dz*sa,r=-dx*sa+dz*ca,d=Math.hypot(f,r)||1,k=Math.sqrt(Math.min(1,d/RANGE))*R;return[O+r/d*k,O-f/d*k,d,f,r]};
  g.clearRect(0,0,S,S);g.beginPath();g.arc(O,O,R+8,0,7);g.fillStyle='rgba(20,35,43,.78)';g.fill();g.strokeStyle='rgba(241,245,244,.75)';g.lineWidth=3;g.stroke();
@@ -2221,7 +2286,8 @@ function radar(){if(phase!=='fly'||!human()||!plane)return;const own=jet()?(guar
  // the base being defended
  const [bx,by]=spot(0,0);g.strokeStyle='#f1f5f4';g.lineWidth=4;g.strokeRect(bx-8,by-8,16,16);
  g.fillStyle='#f1f5f4';g.beginPath();g.moveTo(O,O-13);g.lineTo(O+9,O+9);g.lineTo(O-9,O+9);g.closePath();g.fill();
- for(const m of shots)if(m.u.kind==='aam'){const [x,y]=spot(m.position.x,m.position.z);g.fillStyle='#ffd23f';g.beginPath();g.arc(x,y,6,0,7);g.fill()}
+ for(const m of shots)if(m.u.kind==='aam'||m.u.kind==='agm'||m.u.kind==='frag'){const [x,y]=spot(m.position.x,m.position.z);g.fillStyle='#ffd23f';g.beginPath();g.arc(x,y,m.u.kind==='frag'?4:6,0,7);g.fill()}
+ if(faint(plane)){g.font='700 24px "Barlow Semi Condensed","Roboto Condensed",sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#14232b';g.fillStyle='#f1f5f4';for(const f of ['strokeText','fillText'])g[f]('No contact',O,O+86);return}
  // attacker: an arrow pointing where it is heading
  const [x,y,d]=spot(plane.x,plane.z),h=plane.yaw-own.yaw;echo=(echo+.02)%1;g.strokeStyle=`rgba(255,106,51,${.8*(1-echo)})`;g.lineWidth=3;g.beginPath();g.arc(x,y,14+echo*22,0,7);g.stroke();g.save();g.translate(x,y);g.rotate(h);g.fillStyle='#ff6a33';g.strokeStyle='#14232b';g.lineWidth=2;g.beginPath();g.moveTo(0,-18);g.lineTo(13,14);g.lineTo(0,7);g.lineTo(-13,14);g.closePath();g.fill();g.stroke();g.restore();
  const text=`${Math.round(Math.hypot(d,plane.y-own.y)/10)*10} m`;g.font='700 30px "Barlow Semi Condensed","Roboto Condensed",sans-serif';g.textAlign='center';const low=y<O;g.lineWidth=6;g.strokeStyle='#14232b';g.fillStyle='#f1f5f4';g.strokeText(text,O,low?O+92:O-70);g.fillText(text,O,low?O+92:O-70)}
@@ -2238,16 +2304,16 @@ function compass(id,yaw,to,mark){const c=$(id),r=Math.min(2,window.devicePixelRa
  const w2=H*.56,h2=H-tape+1;g.fillStyle='#f1f5f4';g.beginPath();g.moveTo(O,tape-H*.12);g.lineTo(O+H*.1,tape);g.lineTo(O+w2,tape);g.lineTo(O+w2,H);g.lineTo(O-w2,H);g.lineTo(O-w2,tape);g.lineTo(O-H*.1,tape);g.closePath();g.fill();
  g.fillStyle='#14232b';g.font=`700 ${h2*.94}px ${face}`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(Math.round(deg)%360).padStart(3,'0')+'°',O+h2*.12,tape+h2*.54)}
 function compasses(){if(phase!=='fly'||!plane)return;if(!bot('atk'))compass('compassA',plane.yaw,Math.atan2(-plane.z,-plane.x),'#ff7a3c');
- if(human()){const o=jet()?guard||{x:lost.x,z:lost.z,yaw:Math.atan2(watch.z-stay.z,watch.x-stay.x)}:{x:gun.position.x,z:gun.position.z,yaw:aim.yaw};compass('compassB',o.yaw,Math.atan2(plane.z-o.z,plane.x-o.x),'#ffd23f')}}
+ if(human()){const o=jet()?guard||{x:lost.x,z:lost.z,yaw:Math.atan2(watch.z-stay.z,watch.x-stay.x)}:{x:gun.position.x,z:gun.position.z,yaw:aim.yaw};compass('compassB',o.yaw,faint(plane)?null:Math.atan2(plane.z-o.z,plane.x-o.x),'#ffd23f')}}
 // roll, pitch and yaw are what the pilot asks for, from -1 to 1 (right, up, right)
 const twist=new THREE.Quaternion();
 function surfaces(C,roll,pitch,yaw,dt){const u=C.userData,k=Math.min(1,dt*12);u.r=(u.r||0)+(roll-(u.r||0))*k;u.p=(u.p||0)+(pitch-(u.p||0))*k;u.y=(u.y||0)+(yaw-(u.y||0))*k;
  for(const o of C.children){const {ctl,axis,pivot,home,q}=o.userData;if(!ctl)continue;
   // positive swings the trailing edge down, or to the right for the rudder
-  const d=ctl==='rud'?u.y*.42:ctl==='elev'?-u.p*.42:ctl==='ail1'?-u.r*.42:u.r*.42;twist.setFromAxisAngle(axis,d);o.quaternion.copy(twist).multiply(q);o.position.copy(home).sub(pivot).applyQuaternion(twist).add(pivot)}}
+  const d=ctl==='rv1'?u.y*.3-u.p*.3:ctl==='rv-1'?-u.y*.3-u.p*.3:ctl==='rud'?u.y*.42:ctl==='elev'?-u.p*.42:ctl==='ail1'?-u.r*.42:u.r*.42;twist.setFromAxisAngle(axis,d);o.quaternion.copy(twist).multiply(q);o.position.copy(home).sub(pivot).applyQuaternion(twist).add(pivot)}}
 // expert: the stick rolls and pitches, the yaw control turns the nose; nothing levels the plane for you
 const spin0=new THREE.Quaternion(),spin1=new THREE.Quaternion(),turnE=new THREE.Euler(),upE=new THREE.Vector3(),noseE=new THREE.Vector3(),wantE=new THREE.Vector3();
-function stunt(P,C,W,roll,climb,yaw,dt){const J=four(P.type),D=k=>P.dmg[k]||0,[rr,pr,yr]={missile:[2.6,.85,.5],f16:[3.1,1.3,.5],b17:[.9,.44,.2]}[P.type],to=(v,t,m)=>v+Math.max(-m,Math.min(m,t-v));
+function stunt(P,C,W,roll,climb,yaw,dt){const J=four(P.type),D=k=>P.dmg[k]||0,[rr,pr,yr]={missile:[2.6,.85,.5],f16:[3.1,1.3,.5],f117:[2.5,1.06,.42],b17:[.9,.44,.2]}[P.type],to=(v,t,m)=>v+Math.max(-m,Math.min(m,t-v));
  const lag=Math.min(1,dt/(.04+D('nose')*(J?1.6:.9)));P.ct+=(roll-P.ct)*lag;P.cc+=(climb-P.cc)*lag;P.cy=(P.cy||0)+(yaw-(P.cy||0))*lag;roll=P.ct;climb=P.cc;yaw=P.cy;
  const wl=D('wingL'),wr=D('wingR'),sl=D('stabL'),sr=D('stabR'),fin=D('fin'),n=J?4:1,pull=J?((D('eng4')*2+D('eng3'))-(D('eng1')*2+D('eng2')))/3:0;
  let thrust=0;for(let i=1;i<=n;i++)thrust+=(1-D('eng'+i))/n;const hurt=Object.values(P.dmg).reduce((a,b)=>a+b,0),r=P.v/W.v;
@@ -2262,7 +2328,7 @@ function stunt(P,C,W,roll,climb,yaw,dt){const J=four(P.type),D=k=>P.dmg[k]||0,[r
  turnE.setFromQuaternion(spin0,'YZX');P.roll=turnE.x;P.yaw=-turnE.y;P.pitch=turnE.z;surfaces(C,roll,climb,yaw,dt);
  const f=new THREE.Vector3(1,0,0).applyQuaternion(spin0);P.x+=f.x*P.v*dt;P.y+=(f.y*P.v+P.vs)*dt;P.z+=f.z*P.v*dt;return f}
 function motion(P,C,W,turn,climb,dt){if(P.expert)return stunt(P,C,W,turn,climb,P.rud||0,dt);const J=four(P.type),D=k=>P.dmg[k]||0;
- const [bank,rr,kr]={missile:[1,2,4],f16:[1.35,3.5,4],b17:[.8,.8,1.7]}[P.type],clamp=(v,m)=>Math.max(-m,Math.min(m,v)),ease=(v,t,m)=>v+clamp(t-v,m);
+ const [bank,rr,kr]={missile:[1,2,4],f16:[1.35,3.5,4],f117:[1.25,2.8,3.5],b17:[.8,.8,1.7]}[P.type],clamp=(v,m)=>Math.max(-m,Math.min(m,v)),ease=(v,t,m)=>v+clamp(t-v,m);
  // cockpit or guidance damage: commands arrive late
  const lag=Math.min(1,dt/(.04+D('nose')*(J?1.6:.9)));P.ct+=(turn-P.ct)*lag;P.cc+=(climb-P.cc)*lag;turn=P.ct;climb=P.cc;
  const wl=D('wingL'),wr=D('wingR'),sl=D('stabL'),sr=D('stabR'),fin=D('fin'),n=J?4:1;
@@ -2292,18 +2358,19 @@ function strayed(W,dt){if(bot('atk'))return clock>(plane.ram?170:80)||V(plane).l
 function fly(dt){const W=WEAPONS[plane.type],J=four(plane.type),D=k=>plane.dmg[k]||0;clock+=dt;
  let turn=Math.max(-1,Math.min(1,stick.x+pair('atk','right','left',1.25/cfg.fly))),climb=Math.max(-1,Math.min(1,stick.y+pair('atk','up','down',1.25/cfg.fly)))*(cfg.invFly?-1:1);
  if(bot('atk')){if(W.gun&&!plane.ram&&(!plane.ammo||clock>75)){plane.ram=true;plane.off=0;plane.aim=weakSpot(plane);if(plane.wit)plane.wit.nerve=Math.max(plane.wit.nerve,10);say(`${W.name} is ${plane.ammo?'done waiting':`out of ${W.bombs?'bombs':'missiles'}`} and flies at the ${w.map==='tower'?'tower':'bridge'}!`)}
-  const ram=plane.ram;if(plane.run)gorgeRun(plane);if(plane.way&&!plane.run){const q=plane.way,l=Math.hypot(q.x-plane.x,q.z-plane.z);if(l<Math.max(140,plane.v/W.turn*.55)||(q.x-plane.x)*Math.cos(plane.yaw)+(q.z-plane.z)*Math.sin(plane.yaw)<0&&l<700)plane.way=null}
+  const ram=plane.ram;if(ram&&w.map!=='tower'&&!plane.way&&!plane.run&&Math.hypot(plane.x,plane.z)>260&&Math.abs(plane.z)>Math.abs(plane.x)*.7){const s=(Math.abs(plane.x)>60?plane.x:Math.cos(plane.yaw))>0?1:-1,x=s*Math.max(620,Math.abs(plane.z)*1.15);plane.way={x,y:Math.max(250,landH(x,centre(x))+90),z:centre(x)}}
+  if(plane.run)gorgeRun(plane);if(plane.way&&!plane.run){const q=plane.way,l=Math.hypot(q.x-plane.x,q.z-plane.z);if(l<Math.max(140,plane.v/W.turn*.55)||(q.x-plane.x)*Math.cos(plane.yaw)+(q.z-plane.z)*Math.sin(plane.yaw)<0&&l<700)plane.way=null}
   // too close to turn onto the target: fly on and come round for another pass, aimed a bit better
   else if(!plane.run&&(!W.gun||ram||W.bombs&&plane.ammo===W.gun)){const [tx,,tz]=plane.aim,l=Math.hypot(tx-plane.x,tz-plane.z),R=plane.v/W.turn;if(l<R*2.2&&Math.abs(bend(Math.atan2(tz-plane.z,tx-plane.x)-plane.yaw))>1.1){const far=ram?W.bombs?4.6:6:3.2;plane.aim=ram?weakSpot(plane):plane.aim.map((v,n)=>v+(MAPS[w.map].target[n]-v)*.6);plane.way={x:plane.x+Math.cos(plane.yaw)*R*far,y:ram?plane.aim[1]+90:Math.max(plane.y,plane.aim[1]+(W.bombs?0:140)),z:plane.z+Math.sin(plane.yaw)*R*far}}}
   const way=plane.way,[ax,ay,az]=way?[way.x,way.y,way.z]:plane.aim,x=ax-plane.x,y=ay-plane.y,z=az-plane.z,d=Math.hypot(x,z),e=Math.atan2(z,x)-plane.yaw,a=Math.atan2(Math.sin(e),Math.cos(e)),pe=Math.atan2(y,d)-plane.pitch;
-  if(plane.type==='f16'&&!way&&!ram){if(d<240&&!plane.off)plane.off=Math.sin(Math.atan2(gun.position.z-plane.z,gun.position.x-plane.x)-plane.yaw)>0?-1:1;else if(d>700)plane.off=0}const away=W.gun&&!way&&!ram&&(plane.off||W.bombs&&d<150);const gone=bend(Math.atan2(plane.z,plane.x)-plane.yaw);turn=away?plane.off&&Math.abs(gone)>.5?(d<420&&Math.abs(gone)>2?plane.off:Math.sign(gone)):0:Math.max(-1,Math.min(1,a*4));climb=away?plane.off?Math.max(-1,Math.min(1,(.22*(plane.y<ay+130)-plane.pitch)*5)):1:Math.max(-1,Math.min(1,pe*5));if(W.gun&&!ram&&d<540&&!way&&!away&&Math.abs(a)<(d<450?.1:.05))keys[' ']=true;else keys[' ']=false;
+  if(fighter(plane.type)&&!way&&!ram){if(d<240&&!plane.off)plane.off=Math.sin(Math.atan2(gun.position.z-plane.z,gun.position.x-plane.x)-plane.yaw)>0?-1:1;else if(d>700)plane.off=0}const away=W.gun&&!way&&!ram&&(plane.off||W.bombs&&d<150);const gone=bend(Math.atan2(plane.z,plane.x)-plane.yaw);turn=away?plane.off&&Math.abs(gone)>.5?(d<420&&Math.abs(gone)>2?plane.off:Math.sign(gone)):0:Math.max(-1,Math.min(1,a*4));climb=away?plane.off?Math.max(-1,Math.min(1,(.22*(plane.y<ay+130)-plane.pitch)*5)):1:Math.max(-1,Math.min(1,pe*5));if(W.gun&&!ram&&d<(W.cluster?900:540)&&!way&&!away&&Math.abs(a)<(W.cluster?d<480?.05:.02:d<450?.1:.05)&&(!W.cluster||Math.abs(pe)<(d<480?.06:.024)))keys[' ']=true;else keys[' ']=false;
   // bombing run: hold height over the target and start the row just before it
   if(W.bombs&&!ram){const c=Math.cos(plane.yaw),s2=Math.sin(plane.yaw),h=fallPoint(new THREE.Vector3(c*Math.cos(plane.pitch),Math.sin(plane.pitch),s2*Math.cos(plane.pitch))).p,s=(ax-h.x)*c+(az-h.z)*s2;turn=d>260||way?Math.max(-1,Math.min(1,a*3)):0;climb=Math.max(-1,Math.min(1,(Math.max(-.32,Math.atan2(MAPS[w.map].level-plane.y,420))-plane.pitch)*4));keys[' ']=plane.ammo<W.gun||!way&&s<58&&s>-40&&Math.abs(a)<.5}
-  if(plane.run&&plane.y>172)climb=overHills(plane,climb,20);if(!plane.run){[turn,climb]=dodge(plane,turn,climb,way?1e4:d,dt);if(W.gun&&(!ram||way))[turn,climb]=clear(plane,turn,climb);if(way||W.gun&&!ram||d>420||Math.abs(a)>.3)climb=overHills(plane,climb,W.bombs?60:38)}}
+  if(plane.run&&plane.y>172)climb=overHills(plane,climb,20);if(!plane.run){[turn,climb]=dodge(plane,turn,climb,way?1e4:d,dt);if(W.gun&&(!ram||way))[turn,climb]=clear(plane,turn,climb);if(way||W.gun&&!ram||d>420||Math.abs(a)>.3)climb=overHills(plane,climb,W.bombs?60:38);else if(ram&&w.map!=='tower')climb=overHills(plane,climb,13)}}
  plane.expert=cfg.flight==='expert'&&!bot('atk');plane.rud=Math.max(-1,Math.min(1,rudA.x+yawDrag.gun+pair('atk','yawR','yawL',1.2/cfg.fly)))*(bot('atk')?0:1);
  const f=motion(plane,craft,W,turn,climb,dt);
- if((keys[' ']||keys.tap||!bot('atk')&&pushed('atk','fire'))&&plane.ammo>0&&gcool<=0){keys.tap=false;gcool=W.bombs?.13:1;plane.ammo--;if(W.bombs)release(f);else{shoot(V(plane).addScaledVector(f,10),f.clone(),350,'aam');play('launch',plane,2.55,90,1,.05)}}
- if(bot('def')&&!jet()&&gun.position.distanceTo(V(plane))<550&&Math.random()<dt*1.2)flak();
+ if((keys[' ']||keys.tap||!bot('atk')&&pushed('atk','fire'))&&plane.ammo>0&&gcool<=0){keys.tap=false;gcool=W.bombs?.13:1;plane.ammo--;if(W.bombs)release(f);else if(W.cluster)launchAgm(f);else{shoot(V(plane).addScaledVector(f,10),f.clone(),350,'aam');play('launch',plane,2.55,90,1,.05)}}
+ if(bot('def')&&!jet()&&gun.position.distanceTo(V(plane))<(W.stealth?400:550)&&Math.random()<dt*1.2)flak();
  if(W.bombs&&!plane.ammo&&drop.k>0&&drop.who===craft&&plane.pitch<0)plane.pitch=Math.min(0,plane.pitch+dt*.12);pose();if(W.bombs)crew(dt);burnStep(craft,plane,W,climb,dt);
  // every damaged section trails smoke, and burns once it is badly hit
  for(const k in plane.burn){const d=D(k),s=J?1.2:.75;plane.trail=(plane.trail||0)+dt*(14+26*d);for(;plane.trail>1;plane.trail--){tmp.copy(plane.burn[k]).applyMatrix4(craft.matrixWorld).addScaledVector(f,-Math.random()*plane.v*dt);const hot=(d>=.5||k[0]==='e')&&Math.random()<.45;emit(hot?FIRE:SMOKE,tmp.x,tmp.y,tmp.z,f.x*plane.v*.35+rnd(1),f.y*plane.v*.35+rnd(1),f.z*plane.v*.35+rnd(1),s*(hot?.7:.8),hot?.45:2.6,hot?.6:2.6)}}
@@ -2316,22 +2383,22 @@ function fly(dt){const W=WEAPONS[plane.type],J=four(plane.type),D=k=>plane.dmg[k
  else if(strayed(W,dt)){scene.remove(craft);craft=null;aftermath(`${W.name} left the area.`)}}
 // ---------- a bot attacker that wants to live ----------
 // span: how far it may swing round, turnIn: where it turns to the target, press: from here on it goes straight in, beat: seconds between jinks, size: half its width
-const PILOT={missile:{span:1.05,turnIn:1100,press:300,beat:.85,size:4},f16:{span:1.05,turnIn:1100,press:430,beat:.8,size:7},b17:{span:.5,turnIn:1400,press:620,beat:1.8,size:17}};
+const fighter=t=>t==='f16'||t==='f117',PILOT={f117:{span:1.05,turnIn:1300,press:430,beat:.95,size:8},missile:{span:1.05,turnIn:1100,press:300,beat:.85,size:4},f16:{span:1.05,turnIn:1100,press:430,beat:.8,size:7},b17:{span:.5,turnIn:1400,press:620,beat:1.8,size:17}};
 const POINTS=['north','north-east','east','south-east','south','south-west','west','north-west'],degrees=yaw=>((yaw*57.29578+90)%360+360)%360,pointOf=yaw=>POINTS[Math.round(degrees(yaw)/45)%8];
 // picks the way in where the gun sees the plane least: behind buildings, behind the tower, or low over the roofs
 // fly through the canyon: aim at the middle of the river a little way ahead, low between the walls, and turn in at the bridge
-function gorgeRun(P){const s=P.run,x=P.x-s*(P.type==='missile'?250:210),a=Math.abs(P.x),low=82+12*Math.sin(P.x*.004);if(a<330||P.x*s<0){P.run=0;P.way=null;return}const lined=Math.abs(P.z-centre(P.x))*leanOf(P.x)<62;if(a<950&&P.y>134&&!lined){P.run=0;P.way=null;return}P.way={x:a>1750?s*1700:x,y:a>1750?330:a>1350?low+(a-1350)*.45:low,z:centre(a>1750?s*1700:x)};if(!lined&&P.y>140)P.way.y=Math.max(P.way.y,landH(P.x,P.z)+70,landH(P.x-s*200,P.z)+70)}
+function gorgeRun(P){const s=P.run,x=P.x-s*(P.type==='missile'?250:210),a=Math.abs(P.x),low=82+12*Math.sin(P.x*.004);if(a<(P.type==='f117'?560:330)||P.x*s<0){P.run=0;P.way=null;return}const lined=Math.abs(P.z-centre(P.x))*leanOf(P.x)<62;if(a<950&&P.y>134&&!lined){P.run=0;P.way=null;return}P.way={x:a>1750?s*1700:x,y:a>1750?330:a>1350?low+(a-1350)*.45:low,z:centre(a>1750?s*1700:x)};if(!lined&&P.y>140)P.way.y=Math.max(P.way.y,landH(P.x,P.z)+70,landH(P.x-s*200,P.z)+70)}
 // never fly into a hill: look ahead along the path and pull up in time
 function overHills(P,climb,room){if(w.map==='tower')return climb;const c=Math.cos(P.yaw),s=Math.sin(P.yaw);for(const t of [.5,1.1,1.9,2.8]){const d=P.v*t,g=landH(P.x+c*d,P.z+s*d),y=P.y+(Math.sin(P.pitch)*P.v+P.vs)*t;if(y<g+room)return y<g+room*.4?1:Math.max(climb,.7)}return climb}
 function approach(P){const K=PILOT[P.type],T=w.map==='tower',b0=Math.atan2(P.z,P.x),R0=Math.hypot(P.x,P.z),R=Math.min(K.turnIn,R0*.6),g=jet()?null:{x:gun.position.x,y:gun.position.y+3,z:gun.position.z},q={x:0,y:0,z:0};let best=1e9,way=null;
- for(let i=-4;i<=4;i++)for(const low of P.type==='missile'||P.type==='f16'?[0,1]:[0]){const b=b0+K.span*i/4,at={x:Math.cos(b)*R,z:Math.sin(b)*R,y:low?(T?155:95):P.aim[1]+(P.y-P.aim[1])*R/R0};let c=Math.abs(i)*.15+Math.random()*1.6;
+ for(let i=-4;i<=4;i++)for(const low of P.type==='missile'||fighter(P.type)?[0,1]:[0]){const b=b0+K.span*i/4,at={x:Math.cos(b)*R,z:Math.sin(b)*R,y:low?(T?155:95):P.aim[1]+(P.y-P.aim[1])*R/R0};let c=Math.abs(i)*.15+Math.random()*1.6;
   // the ground guards both ends of the bridge, so come in over the canyon
   if(!T)c+=Math.max(0,Math.abs(Math.sin(b))-.72)*60;
   if(!T&&low)continue;
   if(g)for(let n=0;n<14;n++){const [a,z,t]=n<5?[P,at,n/5]:[at,{x:P.aim[0],y:P.aim[1],z:P.aim[2]},(n-5)/9.6];q.x=a.x+(z.x-a.x)*t;q.y=a.y+(z.y-a.y)*t;q.z=a.z+(z.z-a.z)*t;const d=Math.hypot(q.x-g.x,q.y-g.y,q.z-g.z);if(d<2000&&sees(g,q))c+=d<1200?1:.5}
   if(c<best){best=c;way=at}}
  // every other fighter or missile takes the canyon
- if(!T&&(P.type==='missile'||P.type==='f16')&&Math.random()<.5){P.run=P.x>0?1:-1;return{x:P.run*1700,y:330,z:centre(P.run*1700)}}
+ if(!T&&(P.type==='missile'||fighter(P.type))&&Math.random()<.5){P.run=P.x>0?1:-1;return{x:P.run*1700,y:330,z:centre(P.run*1700)}}
  return way}
 // out of missiles or bombs: the plane itself is the last weapon. It aims for a standing beam where the structure is already weakest
 function weakSpot(P){const T=w.map==='tower',l=Math.hypot(P.x,P.z)||1,mid=b=>{const p=w.nodes[b.a],q=w.nodes[b.b];return[(p.x+q.x)/2,(p.y+q.y)/2,(p.z+q.z)/2]},gone=w.beams.filter(b=>b.dead&&!b.ghost).map(b=>{const p=w.nodes[b.a],q=w.nodes[b.b];return[(p.sx+q.sx)/2,(p.sy+q.sy)/2,(p.sz+q.sz)/2]});let best=-1e9,at=MAPS[w.map].target;
@@ -2346,7 +2413,7 @@ function dodge(P,turn,climb,d,dt){const K=PILOT[P.type],W=WEAPONS[P.type],T=w.ma
   if(miss<K.size+16&&t<soon){soon=t;const side=mx*rx+mz*rz;if(e.hold<=0||Math.abs(side)>4)e.hx=Math.abs(side)>2?-Math.sign(side):Math.random()<.5?-1:1;e.hy=my>1?-1:1;e.hold=.6}}
  e.tail=false;if(guard){const x=P.x-guard.x,y=P.y-guard.y,z=P.z-guard.z,s=Math.hypot(x,y,z),k=Math.cos(guard.pitch),on=(x*k*Math.cos(guard.yaw)+y*Math.sin(guard.pitch)+z*k*Math.sin(guard.yaw))/s;
   if(s<150&&e.hold<=0){e.hy=y>0?1:-1;e.hx=x*rx+z*rz>0?1:-1;e.hold=.5;e.heat=1}else // do not collide
-  if(s<800&&on>.94){e.tail=true;e.heat=2.2;if(P.type==='f16'&&e.hold<=0){e.hx=x*rx+z*rz>0?-1:1;e.hy=Math.random()<.5?-1:1;e.hold=1.1+Math.random()*.7}}} // a fighter breaks towards the jet behind it
+  if(s<800&&on>.94){e.tail=true;e.heat=2.2;if(fighter(P.type)&&e.hold<=0){e.hx=x*rx+z*rz>0?-1:1;e.hy=Math.random()<.5?-1:1;e.hold=1.1+Math.random()*.7}}} // a fighter breaks towards the jet behind it
  if(e.heat>0)e.nerve-=dt;
  const k=Math.max(0,Math.min(1,(d-(P.ram?K.press*.6:K.press))/220))*(e.nerve>0?1:.4);if(k<=0)return[turn,climb];
  if(e.beat<=0){e.beat=K.beat*(.55+Math.random()*.9);e.x=-Math.sign(e.x)*(.65+Math.random()*.35);e.y=Math.random()*2-1}
@@ -2378,19 +2445,21 @@ function fall(text){const P=guard,C=escort;C.updateMatrixWorld();scene.remove(C)
 function escortStep(dt){ccool-=dt;if(!jet()||phase==='menu')return;if(!guard){if(phase==='idle')enlist();else if((downFor-=dt)<=0){enlist();shown=''}return}
  const P=guard;let turn=0,climb=0,fire=false;
  if(phase==='fly'&&human()){turn=lim(aimer.x+pair('def','right','left',1.25/cfg.fly));climb=lim(aimer.y+pair('def','up','down',1.25/cfg.fly))*(cfg.invFly?-1:1);fire=!!(keys.aa||pushed('def','fire'));P.rud=lim(rudB.x+yawDrag.aa+pair('def','yawR','yawL',1.2/cfg.fly));if(turn||climb||fire||P.rud)P.auto=false;if(Math.hypot(P.x,P.z)>ROOM||P.y>2500)P.auto=true}else{P.auto=!(phase==='fly'&&plane);P.rud=0}if(P.auto)P.rud=0;
- P.expert=cfg.flight==='expert'&&human()&&!P.auto;let spread=.0016;if(P.auto)[turn,climb]=patrol(P);else if(!human()){[turn,climb,fire]=hunt(P);spread=.03}
+ P.expert=cfg.flight==='expert'&&human()&&!P.auto;let spread=.0016;if(P.auto)[turn,climb]=patrol(P);else if(!human()){if(spotted()){[turn,climb,fire]=hunt(P);spread=.03}else[turn,climb]=patrol(P)}
  const f=motion(P,escort,ALLY,turn,climb,dt);if(P.hp<ALLY.hp*.55&&Math.random()<dt*30)emit(SMOKE,P.x-f.x*5,P.y-f.y*5,P.z-f.z*5,f.x*P.v*.3,f.y*P.v*.3,f.z*P.v*.3,1,1.8,2.4);if(fire)cannon(P,f,spread);seat(P,escort);burnStep(escort,P,ALLY,climb,dt);
  const Q=parts(P);if(planeInTrees(P,Q,'f16')&&P.hp<=0)return fall('The defending F-16 crashed into the trees.');for(const q of Q)if(q.y<Math.max(q.r,roofs(q.x,q.z))||inSolid(q)||nearBeam(q,q.r+.6)||paneHit(q.x-q.vx*dt*1.2,q.y-q.vy*dt*1.2,q.z-q.vz*dt*1.2,q.x+q.vx*.01,q.y+q.vy*.01,q.z+q.vz*.01))return fall('The defending F-16 crashed.');
  if(plane&&Math.hypot(plane.x-P.x,plane.y-P.y,plane.z-P.z)<60)for(const a of parts(plane))for(const q of Q)if(Math.hypot(a.x-q.x,a.y-q.y,a.z-q.z)<a.r+q.r+.4){fall();plane.hp=0;wreck(true);say('Mid-air collision!');return}}
-function bullets(dt){for(const m of [...shots]){const u=m.u;let hit=false;
- for(let i=0;i<8&&!hit;i++){const ox=m.position.x,oy=m.position.y,oz=m.position.z;if(u.kind==='bomb'){u.age+=dt/8;u.v.y-=G*dt/8;if(!i)m.quaternion.setFromUnitVectors(FORE,tmp.copy(u.v).normalize())}m.position.addScaledVector(u.v,dt/8);const p=m.position,pane=u.kind==='aam'||u.kind==='bomb'&&inBase(p,14)?paneHit(ox,oy,oz,p.x,p.y,p.z):null;if(pane)p.copy(pane.point);
+function bullets(dt){for(const m of [...shots]){const u=m.u;let hit=false;if(u.age!==undefined&&u.kind!=='bomb')u.age+=dt;
+ if(u.kind==='agm'&&u.age>.15){const p=m.position,l=u.v.length();if(strike(p.x,p.y,p.z,u.v.x/l,u.v.y/l,u.v.z/l,l*SPLIT+6).d<=l*SPLIT){burstAgm(m);scene.remove(m);shots.splice(shots.indexOf(m),1);continue}}
+ for(let i=0;i<8&&!hit;i++){const ox=m.position.x,oy=m.position.y,oz=m.position.z;if(u.kind==='bomb'){u.age+=dt/8;u.v.y-=G*dt/8;if(!i)m.quaternion.setFromUnitVectors(FORE,tmp.copy(u.v).normalize())}m.position.addScaledVector(u.v,dt/8);const p=m.position,pane=u.kind==='aam'||u.kind==='agm'||(u.kind==='bomb'||u.kind==='frag')&&inBase(p,14)?paneHit(ox,oy,oz,p.x,p.y,p.z):null;if(pane)p.copy(pane.point);
   if(u.kind==='cannon'){const o=plane&&struck(p,2),g=o?null:paneHit(ox,oy,oz,p.x,p.y,p.z);if(o){hit=true;plane.hp-=.34;damage(o,.34);play('thud',p,.3,70,2.2,.07);burst(SPARK,p,5,20,.18,.5,0);burst(FIRE,p,2,4,.7,.3,1);if(plane.hp<=0)wreck(true)}else if(g){hit=true;if(g.panel.glass)shatter(g.panel,{x:u.v.x*.01,y:0,z:u.v.z*.01})}else if(inSolid(p)||p.y<1){hit=true;burst(DUST,p,2,4,1,1.2,1.6);burst(SPARK,p,3,12,.14,.4,0)}continue}
   if(u.kind==='mg'){if(guard&&Math.hypot(p.x-guard.x,p.y-guard.y,p.z-guard.z)<4){hit=true;guard.hp-=.2;play('thud',p,.35,70,2,.07);burst(SPARK,p,5,18,.18,.5,0);burst(SMOKE,p,1,2,.7,1,1.4);if(guard.hp<=0)fall('The B-17 shot down the defending F-16!');else say(`Defending F-16 hit. Integrity ${Math.max(1,Math.round(guard.hp/ALLY.hp*100))}%`)}else if(inSolid(p)||p.y<1)hit=true;continue}
-  if(u.kind==='aam'&&guard&&Math.hypot(p.x-guard.x,p.y-guard.y,p.z-guard.z)<6){hit=true;boom(p,9);fall('The defending F-16 was shot down!');continue}
+  if((u.kind==='aam'||u.kind==='agm')&&guard&&Math.hypot(p.x-guard.x,p.y-guard.y,p.z-guard.z)<6){hit=true;boom(p,9);fall('The defending F-16 was shot down!');continue}
   if(u.kind==='flak'){const o=plane&&struck(p);if(o){hit=true;plane.hp--;damage(o);play('boom',p,.3,70,1.7,.05);burst(FIRE,p,7,6,1.2,.45,1.2);burst(SMOKE,p,5,4,1.2,1.8,1.8);burst(SPARK,p,8,22,.2,.7,0);if(plane.hp<=0)wreck(true)}}
   if(u.kind==='flak'&&!hit&&inSolid(p)){hit=true;burst(DUST,p,4,5,1.4,1.4,1.8);burst(SPARK,p,5,14,.15,.5,0)}
-  else if(u.kind!=='flak'&&(pane||p.y<Math.max(1,canopy(p.x,p.z))||inSolid(p)||nearBeam(p,2.5))){hit=true;const small=u.kind==='bomb',M=MAPS[w.map],R=(small?M.bomb[0]:11)*M.boom;blast(w,p,R,small?M.bomb[1]:1);shake(p,R);shatterNear(p,R*1.15);boom(p,R*.7);focus={x:p.x,y:p.y,z:p.z};const n=w.nodes.find(n=>Math.hypot(n.x-p.x,n.y-p.y,n.z-p.z)<R*1.4);if(n)ignite(n,small?1.5:2.4,small?7:12)}
-  if(u.kind==='aam'&&i%2===0){emit(STEAM,p.x,p.y,p.z,rnd(.6),rnd(.6),rnd(.6),.9,1.3,1.6);emit(FIRE,p.x,p.y,p.z,0,0,0,.6,.16,.2)}}
+  else if(u.kind!=='flak'&&(pane||p.y<Math.max(1,canopy(p.x,p.z))||inSolid(p)||nearBeam(p,2.5))){hit=true;const small=u.kind==='bomb',M=MAPS[w.map],R=(small?M.bomb[0]:u.kind==='frag'?M.frag:u.kind==='agm'?14:11)*M.boom;blast(w,p,R,small?M.bomb[1]:1);shake(p,R);shatterNear(p,R*1.15);boom(p,R*.7);focus={x:p.x,y:p.y,z:p.z};const n=w.nodes.find(n=>Math.hypot(n.x-p.x,n.y-p.y,n.z-p.z)<R*1.4);if(n)ignite(n,small?1.5:2.4,small?7:12)}
+  if(u.kind==='frag'&&i%4===0)emit(SMOKE,p.x,p.y,p.z,rnd(.5),rnd(.5),rnd(.5),.35,.9,1.5);
+  if((u.kind==='aam'||u.kind==='agm')&&i%2===0){emit(STEAM,p.x,p.y,p.z,rnd(.6),rnd(.6),rnd(.6),.9,1.3,1.6);emit(FIRE,p.x,p.y,p.z,0,0,0,.6,.16,.2)}}
  if(hit||(u.life-=dt)<0||m.position.y<0){scene.remove(m);shots.splice(shots.indexOf(m),1)}}}
 // on-screen stick: x and y from -1 to 1 while held, back to 0 when released
 function joystick(id,shape){const el=$(id),knob=el.querySelector('.knob'),st={x:0,y:0,id:null};
@@ -2448,7 +2517,7 @@ onkeydown=e=>{if(!menuOpen&&(phase==='fly'||phase==='idle'&&human())&&!e.ctrlKey
 const path=new THREE.Vector3(),flow=new THREE.Vector3(),lift=new THREE.Vector3(),wing=new THREE.Vector3(),chaseA={path,up:new THREE.Vector3(0,1,0),tilt:0,who:null},chaseB={path:new THREE.Vector3(),up:new THREE.Vector3(0,1,0),tilt:0,who:null};let tilt=0;
 function chase(P,C,st,dt){const c=Math.cos(P.pitch),path=st.path;flow.set(c*Math.cos(P.yaw)*P.v,Math.sin(P.pitch)*P.v+P.vs,c*Math.sin(P.yaw)*P.v).normalize();const lean=.62*Math.sin(P.roll);
  if(st.who!==C){st.who=C;path.copy(flow);st.tilt=lean}else{path.lerp(flow,1-Math.exp(-dt*6)).normalize();st.tilt+=(lean-st.tilt)*(1-Math.exp(-dt*5))}
- const k={b17:50,f16:40}[P.type]||32,dip=P.type==='b17'?k*.45:0;wing.set(-path.z,0,path.x).normalize();lift.crossVectors(wing,path).applyAxisAngle(path,st.tilt);
+ const k={b17:50,f16:40,f117:45}[P.type]||32,dip=P.type==='b17'?k*.45:0;wing.set(-path.z,0,path.x).normalize();lift.crossVectors(wing,path).applyAxisAngle(path,st.tilt);
  if(P.expert){upE.set(0,1,0).applyQuaternion(spin0.setFromEuler(turnE.set(P.roll,-P.yaw,P.pitch,'YZX')));if(!st.free){st.free=true;st.up.copy(lift)}st.up.lerp(upE,1-Math.exp(-dt*6.5)).addScaledVector(path,-st.up.dot(path));if(st.up.lengthSq()<1e-4)st.up.copy(upE);lift.copy(st.up.normalize())}else st.free=false;
  cam.position.set(P.x,P.y,P.z).addScaledVector(path,-k).addScaledVector(lift,k*.3);const roof=solidAt(w,cam.position.x,cam.position.y,cam.position.z);cam.position.y=Math.max(cam.position.y,roof?roof.y+3:canopy(cam.position.x,cam.position.z)+5);
  if(P.expert)cam.up.copy(lift);cam.lookAt(P.x+path.x*k*1.8-lift.x*dip,P.y+path.y*k*1.8-lift.y*dip,P.z+path.z*k*1.8-lift.z*dip);if(P.expert){cam.up.copy(UP);st.tilt=0;return}cam.rotateZ(-st.tilt)}
@@ -2504,19 +2573,19 @@ cv.onpointerdown=e=>{if(menuOpen)return;if(phase==='idle'&&human()){cv.setPointe
 function tapped(e){if(phase!=='idle'||bot('def')||jet())return;const hit=under(e),front=under(e,[skinMesh,slabMesh,...rods].filter(o=>o&&o.visible));if(!front||hit&&hit.distance<front.distance)place(hit)}
 // ---------- menu ----------
 const STYLE={normal:'Steer left and right. The plane banks and levels itself.',expert:'Stick for roll, up and down. Separate slider for yaw. Nothing levels itself.'};
-const ABOUT={missile:'Turns fairly well. One big explosion.',f16:'Turns fast. Fires four missiles of its own.',b17:'Slow and steady. Drops ten small bombs in a row. Three turrets guard it.'},
+const ABOUT={f117:'Not on radar. One missile that splits into five.',missile:'Turns fairly well. One big explosion.',f16:'Turns fast. Fires four missiles of its own.',b17:'Slow and steady. Drops ten small bombs in a row. Three turrets guard it.'},
  BRIEF={attack:'You fly the attack and the bot defends.',defend:'You defend and the bot attacks.',two:'One player attacks, the other defends, on the same screen.'},WITH={attack:'Bot uses',defend:'You use',two:'Defender uses'},
  WHOSE={attack:'Your weapons',defend:"The bot's weapons",two:"The attacker's weapons"},pics={};
 // pictures of the real models, drawn once
-function picture(type){if(pics[type])return pics[type];bakeSky();GFX.uTown.value=GFX.uGorge.value=0;const held=[GFX.uRefl.value,GFX.uScat.value,GFX.uRefr.value];GFX.uRefl.value=GFX.uScat.value=GFX.uRefr.value=0;const W=640,H=300,sc=new THREE.Scene(),m=model(type),L=type==='f16'?17:type==='b17'?29:6.4;sc.add(m,new THREE.HemisphereLight(0xdfeaff,0x6a665c,.95));const l=new THREE.DirectionalLight(0xffe9cc,1);l.position.set(3,6,5);sc.add(l);
- const c=new THREE.PerspectiveCamera(11.5,W/H,L*.1,L*20);c.position.set(L*1.35,L*.95,L*2.05);c.lookAt(type==='f16'?L*.04:0,0,0);
+function picture(type){if(pics[type])return pics[type];bakeSky();GFX.uTown.value=GFX.uGorge.value=0;const held=[GFX.uRefl.value,GFX.uScat.value,GFX.uRefr.value];GFX.uRefl.value=GFX.uScat.value=GFX.uRefr.value=0;const W=640,H=300,sc=new THREE.Scene(),m=model(type),L={f16:17,f117:20,b17:29}[type]||6.4;sc.add(m,new THREE.HemisphereLight(0xdfeaff,0x6a665c,.95));const l=new THREE.DirectionalLight(0xffe9cc,1);l.position.set(3,6,5);sc.add(l);
+ const c=new THREE.PerspectiveCamera(11.5,W/H,L*.1,L*20);c.position.set(L*1.35,L*.95,L*2.05);if(type==='f117'){l.intensity=2.6;c.position.set(L*1.75,L*1.35,L*1.6)}c.lookAt(type==='f16'?L*.04:type==='f117'?.4:0,type==='f117'?.5:0,0);
  const rt=new THREE.WebGLRenderTarget(W,H),px=new Uint8Array(W*H*4),col=new THREE.Color();gl.getClearColor(col);const al=gl.getClearAlpha();gl.setRenderTarget(rt);gl.setClearColor(0,0);gl.clear();gl.render(sc,c);gl.readRenderTargetPixels(rt,0,0,W,H,px);gl.setRenderTarget(null);gl.setClearColor(col,al);[GFX.uRefl.value,GFX.uScat.value,GFX.uRefr.value]=held;GFX.uTown.value=GAME.map==='tower'?1:0;GFX.uGorge.value=1-GFX.uTown.value;m.traverse(o=>{if(o.material)o.material.needsUpdate=true});rt.dispose();
- const cv2=document.createElement('canvas');cv2.width=W;cv2.height=H;const g=cv2.getContext('2d'),im=g.createImageData(W,H);for(let y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);g.putImageData(im,0,0);return pics[type]=cv2.toDataURL()}
+ const cv2=document.createElement('canvas');cv2.width=W;cv2.height=H;const g=cv2.getContext('2d'),im=g.createImageData(W,H);for(let y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);if(type==='f117')for(let i=0;i<im.data.length;i++)if(i%4<3)im.data[i]=255*Math.min(1,Math.pow(im.data[i]/255,.66)*1.02);g.putImageData(im,0,0);return pics[type]=cv2.toDataURL()}
 function cards(){const A=cfg.arms[cfg.map];$('cards').classList.toggle('many',Object.keys(A).length>3);$('cards').innerHTML='';const all=[];for(const k in A){const d=document.createElement('div');d.className='card';const n=WEAPONS[k].name;
-  d.innerHTML=`<img alt="" src="${picture(k)}"><b>${n}</b><div class="step" role="group" aria-label="${n}"><button type="button" aria-label="One fewer">\u2212</button><output></output><button type="button" aria-label="One more">+</button></div><small>${ABOUT[k]}</small>`;
-  const [less,more]=d.querySelectorAll('button'),show=()=>{d.querySelector('output').textContent=A[k];less.disabled=!A[k];more.disabled=carried(A)>=TOTAL;d.classList.toggle('none',!A[k])},set=v=>{A[k]=Math.max(0,Math.min(A[k]+TOTAL-carried(A),v));all.forEach(f=>f());ready();keep()};all.push(show);less.onclick=()=>set(A[k]-1);more.onclick=()=>set(A[k]+1);$('cards').append(d)}all.forEach(f=>f());ready()}
+  d.innerHTML=`<img alt="" src="${picture(k)}"><b>${n}${slots(k)>1?` <i>${slots(k)} slots</i>`:''}</b><div class="step" role="group" aria-label="${n}"><button type="button" aria-label="One fewer">\u2212</button><output></output><button type="button" aria-label="One more">+</button></div><small>${ABOUT[k]}</small>`;
+  const [less,more]=d.querySelectorAll('button'),show=()=>{d.querySelector('output').textContent=A[k];less.disabled=!A[k];more.disabled=carried(A)+slots(k)>TOTAL;d.classList.toggle('none',!A[k])},set=v=>{A[k]=Math.max(0,Math.min(A[k]+Math.floor((TOTAL-carried(A))/slots(k)),v));all.forEach(f=>f());ready();keep()};all.push(show);less.onclick=()=>set(A[k]-1);more.onclick=()=>set(A[k]+1);$('cards').append(d)}all.forEach(f=>f());ready()}
 const lucky=()=>cfg.mode==='defend'&&cfg.botPick==='random';
-function ready(){const n=carried(cfg.arms[cfg.map]),any=lucky()||n>0;$('whose').textContent=WHOSE[cfg.mode]+(lucky()?'':`: ${n} of ${TOTAL}`);$('pick').hidden=cfg.mode!=='defend';$('cards').hidden=lucky();$('luck').hidden=!lucky();$('any').hidden=cfg.mode!=='attack';$('start').disabled=!any;$('start').textContent=!any?'Pick a weapon':paused?'Start new game':'Start game'}
+function ready(){const n=carried(cfg.arms[cfg.map]),any=lucky()||n>0;$('whose').textContent=WHOSE[cfg.mode]+(lucky()?'':`: ${n} of ${TOTAL} slots`);$('pick').hidden=cfg.mode!=='defend';$('cards').hidden=lucky();$('luck').hidden=!lucky();$('any').hidden=cfg.mode!=='attack';$('start').disabled=!any;$('start').textContent=!any?'Pick a weapon':paused?'Start new game':'Start game'}
 function showOptions(on){$('menu').classList.toggle('opts',on);$('options').hidden=$('pages').hidden=!on;$('tab').textContent=on?'Back':'Options';$('title').textContent=on?'Options':paused?'Paused':'Base Defense'}
 function openMenu(){if(ac&&phase!=='menu'&&phase!=='over')ac.suspend();menuOpen=true;paused=phase!=='menu'&&phase!=='over';letGo();for(const k in keys)keys[k]=false;document.body.classList.add('menu');document.body.classList.toggle('paused',phase!=='menu');$('resume').hidden=phase==='menu';$('resume').textContent=phase==='over'?'Back':'Resume';
  $('about').textContent=STYLE[cfg.flight];bindRows();padStatus();for(const n of ['mode','map','defence','flight','botPick','padSide','tone'])for(const r of $('menu').elements[n])r.checked=r.value===cfg[n];$('brief').textContent=BRIEF[cfg.mode];$('with').textContent=WITH[cfg.mode];cards();showOptions(false);ready();navAt=null;focusFirst()}
@@ -2569,7 +2638,7 @@ still=phase==='fly'&&w.awake<=0&&!w.loose?still+1:0;if(still<4){let gone=false;w
  if(phase!=='idle')roam.on=false;let fov=55;if(plane){pose();fov=follow(dt)}
  else if(phase==='idle'&&human()){fov=freeCam(dt);tilt=0}
  else{fov=phase==='menu'?circle(dt):direct(dt);tilt*=Math.exp(-dt*2.5);cam.rotateZ(-tilt)}
-  turret.rotation.y=-aim.yaw;barrels.rotation.z=aim.pitch;if(!human()&&plane){turret.rotation.y=-Math.atan2(plane.z-gun.position.z,plane.x-gun.position.x);barrels.rotation.z=Math.atan2(plane.y-gun.position.y,Math.hypot(plane.x-gun.position.x,plane.z-gun.position.z))}
+  turret.rotation.y=-aim.yaw;barrels.rotation.z=aim.pitch;if(!human()&&plane&&spotted()){turret.rotation.y=-Math.atan2(plane.z-gun.position.z,plane.x-gun.position.x);barrels.rotation.z=Math.atan2(plane.y-gun.position.y,Math.hypot(plane.x-gun.position.x,plane.z-gun.position.z))}
  gunHot-=dt;whirl+=((gunHot>0?34:0)-whirl)*Math.min(1,dt*(gunHot>0?7:1.6));spinner.rotation.x+=whirl*dt;gun.visible=!jet();
  marker.visible=phase==='idle'&&!jet();marker.position.set(gun.position.x,gun.position.y+14,gun.position.z);
  const action=phase==='fly',split=action&&GAME.mode==='two',gunner=action&&GAME.mode==='defend';

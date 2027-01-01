@@ -5,7 +5,7 @@ Two-player (or vs bot) 3D physics destruction game. Open index.html to play.
 Runs full screen in landscape or portrait, rendering at 1920x1080 on 16:9 screens.
 
 ## Menu
-Choose mode, map, the defence (AA gun or F-16) and which three weapons the attacker brings (any combination), or let the bot draw its weapons at random, and set options such as inverted flight or aiming, sensitivity and particle amount. Settings are remembered on the device. The menu button or Esc pauses the game.
+Choose mode, map, the defence (AA gun or F-16) and what fills the attacker's three slots (any combination; the stealth fighter takes two), or let the bot draw its weapons at random, and set options such as inverted flight or aiming, sensitivity and particle amount. Settings are remembered on the device. The menu button or Esc pauses the game.
 
 ## Controls
 - Sticks for flying and aiming are on the right, fire buttons on the left.
@@ -14,11 +14,12 @@ Choose mode, map, the defence (AA gun or F-16) and which three weapons the attac
 - Defender, between attacks: a free camera. Stick to move, drag to look around, slider on the left for height, pinch or mouse wheel to go forward and back (keyboard: WASD or arrow keys, E and Q for height). Tap the ground or a roof to place the AA gun. During an attack, aim with the on-screen stick or by dragging the view, and hold Fire AA gun (keyboard: WASD and F).
 - Defender's F-16: choose it instead of the AA gun in the menu or between attacks. It circles above the target until you take the stick. Hold Fire cannon to shoot (unlimited ammunition) and aim ahead of a moving target. If it is lost, a new one arrives after 5 seconds.
 - Compass at the top of the screen: your heading, with an orange mark towards the target (attacker) or a yellow mark towards the attacker (defender). Attackers start at a random point around the target.
-- A bot's F-16 or B-17 that runs out of missiles or bombs does not leave: it flies into the structure, aiming for a beam near existing damage.
+- A bot's F-16, stealth fighter or B-17 that runs out of missiles or bombs does not leave: it flies into the structure, aiming for a beam near existing damage.
 - A fire in the tower or bridge keeps burning, with a column of smoke hundreds of metres high, until the structure has come down. City blocks and houses that are hit keep burning for the rest of the game.
 - A tower that leans so far that its weight hangs beyond its base cannot stay up: when it gets stuck, the columns at the kink give way, then the ones above. Once the structure is down the round ends after 10 s (bridge) or 25 s (tower) at most, even if loose pieces still move. The bridge also counts as down when a quarter of its deck has fallen.
 - City blocks break raggedly: walls and floors stop at uneven lengths, rooms lie open, floor slabs hang from their reinforcement and rubble piles up at the foot. For the physics a block is still a stack of 4 x 4 large cells per layer; the ragged shape is drawn from those cells.
-- An F-16 leaves white vortices behind its wingtips, but only in turns or climbs close to the sharpest it can make.
+- Stealth fighter: one missile. It bursts two seconds before impact into five charges that fan out, so firing from further away (about 500 m or more) spreads them wider. The plane never shows on the defender's radar or compass, and its marker only appears within about 650 m; its missile does show on radar. It turns at 1.08 rad/s (F-16 1.3, B-17 0.42).
+- An F-16 or stealth fighter leaves white vortices behind its wingtips, but only in turns or climbs close to the sharpest it can make.
 - Trees can be hit: they topple in the direction of the blow, one by one, and tear at a plane that flies between them.
 
 ## Gamepad
