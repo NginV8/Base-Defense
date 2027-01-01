@@ -92,7 +92,7 @@ body[data-pad~=b][data-phase=idle]:not([data-mode=attack]):not(.menu) #dot{displ
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:6px 14px;background:var(--plate);border:1.5px solid var(--edge);border-radius:4px;cursor:pointer}.row small{display:block;font-size:.9em;font-weight:500}
 .row input[type=range]{flex:0 1 46%;min-width:90px;height:32px;accent-color:var(--hot)}
 .row input[role=switch]{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:30px;margin:0;border-radius:15px;border:2px solid var(--ink);background:radial-gradient(circle at 13px 50%,var(--ink) 9px,transparent 9.5px);cursor:pointer}.row input[role=switch]:checked{background:radial-gradient(circle at 35px 50%,var(--ink) 9px,transparent 9.5px),var(--hot)}
-#style{cursor:default;grid-column:1/-1}#style .seg{width:auto;flex:none}#menu.opts #setup,#menu.opts #loadout{display:none}
+#style,.pickrow{cursor:default;grid-column:1/-1}#style .seg,.pickrow .seg{width:auto;flex:none}#menu.opts #setup,#menu.opts #loadout{display:none}
 @media(orientation:portrait){#menu{grid-template:auto 1fr auto auto auto/minmax(0,1fr);grid-template-areas:'head' '.' 'setup' 'load' 'foot'}.seg{display:flex;width:100%}.seg label{flex:1 1 auto}.seg span{padding:0 .5em}.card{flex:1 1 0;grid-template-columns:1fr;justify-items:center;text-align:center;padding:6px 4px}.card img{height:52px}#menu footer{flex-direction:column}#options{grid-row:2/5;margin-bottom:0}#options .page{grid-template-columns:1fr}#menu.opts header{flex-wrap:wrap}#pages{order:9;margin-right:-60px}#menu.opts .row{min-height:46px;padding:4px 12px}}
 @media(orientation:portrait){#cards.many{display:grid;grid-template-columns:1fr 1fr}#cards.many .card{grid-template-columns:1fr auto;justify-items:start;text-align:left;padding:5px 8px}#cards.many .card small{display:none}#cards.many .card img{justify-self:center}}
 @media(orientation:portrait){.binds{grid-template-columns:1fr}#pages span{padding:0 .3em}}@media(max-width:700px){.binds{grid-template-columns:1fr}}
@@ -128,9 +128,9 @@ body[data-pad~=b][data-phase=idle]:not([data-mode=attack]):not(.menu) #dot{displ
 <div class="row wide info" id="offline"><span><b id="offstate" aria-live="polite">Saving the game for offline play</b><small id="offhint"></small></span></div>
 </div>
 <div class="page" data-of="look">
-<label class="row"><span>4K resolution<small>Sharper, but much heavier to draw</small></span><input type="checkbox" role="switch" data-opt="uhd"></label>
-<label class="row"><span>Automatic resolution<small>A little less sharp when the game gets slow</small></span><input type="checkbox" role="switch" data-opt="adapt"></label>
-<label class="row"><span>Anti-aliasing<small>Smooth edges</small></span><input type="checkbox" role="switch" data-opt="aa"></label>
+<div class="row wide pickrow"><span>Resolution<small>Higher is sharper, but much heavier to draw</small></span><fieldset class="seg"><legend>Resolution</legend><label><input type="radio" name="res" value="1080"><span>1080p</span></label><label><input type="radio" name="res" value="1440"><span>1440p</span></label><label><input type="radio" name="res" value="2160"><span>4K</span></label></fieldset></div>
+<div class="row wide pickrow"><span>Anti-aliasing<small id="aanote"></small></span><fieldset class="seg"><legend>Anti-aliasing</legend><label><input type="radio" name="aa" value="off"><span>Off</span></label><label><input type="radio" name="aa" value="fast"><span>Fast</span></label><label><input type="radio" name="aa" value="medium"><span>Medium</span></label><label><input type="radio" name="aa" value="best"><span>Best</span></label></fieldset></div>
+<label class="row"><span>Automatic resolution<small>At 1080p only: a little less sharp when the game gets slow</small></span><input type="checkbox" role="switch" data-opt="adapt"></label>
 <label class="row"><span>Detailed materials<small>Rivets, rust, wear and real metal</small></span><input type="checkbox" role="switch" data-opt="pbr"></label>
 <label class="row"><span>Colour grading and glow<small>Off is faster</small></span><input type="checkbox" role="switch" data-opt="grade"></label>
 <div class="row wide graded" id="looks"><span>Look<small id="lutnote" aria-live="polite">Colour table (LUT) for the whole picture</small></span><fieldset class="seg"><legend>Look</legend><label><input type="radio" name="tone" value="natural"><span>Natural</span></label><label><input type="radio" name="tone" value="golden"><span>Golden</span></label><label><input type="radio" name="tone" value="cold"><span>Cold</span></label><label><input type="radio" name="tone" value="cinema"><span>Cinema</span></label><label><input type="radio" name="tone" value="newsreel"><span>Newsreel</span></label><label id="ownlut" hidden><input type="radio" name="tone" value="own"><span>My LUT</span></label></fieldset><button type="button" id="lutload">Load .cube file</button><input type="file" id="lutfile" accept=".cube,text/plain" tabindex="-1" hidden></div>
@@ -451,11 +451,11 @@ function parts(p){const cp=Math.cos(p.pitch),sp=Math.sin(p.pitch),cy=Math.cos(p.
 </script>
 <script>
 const $=id=>document.getElementById(id),cv=$('c');
-const saved0=(()=>{try{return JSON.parse(localStorage.getItem('base-defense')||'{}')||{}}catch(e){return{}}})(),startAA=saved0.aa!==false&&!(saved0.grade!==false&&typeof WebGL2RenderingContext!=='undefined');let uhd=saved0.uhd===true;
-const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,16/9,1,12500),gl=new THREE.WebGLRenderer({canvas:cv,antialias:startAA,powerPreference:'high-performance'});
+const saved0=(()=>{try{return JSON.parse(localStorage.getItem('base-defense')||'{}')||{}}catch(e){return{}}})(),aa0=['off','fast','medium','best'].includes(saved0.aa)?saved0.aa:saved0.aa===false?'off':'fast';let lines=['1080','1440','2160'].includes(saved0.res)?+saved0.res:saved0.uhd===true?2160:1080;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,16/9,1,12500),gl=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
 const LONG0=1920,SHORT0=1080;let RW=LONG0,RH=SHORT0;
 let sharp1=1;
-function fit(){const K=(uhd?2:1)*sharp1,LONG=LONG0*K,SHORT=SHORT0*K,a=Math.max(.3,innerWidth/Math.max(1,innerHeight));
+function fit(){const K=lines/1080*sharp1,LONG=LONG0*K,SHORT=Math.round(SHORT0*K),a=Math.max(.3,innerWidth/Math.max(1,innerHeight));
  if(a>=1){RH=Math.min(SHORT,Math.round(LONG/a));RW=Math.round(RH*a)}else{RW=Math.min(SHORT,Math.round(LONG*a));RH=Math.round(RW/a)}gl.setSize(RW,RH,false)}
 fit();addEventListener('resize',fit);
 // narrow screens see a little more height so the scene still fits across
@@ -1322,7 +1322,8 @@ function hear(dt){if(!ac||ac.state!=='running'||dt<=0)return;const live=new Set(
 function quiet0(){for(const v of loops.values())v.stop(.05);loops.clear()}
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():paused||ac.resume()});
 for(const e of ['pointerup','keydown','click'])addEventListener(e,()=>audioStart());
-function boom(p,R){play('boom',p,Math.min(2.4,.9+R*.08),150+R*5,Math.max(.7,1.35-R*.03),.05);burst(SMOKE,p,34,R*1.1,R*.32,6,2.2,R*.25);burst(FIRE,p,46,R*1.5,R*.26,1.1,1.6,R*.2);burst(SPARK,p,34,R*4,R*.03+.15,1.6,0,R)}
+const acts=[];
+function boom(p,R){acts.push({x:p.x,y:p.y,z:p.z,R,t:clock4});if(acts.length>24)acts.shift();play('boom',p,Math.min(2.4,.9+R*.08),150+R*5,Math.max(.7,1.35-R*.03),.05);burst(SMOKE,p,34,R*1.1,R*.32,6,2.2,R*.25);burst(FIRE,p,46,R*1.5,R*.26,1.1,1.6,R*.2);burst(SPARK,p,34,R*4,R*.03+.15,1.6,0,R)}
 let fires=[];
 // something that keeps burning; "at" is any object with x,y,z, so fire follows a moving piece
 // a fire in the structure itself does not go out: it grows slowly and burns until the structure has come down
@@ -2101,7 +2102,19 @@ vec3 gd(vec3 c){return c*c*16.;}vec3 ge(vec3 c){return sqrt(clamp(c*.0625,0.,1.)
     // straight up to .72, then an even bend that reaches white far above it; colours keep their hue, and only very bright ones turn white, like on film
     float m=max(c.r,max(c.g,c.b));if(m>.72){vec3 r=mix(c,.72+.28*(1.-exp(-(c-.72)/.28*1.25)),step(.72,c));c=mix(c*(.72+.28*(1.-exp(-(m-.72)/.28*1.25)))/m,r,clamp(.25+(m-1.2)*.35,.25,1.));}
     c=clamp(c,0.,1.);c=mix(c,table(c),mixK);
-    float n=fract(sin(dot(gl_FragCoord.xy+seed,vec2(12.9898,78.233)))*43758.5453);gl_FragColor=vec4(c+(n-.5)/255.,1.);}`)}})();
+    float n=fract(sin(dot(gl_FragCoord.xy+seed,vec2(12.9898,78.233)))*43758.5453);gl_FragColor=vec4(c+(n-.5)/255.,1.);}`),
+  // looks for a step in brightness, follows that edge both ways to its ends, and shifts the sample by how far along it lies
+  edge:make(u({}),`uniform sampler2D map;float L(vec2 o){return sqrt(dot(texture2D(map,o).rgb,vec3(.299,.587,.114)));}
+   void main(){vec3 c=texture2D(map,u).rgb;float m=sqrt(dot(c,vec3(.299,.587,.114))),n=L(u+vec2(0.,px.y)),s=L(u-vec2(0.,px.y)),e=L(u+vec2(px.x,0.)),w=L(u-vec2(px.x,0.)),hi=max(m,max(max(n,s),max(e,w))),r=hi-min(m,min(min(n,s),min(e,w)));
+    if(r<max(.035,hi*.11)){gl_FragColor=vec4(c,1.);return;}
+    float nw=L(u+px*vec2(-1.,1.)),ne=L(u+px),sw=L(u-px),se=L(u+px*vec2(1.,-1.));
+    bool flat1=abs(nw+sw-2.*w)+2.*abs(n+s-2.*m)+abs(ne+se-2.*e)>=abs(nw+ne-2.*n)+2.*abs(w+e-2.*m)+abs(sw+se-2.*s);
+    float a=flat1?s:w,b=flat1?n:e,ga=abs(a-m),gb=abs(b-m),far=flat1?px.y:px.x,mid=.5*(b+m),g=.25*max(ga,gb);if(ga>=gb){far=-far;mid=.5*(a+m);}
+    vec2 q=u+(flat1?vec2(0.,far*.5):vec2(far*.5,0.)),d=flat1?vec2(px.x,0.):vec2(0.,px.y),p1=q-d,p2=q+d;float e1=L(p1)-mid,e2=L(p2)-mid;bool r1=abs(e1)>=g,r2=abs(e2)>=g;
+    for(int i=0;i<9;i++){if(r1&&r2)break;float k=i<2?1.:i<5?2.:i<7?4.:8.;if(!r1){p1-=d*k;e1=L(p1)-mid;r1=abs(e1)>=g;}if(!r2){p2+=d*k;e2=L(p2)-mid;r2=abs(e2)>=g;}}
+    float d1=flat1?u.x-p1.x:u.y-p1.y,d2=flat1?p2.x-u.x:p2.y-u.y,t=min(d1,d2)/(d1+d2),o=((d1<d2?e1:e2)<0.)!=(m<mid)?.5-t:0.;
+    float v=clamp(abs((2.*(n+s+e+w)+nw+ne+sw+se)/12.-m)/r,0.,1.);v=v*v*(3.-2.*v);o=max(o,v*v*.6);
+    gl_FragColor=vec4(texture2D(map,u+(flat1?vec2(0.,far*o):vec2(far*o,0.))).rgb,1.);}`)}})();
 const quad=copyScene.children[0];let chain=null,eyeAt=0,eyeCut=true;
 function pass(m,into){quad.material=m;gl.setRenderTarget(into);gl.render(copyScene,copyCam)}
 function finish(T,split,dt){const W=Math.max(8,RW>>2),H=Math.max(8,RH>>2);if(!chain||chain.W!==W||chain.H!==H){if(chain)for(const t of [...chain.D,...chain.U,...chain.E])t.dispose();const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false},rt=(w,h)=>new THREE.WebGLRenderTarget(w,h,o),D=[],U=[];
@@ -2112,14 +2125,24 @@ function finish(T,split,dt){const W=Math.max(8,RW>>2),H=Math.max(8,RH>>2);if(!ch
   for(let i=3;i>=0;i--){const low=i===3?D[4]:U[i+1];P.up.uniforms.map.value=D[i].texture;P.up.uniforms.low.value=low.texture;P.up.uniforms.px.value.set(1/low.width,1/low.height);pass(P.up,U[i])}}
  if(P.last.uniforms.autoK.value>0){P.meter.uniforms.map.value=T.texture;P.meter.uniforms.was.value=E[eyeAt].texture;P.meter.uniforms.k.value=eyeCut?1:1-Math.exp(-Math.min(.1,dt)*1.5);eyeCut=false;eyeAt^=1;pass(P.meter,E[eyeAt])}else eyeCut=true;
  const L=P.last.uniforms;L.map.value=T.texture;L.glow.value=U[0].texture;L.eye.value=E[eyeAt].texture;L.px.value.set(1/U[0].width,1/U[0].height);L.seed.value=(L.seed.value+7.31)%97;
- gl.setRenderTarget(null);gl.setViewport(0,0,RW,RH);pass(P.last,null)}
-function picTarget(){const need=grading()||cfg.aa!==startAA&&!(cfg.aa&&!gl.capabilities.isWebGL2);if(post&&(!need||post.width!==RW||post.height!==RH||post.soft!==cfg.aa)){post.dispose();post=null}
- if(need&&!post){const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,stencilBuffer:true};post=cfg.aa&&gl.capabilities.isWebGL2?new THREE.WebGLMultisampleRenderTarget(RW,RH,o):new THREE.WebGLRenderTarget(RW,RH,o);post.soft=cfg.aa}return post}
-function showTarget(T){quad.material=copyMat;gl.setRenderTarget(null);gl.setScissorTest(false);gl.setViewport(0,0,RW,RH);copyMat.uniforms.map.value=T.texture;gl.render(copyScene,copyCam)}
-const cfg={mode:'attack',map:'tower',defence:'gun',botPick:'manual',arms:{tower:{...MAPS.tower.arms},bridge:{...MAPS.bridge.arms}},flight:'normal',invFly:false,invAim:false,fly:1,aim:1,lowFx:false,uhd:false,aa:true,adapt:true,pbr:true,grade:true,tone:'natural',toneMix:1,bloom:.4,ev:0,autoEv:true,pad:{...PADSET},padSide:'atk',keyset:{atk:{...KEYSET.atk},def:{...KEYSET.def}},menuKey:'Escape',fps:true,vol:.8,spec:.6,refl:.6,shade:.8,detail:2,scat:.6,refr:.5},GAME={mode:'attack',map:'tower',defence:'gun'};
+ const F=flatTarget();if(F){pass(P.last,F);return edges(F)}gl.setRenderTarget(null);gl.setViewport(0,0,RW,RH);pass(P.last,null)}
+// Anti-aliasing. Fast: one pass over the finished picture that finds edges and smooths along them. Best: every edge drawn with 4 samples per pixel. Medium: 2 samples plus the fast pass.
+const samples=()=>gl.capabilities.isWebGL2?{medium:2,best:4}[cfg.aa]||0:0,smooth=()=>!plain&&!noGrade&&cfg.aa!=='off'&&!(cfg.aa==='best'&&samples());
+function picTarget(){const n=samples(),need=grading()||n||smooth();if(post&&(!need||post.width!==RW||post.height!==RH||post.soft!==n)){post.dispose();post=null}
+ if(need&&!post){const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,stencilBuffer:true};post=n?new THREE.WebGLMultisampleRenderTarget(RW,RH,o):new THREE.WebGLRenderTarget(RW,RH,o);if(n)post.samples=n;post.soft=n;
+  // once the buffers exist: only the colours are copied out of the samples, nobody reads the depth
+  gl.setRenderTarget(post);post.depthBuffer=post.stencilBuffer=false}return post}
+// tell the graphics chip that depth and samples are no longer needed, so it does not have to store them
+function letDrop(T){const c=gl.getContext();if(!c.invalidateFramebuffer)return;const q=gl.properties.get(T),m=q.__webglMultisampledFramebuffer;gl.state.bindFramebuffer(c.READ_FRAMEBUFFER,m||q.__webglFramebuffer);c.invalidateFramebuffer(c.READ_FRAMEBUFFER,m?[c.COLOR_ATTACHMENT0,c.DEPTH_STENCIL_ATTACHMENT]:[c.DEPTH_STENCIL_ATTACHMENT]);gl.state.bindFramebuffer(c.READ_FRAMEBUFFER,null)}
+const TWO=(()=>{const c=gl.getContext();if(!gl.capabilities.isWebGL2)return[];return[...c.getInternalformatParameter(c.RENDERBUFFER,c.RGBA8,c.SAMPLES)||[]]})();
+let flat=null;
+function flatTarget(){if(flat&&(!smooth()||flat.width!==RW||flat.height!==RH)){flat.dispose();flat=null}if(!flat&&smooth())flat=new THREE.WebGLRenderTarget(RW,RH,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false});return flat}
+function edges(T){const E=PASS.edge.uniforms;E.map.value=T.texture;E.px.value.set(1/RW,1/RH);gl.setRenderTarget(null);gl.setScissorTest(false);gl.setViewport(0,0,RW,RH);pass(PASS.edge,null)}
+function showTarget(T){if(smooth())return edges(T);quad.material=copyMat;gl.setRenderTarget(null);gl.setScissorTest(false);gl.setViewport(0,0,RW,RH);copyMat.uniforms.map.value=T.texture;gl.render(copyScene,copyCam)}
+const cfg={mode:'attack',map:'tower',defence:'gun',botPick:'manual',arms:{tower:{...MAPS.tower.arms},bridge:{...MAPS.bridge.arms}},flight:'normal',invFly:false,invAim:false,fly:1,aim:1,lowFx:false,res:String(lines),aa:aa0,adapt:true,pbr:true,grade:true,tone:'natural',toneMix:1,bloom:.4,ev:0,autoEv:true,pad:{...PADSET},padSide:'atk',keyset:{atk:{...KEYSET.atk},def:{...KEYSET.def}},menuKey:'Escape',fps:true,vol:.8,spec:.6,refl:.6,shade:.8,detail:2,scat:.6,refr:.5},GAME={mode:'attack',map:'tower',defence:'gun'};
 // three slots; the stealth fighter takes two of them
 const TOTAL=3,slots=k=>WEAPONS[k].slots||1,carried=A=>Object.keys(A).reduce((a,k)=>a+A[k]*slots(k),0);
-try{const o=JSON.parse(localStorage.getItem('base-defense')||'{}');readBinds(o);for(const k in cfg)if(!['arms','pad','keyset','menuKey','padSide'].includes(k)&&typeof o[k]===typeof cfg[k])cfg[k]=o[k];if(!['attack','defend','two'].includes(cfg.mode))cfg.mode='attack';if(!MAPS[cfg.map])cfg.map='tower';if(cfg.defence!=='jet'&&!(cfg.defence==='random'&&cfg.mode==='attack'))cfg.defence='gun';if(cfg.botPick!=='random')cfg.botPick='manual';if(cfg.flight!=='expert')cfg.flight='normal';
+try{const o=JSON.parse(localStorage.getItem('base-defense')||'{}');readBinds(o);for(const k in cfg)if(!['arms','pad','keyset','menuKey','padSide'].includes(k)&&typeof o[k]===typeof cfg[k])cfg[k]=o[k];if(!['attack','defend','two'].includes(cfg.mode))cfg.mode='attack';if(!MAPS[cfg.map])cfg.map='tower';if(cfg.defence!=='jet'&&!(cfg.defence==='random'&&cfg.mode==='attack'))cfg.defence='gun';if(cfg.botPick!=='random')cfg.botPick='manual';if(cfg.flight!=='expert')cfg.flight='normal';cfg.res=String(lines);cfg.aa=aa0;
  for(const m in cfg.arms)for(const k in cfg.arms[m]){const n=o.arms&&o.arms[m]&&o.arms[m][k];if(Number.isInteger(n))cfg.arms[m][k]=Math.max(0,Math.min(TOTAL,n))}for(const m in cfg.arms)if(carried(cfg.arms[m])>TOTAL||!carried(cfg.arms[m])||Object.keys(o.arms&&o.arms[m]||{}).some(k=>!WEAPONS[k]))cfg.arms[m]={...MAPS[m].arms}}catch(e){}
 const keep=()=>{try{localStorage.setItem('base-defense',JSON.stringify(cfg))}catch(e){}};
 let paused=false,menuOpen=false;
@@ -2132,7 +2155,7 @@ function reset(preview){quiet0();letGo();dismiss();shown='';frameNo=0;probeIn=3;
 function idle(){phase='idle';
  if(fallen(w))return end(`The ${w.map==='tower'?'skyscraper':'bridge'} is down. Attacker wins.`);
  const have=Object.keys(left).filter(k=>left[k]);if(!have.length)return end('The core still stands. Defender wins.');
- {const n=Object.values(left).reduce((a,b)=>a+b,0);say(`${n} attack${n>1?'s':''} left.`)}arms(have);if(jet()&&!guard)enlist()}
+ {const n=Object.values(left).reduce((a,b)=>a+b,0);say(`${n} attack${n>1?'s':''} left.`)}arms(have);if(jet()&&!guard&&downFor<=0)enlist()}
 function end(t){phase='over';say(t);arms([]);const b=document.createElement('button');b.textContent='Play again';b.onclick=begin;$('arms').append(b)}
 const HINT={attack:'Pick a weapon to start the attack.',defend:'Move with the stick and drag to look around. Tap the ground or a roof to place the AA gun.',two:'Defender: move the camera, then tap the ground or a roof to place the AA gun. Attacker: pick a weapon.'},
  HINTJ={attack:'Pick a weapon to start the attack.',defend:'Your F-16 is circling the target. Start the attack when ready.',two:'Defender: your F-16 is circling. Attacker: pick a weapon.'},FLYJ={attack:'',defend:'Take the stick. Aim ahead of the attacker and fire.',two:''},
@@ -2141,8 +2164,8 @@ let shown='';
 // the same hints, in terms of the buttons on the gamepad
 function padHint(m){if(!padOn.atk&&!padOn.def||m==='two')return'';const B=k=>padName(cfg.pad[k]);if(cfg.vol>0&&ac&&ac.state!=='running'&&!paused&&phase!=='wreck'&&clock<8)return'Tap or click the screen once to turn the sound on.';if(phase==='idle')return m==='attack'?`Pick a weapon with the d-pad and press ${B('ok')}.`:jet()?`Your F-16 is circling the target. Press ${B('ok')} to start.`:`Move and look with the sticks. ${B('put')} places the AA gun. ${B('ok')} starts the attack.`;
  if(phase!=='fly'||clock>5||m==='defend'&&jet()&&!guard)return'';const way=`${/^a2/.test(cfg.pad.left)?'Right stick':/^a0/.test(cfg.pad.left)?'Left stick':'Your buttons'} ${m==='defend'&&!jet()?'aims':'flies'}`,W=plane&&WEAPONS[plane.type];return`${way}${m==='attack'&&!(W&&W.gun)?'':`, ${B('fire')} ${W&&W.bombs&&m==='attack'?'drops bombs':'fires'}`}.`}
-function hud(){const m=GAME.mode,ammo=plane?plane.ammo:0,soon=phase==='wreck'&&!offered&&waited<WAIT&&!fallen(w)&&spare().length?Math.ceil(WAIT-waited):0,back=phase==='fly'&&jet()&&human()&&!guard?Math.max(1,Math.ceil(downFor)):0,k=phase+m+ammo+(plane?plane.type:'')+(clock>5)+soon+offered+back+GAME.defence+cfg.flight+document.body.dataset.pad+(ac?ac.state:'');if(k===shown)return;shown=k;const d=document.body.dataset;d.phase=phase;d.mode=m;const ex=cfg.flight==='expert';d.yaw=ex?'a'+(jet()?' b':''):'';
- $('aa').innerHTML=jet()?'Fire<br>cannon':'Fire<br>AA gun';$('hint').textContent=padHint(m)||(phase==='idle'?(jet()?HINTJ:HINT)[m]:back?`New F-16 in ${back} s`:phase==='fly'&&clock<=5?(cfg.flight==='expert'&&(m==='attack'||m==='defend'&&jet())?EXPERT:(jet()?FLYJ:FLY)[m]):soon?`Next ${m==='defend'?'attack':'weapon'} in ${soon} s`:phase==='wreck'&&offered?(m==='defend'?'':'Pick your next weapon.'):'');$('gun').hidden=!plane||!WEAPONS[plane.type].gun;$('gun').disabled=!ammo;$('gun').style.setProperty('--ammo',ammo);$('count').textContent=plane&&WEAPONS[plane.type].gun&&!bot('atk')?`${WEAPONS[plane.type].bombs?'Bombs':'Missiles'} ${ammo}`:'';if(plane&&WEAPONS[plane.type].gun){$('gun').style.setProperty('--n',WEAPONS[plane.type].gun);$('gun').innerHTML=WEAPONS[plane.type].bombs?'Drop<br>bombs':'Fire<br>missile'}}
+function hud(){const m=GAME.mode,ammo=plane?plane.ammo:0,soon=phase==='wreck'&&!offered&&waited<WAIT&&!fallen(w)&&spare().length?Math.ceil(WAIT-waited):0,ends=finale()?Math.max(0,Math.ceil(LAST-since)):0,back=phase!=='menu'&&phase!=='over'&&jet()&&human()&&!guard?Math.max(1,Math.ceil(downFor)):0,k=phase+m+ammo+(plane?plane.type:'')+(clock>5)+soon+offered+back+'e'+ends+GAME.defence+cfg.flight+document.body.dataset.pad+(ac?ac.state:'');if(k===shown)return;shown=k;const d=document.body.dataset;d.phase=phase;d.mode=m;const ex=cfg.flight==='expert';d.yaw=ex?'a'+(jet()?' b':''):'';
+ $('aa').innerHTML=jet()?'Fire<br>cannon':'Fire<br>AA gun';$('hint').textContent=ends?`No attackers left. The round ends in ${ends} s`:back?`New F-16 in ${back} s`:padHint(m)||(phase==='idle'?(jet()?HINTJ:HINT)[m]:phase==='fly'&&clock<=5?(cfg.flight==='expert'&&(m==='attack'||m==='defend'&&jet())?EXPERT:(jet()?FLYJ:FLY)[m]):soon?`Next ${m==='defend'?'attack':'weapon'} in ${soon} s`:phase==='wreck'&&offered?(m==='defend'?'':'Pick your next weapon.'):'');$('gun').hidden=!plane||!WEAPONS[plane.type].gun;$('gun').disabled=!ammo;$('gun').style.setProperty('--ammo',ammo);$('count').textContent=plane&&WEAPONS[plane.type].gun&&!bot('atk')?`${WEAPONS[plane.type].bombs?'Bombs':'Missiles'} ${ammo}`:'';if(plane&&WEAPONS[plane.type].gun){$('gun').style.setProperty('--n',WEAPONS[plane.type].gun);$('gun').innerHTML=WEAPONS[plane.type].bombs?'Drop<br>bombs':'Fire<br>missile'}}
 // the bot draws at random from everything it still has, like cards from a shuffled deck
 function draw(){const deck=Object.keys(left).flatMap(k=>Array(left[k]).fill(k));return deck[Math.random()*deck.length|0]}
 function swap(d){GAME.defence=cfg.defence=d;keep();d==='jet'?enlist():dismiss();shown='';arms(spare())}
@@ -2159,8 +2182,12 @@ function launch(type){heft.y=heft.p=heft.dy=heft.dp=0;const mid=phase==='wreck'&
  craft=model(type);scene.add(craft);
  if(bot('def')&&!jet())settle0(type);if(bot('atk'))plane.way=approach(plane);if(human()&&!jet()&&!W.stealth){aim.yaw=Math.atan2(plane.z-gun.position.z,plane.x-gun.position.x);aim.pitch=.2}say(`${W.name} inbound${W.stealth?human()?'. It does not show on radar, so watch the sky':'':human()?' from the '+pointOf(from):''}.${W.gun&&!(W.stealth&&human())?` ${W.gun} ${W.bombs?'bombs':W.gun>1?'missiles':'missile'}${W.cluster?' that splits into five':''}.`:''}`);}
 const tmp=new THREE.Vector3();
-let cine=null,focus=null,leaving=null,quiet=0,waited=0;
-function aftermath(text){letGo();w.age=0;plane=null;phase='wreck';quiet=waited=0;offered=false;arms([]);if(text)say(text)}
+let cine=null,focus=null,leaving=null,quiet=0,waited=0,since=0,real=0;
+// since: seconds after the last attacker was lost. real: the length of this frame by the clock, also when the game runs slowly
+const LAST=20,finale=()=>phase==='wreck'&&!spare().length&&!fallen(w);
+// a good part of the structure is on its way down right now
+function sinking(){let n=0;for(const p of w.nodes)if(!p.fixed&&p.vy<-3)n++;return n>w.nodes.length*.06}
+function aftermath(text){letGo();w.age=0;plane=null;phase='wreck';quiet=waited=since=0;offered=false;arms([]);if(text)say(text)}
 function wreck(explode){const shot=plane.hp<=0,ps=parts(plane),W=WEAPONS[plane.type],old=craft,big={b17:3,f16:2,f117:2}[plane.type]||1;craft=null;old.updateMatrixWorld();scene.remove(old);focus={x:plane.x,y:plane.y,z:plane.z};w.awake=2;if(shot)play('down',plane,1.5,650,1,.05,.5);
  if(W.boom){const R=W.boom*MAPS[w.map].boom;blast(w,plane,R);shake(plane,R);shatterNear(plane,R*1.15);boom(plane,shot?R*.5:R*.75);
   if(!shot)w.nodes.filter(n=>Math.hypot(n.x-focus.x,n.y-focus.y,n.z-focus.z)<R*1.3).slice(0,5).forEach(n=>ignite(n,3.2,14))}
@@ -2177,7 +2204,9 @@ function scatter(ps,old,shot,big,own){unpack(old);old.updateMatrixWorld();if(old
 let downT=0;
 function settled(dt){waited+=dt;w.awake=2;quiet=moving(w)||stir||shots.length||debris.some(d=>!d.rest)?0:quiet+dt;
  // once the structure is down the round ends at a set moment, even if loose pieces still slide: 10 s for the bridge, 25 s for the tower
- downT=fallen(w)?downT+dt:0;return quiet>1.5||waited>60||downT>(w.map==='tower'?25:10)}
+ since+=real;downT=fallen(w)?downT+dt:0;
+ // no attackers left and the structure still stands: the defender has won, unless it is just coming down
+ if(finale())return since>=LAST&&!(since<LAST+15&&sinking());return quiet>1.5||waited>60||downT>(w.map==='tower'?25:10)}
 function shoot(from,dir,speed,kind){const m=mesh(sph,kind==='flak'?'#222':'#e8e8e8');m.scale.setScalar(.8);m.position.copy(from);m.u={v:dir.normalize().multiplyScalar(speed),kind,life:kind==='flak'?2.5:4};shots.push(m);if(kind==='flak'){gunHot=.45;emit(FIRE,from.x,from.y,from.z,m.u.v.x*.03,m.u.v.y*.03,m.u.v.z*.03,.75,.09,.5);emit(SMOKE,from.x,from.y,from.z,m.u.v.x*.01,1,m.u.v.z*.01,.4,1.1,2);play('gun',from,.42,38,1,.02)}}
 // can a sees b? blocked by city blocks, cliffs and the base itself
 function sees(a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz),n=Math.ceil(d/7),p={x:0,y:0,z:0},close=d-48;for(let i=1;i<n;i++){const t=i/n;p.x=a.x+dx*t;p.y=a.y+dy*t;p.z=a.z+dz*t;if(solidAt(w,p.x,p.y,p.z))return false;if(t*d<close&&inBase(p))return false}return true}
@@ -2444,7 +2473,7 @@ function hunt(P){const c=Math.cos(plane.pitch),vx=c*Math.cos(plane.yaw)*plane.v,
 const tracer=new THREE.MeshBasicMaterial({color:'#ffe2a0'}),FORE=new THREE.Vector3(1,0,0),ROUND=900;
 function cannon(P,f,spread){if(ccool>0)return;ccool=Math.max(ccool,-.045)+.05;const v=new THREE.Vector3(f.x+rnd(spread),f.y+rnd(spread),f.z+rnd(spread)).normalize(),m=new THREE.Mesh(box,tracer);m.scale.set(7,.13,.13);m.quaternion.setFromUnitVectors(FORE,v);m.position.set(P.x,P.y,P.z).addScaledVector(v,9);m.u={v:v.multiplyScalar(ROUND),kind:'cannon',life:1.25};scene.add(m);shots.push(m);play('gun',P,.3,70,1.9,.045);emit(FIRE,P.x+f.x*8,P.y+f.y*8,P.z+f.z*8,f.x*P.v,f.y*P.v,f.z*P.v,.55,.07,.4)}
 function fall(text){const P=guard,C=escort;C.updateMatrixWorld();scene.remove(C);lost.set(P.x,P.y,P.z);play('down',P,1.5,650,1,.05,.5);burst(FIRE,P,24,18,2.6,1.2,2);burst(SMOKE,P,14,10,2.8,5,2.2);burst(SPARK,P,20,30,.3,1.4,0,6);guard=escort=null;scatter(parts(P),C,true,2,true);w.awake=2;w.loose=true;downFor=5;shown='';if(text)say(text)}
-function escortStep(dt){ccool-=dt;if(!jet()||phase==='menu')return;if(!guard){if(phase==='idle')enlist();else if((downFor-=dt)<=0){enlist();shown=''}return}
+function escortStep(dt){ccool-=dt;if(!jet()||phase==='menu')return;if(!guard){if((downFor-=real)<=0){enlist();shown=''}return}
  const P=guard;let turn=0,climb=0,fire=false;
  if(phase==='fly'&&human()){turn=lim(aimer.x+pair('def','right','left',1.25/cfg.fly));climb=lim(aimer.y+pair('def','up','down',1.25/cfg.fly))*(cfg.invFly?-1:1);fire=!!(keys.aa||pushed('def','fire'));P.rud=lim(rudB.x+yawDrag.aa+pair('def','yawR','yawL',1.2/cfg.fly));if(turn||climb||fire||P.rud)P.auto=false;if(Math.hypot(P.x,P.z)>ROOM||P.y>2500)P.auto=true}else{P.auto=!(phase==='fly'&&plane);P.rud=0}if(P.auto)P.rud=0;
  P.expert=cfg.flight==='expert'&&human()&&!P.auto;let spread=.0016;if(P.auto)[turn,climb]=patrol(P);else if(!human()){if(spotted()){[turn,climb,fire]=hunt(P);spread=.03}else[turn,climb]=patrol(P)}
@@ -2535,15 +2564,29 @@ const stay=new THREE.Vector3(),watch=new THREE.Vector3();
 function guardCam(dt){if(!jet())return gunCam();if(guard){chase(guard,escort,chaseB,dt);stay.copy(cam.position);watch.copy(lost.set(guard.x,guard.y,guard.z));return}
  const c=w.balls.find(c=>c.own);if(c)watch.lerp(tmp.set(c.x,c.y,c.z),1-Math.exp(-dt*5));cam.position.copy(stay);cam.lookAt(watch)}
 const FOV=40,TAN=Math.tan(FOV*Math.PI/360),cineDir=(az,el)=>new THREE.Vector3(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az));
-// everything damaged in this attack: wreckage, broken members and displaced joints
-function ruins(){if(w.lean)return w.nodes.filter(n=>n.i%3===0||n.i===w.core);const P=[],hit=w.beams.filter(b=>b.dead&&!b.ghost&&b.round===w.round).map(b=>w.nodes[b.a]),mid=k=>hit.reduce((a,n)=>a+n[k],0)/hit.length,cx=mid('sx'),cz=mid('sz');
- // once the base itself is hit, wreckage that slides far away no longer matters
- for(const c of w.balls)if(!c.beam&&!c.own&&(!hit.length||Math.hypot(c.x-cx,c.z-cz)<70))P.push(c,c);if(!P.length)for(const d of debris)P.push({x:d.m.position.x,y:d.m.position.y,z:d.m.position.z,vx:d.rest?0:d.v.x,vy:d.rest?0:d.v.y,vz:d.rest?0:d.v.z});
- for(const b of w.beams)if(b.dead&&!b.ghost&&b.round===w.round){const p=w.nodes[b.a],q=w.nodes[b.b];P.push(b.chunk||{x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,vx:p.vx,vy:p.vy,vz:p.vz})}
- for(const n of w.nodes)if(Math.abs(n.x-n.sx)+Math.abs(n.y-n.sy)+Math.abs(n.z-n.sz)>2.5)P.push(n);
- if(!P.length&&focus)for(const s of [-1,1])P.push({x:focus.x+s*9,y:focus.y+s*6,z:focus.z+s*9,vx:0,vy:0,vz:0});
+// what has been damaged in this attack: broken members and displaced joints. Used for the wide view once nothing moves any more.
+function ruins(){if(w.lean)return w.nodes.filter(n=>n.i%3===0||n.i===w.core);const P=[];
+ for(const b of w.beams)if(b.dead&&!b.ghost&&b.round===w.round){const p=w.nodes[b.a],q=w.nodes[b.b];P.push({x:(p.x+q.x)/2,y:(p.y+q.y)/2,z:(p.z+q.z)/2,vx:0,vy:0,vz:0})}
+ for(const n of w.nodes)if(Math.abs(n.x-n.sx)+Math.abs(n.y-n.sy)+Math.abs(n.z-n.sz)>2.5)P.push({x:n.x,y:n.y,z:n.z,vx:0,vy:0,vz:0});
  if(P.length<8)return P;const m=k=>P.map(p=>p[k]).sort((a,b)=>a-b)[P.length>>1],x=m('x'),y=m('y'),z=m('z');
  return P.map(p=>[Math.hypot(p.x-x,p.y-y,p.z-z),p]).sort((a,b)=>a[0]-b[0]).slice(0,Math.ceil(P.length*.86)).map(a=>a[1])}
+// What is happening right now: everything that falls, flies or explodes. k says how much it counts; whatever lies still or hardly moves is left out.
+// Wreckage of a plane that rolls on far away counts for little.
+function action(){const A=[],far=(x,z)=>Math.hypot(x,z)>190?.2:1,add=(p,k)=>{const v=Math.hypot(p.vx,p.vy,p.vz);if(v>3)A.push({x:p.x,y:p.y,z:p.z,vx:p.vx,vy:p.vy,vz:p.vz,k:k*Math.min(v,30)/6})};
+ if(w.awake>0){for(const n of w.nodes)if(!n.fixed)add(n,1);for(const c of w.balls)if(!c.own&&!c.sleep)add(c,(c.beam?.5:1)*far(c.x,c.z))}
+ for(const d of debris)if(!d.rest)add({x:d.m.position.x,y:d.m.position.y,z:d.m.position.z,vx:d.v.x,vy:d.v.y,vz:d.v.z},.6*far(d.m.position.x,d.m.position.z));
+ for(const b of w.hurt||[])if(b.fall){const k=3+Math.min(b.fall.v,20)*.3;for(const y of [b.fall.j*b.H,b.y])A.push({x:b.x,y:Math.max(2,y-b.fall.s),z:b.z,vx:0,vy:-b.fall.v,vz:0,k})}
+ for(const e of acts){const t=(clock4-e.t)/1.6;if(t<1)A.push({x:e.x,y:e.y,z:e.z,vx:0,vy:0,vz:0,k:(4+e.R*.5)*(1-t)})}return A}
+// The part of it to look at: the spot with the most going on. It stays there until somewhere else clearly more happens.
+function hotspot(dt){const A=action(),R=w.map==='tower'?62:48,near=(c,r)=>{let k=0;for(const p of A)if(Math.abs(p.x-c.x)<r&&Math.abs(p.y-c.y)<r&&Math.abs(p.z-c.z)<r)k+=p.k;return k},middle=(c,r)=>{let k=0,x=0,y=0,z=0;for(const p of A)if(Math.abs(p.x-c.x)<r&&Math.abs(p.y-c.y)<r&&Math.abs(p.z-c.z)<r){k+=p.k;x+=p.x*p.k;y+=p.y*p.k;z+=p.z*p.k}return k?{x:x/k,y:y/k,z:z/k}:null};
+ const H=cine.heat||(cine.heat={at:null,still:0,scan:0});
+ // the whole tower going over: keep all of it in view
+ if(w.lean&&w.awake>0){let n=0;for(const p of w.nodes)if(!p.fixed&&p.vx*p.vx+p.vy*p.vy+p.vz*p.vz>9)n++;if(n>w.nodes.length*.3){H.still=0;H.at=null;return w.nodes.filter(n=>n.i%3===0||n.i===w.core)}}
+ if((H.scan-=dt)<0||!H.at){H.scan=.3;let best=0,top=null;const s=Math.max(1,Math.ceil(A.length/70));for(let i=0;i<A.length;i+=s){const k=near(A[i],R);if(k>best){best=k;top=A[i]}}if(top&&(!H.at||best>near(H.at,R)*1.5+2)){const was=H.at;H.at=middle(top,R);if(was&&Math.hypot(was.x-H.at.x,was.y-H.at.y,was.z-H.at.z)>R)cine.pan=cine.look=0}}
+ if(!H.at)return null;const heat=near(H.at,R);H.still=heat>5?0:H.still+dt*(heat>2?.5:1);if(H.still>.6){H.at=heat>2?H.at:null;return null}
+ const m=middle(H.at,R);if(m)H.at=m;
+ // much more going on right around it: step back and show that too
+ const more=near(H.at,R*2.1)/heat;H.wide=more>(H.wide?1.15:1.4);const r=R*(H.wide?2.1:1.1),P=A.filter(p=>Math.abs(p.x-H.at.x)<r&&Math.abs(p.y-H.at.y)<r&&Math.abs(p.z-H.at.z)<r);H.last=P.length?P:H.last;return H.last}
 // centre and distance at which all points just fill the frame from a given direction
 function frameUp(P,az,el){const A=RW/RH,W=widen(A);const d=cineDir(az,el),r=new THREE.Vector3(-Math.sin(az),0,Math.cos(az)),u=new THREE.Vector3().crossVectors(r,d);if(u.y<0)u.negate();const q=P.map(p=>[p.x*r.x+p.z*r.z,p.x*u.x+p.y*u.y+p.z*u.z,p.x*d.x+p.y*d.y+p.z*d.z]),lo=[0,1,2].map(i=>Math.min(...q.map(a=>a[i]))),hi=[0,1,2].map(i=>Math.max(...q.map(a=>a[i]))),c=[0,1,2].map(i=>(lo[i]+hi[i])/2);
  const dist=Math.max(...q.map(a=>Math.max((Math.abs(a[1]-c[1])+4)/(TAN*W),(Math.abs(a[0]-c[0])+4)/(TAN*W*A))+a[2]-c[2]))*1.12;
@@ -2551,16 +2594,18 @@ function frameUp(P,az,el){const A=RW/RH,W=widen(A);const d=cineDir(az,el),r=new 
 const inBase=(p,m=0)=>{const T=w.map==='tower';if(!T){const z=Math.abs(p.z);return Math.abs(p.x)<6.2+4.3*Math.max(0,138-p.y)/72+m*.7&&z<112+m&&p.y<w.nodes[w.core].y+4+m&&p.y>(z>84?72:62+59*(1-z*z/6400))-m}return Math.abs(p.x)<25+m&&Math.abs(p.z)<25+m&&p.y>-m&&p.y<w.nodes[w.core].y+3+m};
 // how much scenery hides the scene from there
 function hiddenBy(P,az,el){const g=frameUp(P,az,el),eye=g.at.clone().addScaledVector(cineDir(az,el),g.dist);if(eye.y<4||inSolid(eye))return 9;let n=inBase(eye,14)?6:0;if(w.lean){const c=w.nodes[w.core],a=c.x-c.sx,b=c.z-c.sz,l=Math.hypot(a,b);if(l>12)n+=5*Math.abs(Math.cos(az)*a+Math.sin(az)*b)/l;if(eye.y<130)n+=(130-eye.y)*.03;n+=Math.max(0,el-.6)*3}for(let i=0;i<14;i++){const p=P[(i*P.length/14)|0];for(let k=1;k<30;k++){const t=.03+k/31*.97;tmp.set(p.x+(eye.x-p.x)*t,p.y+1.5+(eye.y-p.y)*t,p.z+(eye.z-p.z)*t);if(inSolid(tmp)){n++;break}if(!inBase(p)&&inBase(tmp)){n+=.6;break}}}return n}
-function direct(dt){const home=phase==='idle'||cine&&cine.home,v=MAPS[w.map].view;let P=home?[]:ruins();
+function direct(dt){const home=phase==='idle'||cine&&cine.home,v=MAPS[w.map].view;let P=[],live=false;if(!home){if(!cine)cine={eye:cam.position.clone(),at:cam.getWorldDirection(new THREE.Vector3()).multiplyScalar(200).add(cam.position),fov:cam.fov,fresh:true};P=hotspot(dt);live=!!P;if(!P)P=ruins()}
  if(home||!P.length){if(!cine||!cine.eye){cam.position.set(v[0],v[1],v[2]);cam.lookAt(v[3],v[4],v[5]);cine=home?null:{eye:cam.position.clone(),at:new THREE.Vector3(v[3],v[4],v[5]),fov:55};return 55}
-  const k=1-Math.exp(-dt*2.6),e=new THREE.Vector3(v[0],v[1],v[2]);cine.eye.lerp(e,k);cine.at.lerp(tmp.set(v[3],v[4],v[5]),k);cine.fov+=(55-cine.fov)*k;cam.position.copy(cine.eye);cam.lookAt(cine.at);if(home&&cine.eye.distanceTo(e)<.5)cine=null;return cine?cine.fov:55}
+  const k=1-Math.exp(-dt*(home?2.6:1.1)),e=new THREE.Vector3(v[0],v[1],v[2]);cine.az=undefined;cine.eye.lerp(e,k);cine.at.lerp(tmp.set(v[3],v[4],v[5]),k);cine.fov+=(55-cine.fov)*k;cam.position.copy(cine.eye);cam.lookAt(cine.at);if(home&&cine.eye.distanceTo(e)<.5)cine=null;return cine?cine.fov:55}
  if(!cine||cine.az===undefined){const eye=cine?cine.eye:cam.position.clone(),c=frameUp(P,0,.4).at,o=eye.clone().sub(c),dist=o.length()||1,at=cine?cine.at:cam.getWorldDirection(new THREE.Vector3()).multiplyScalar(dist).add(eye),q=eye.clone().sub(at);
-  cine={eye,at,az:Math.atan2(q.z,q.x),el:Math.asin(Math.max(-.9,Math.min(.9,q.y/(q.length()||1)))),dist:q.length(),fov:cine?cine.fov:cam.fov,look:0};cine.gaz=cine.az;cine.gel=.35}
+  cine={eye,at,az:Math.atan2(q.z,q.x),el:Math.asin(Math.max(-.9,Math.min(.9,q.y/(q.length()||1)))),dist:q.length(),fov:cine?cine.fov:cam.fov,look:0,heat:cine&&cine.heat,pan:cine&&cine.fresh?1:0};cine.gaz=cine.az;cine.gel=.35}
  if((cine.look-=dt)<0){cine.look=.6;const now=hiddenBy(P,cine.gaz,cine.gel);if(now>0){let best=now-.6,pick=null;for(const el of [.3,.55,.85,1.15])for(let i=0;i<12;i++){const az=cine.gaz+i*Math.PI/6,turn=Math.min(i,12-i),s=hiddenBy(P,az,el)+turn*.12+el*1.8;if(s<best){best=s;pick=[az,el]}}if(pick)[cine.gaz,cine.gel]=pick}}
- const g=frameUp(P,cine.gaz,cine.gel),mean=k=>P.reduce((a,p)=>a+p[k],0)/P.length,k=1-Math.exp(-dt*3),turnK=1-Math.exp(-dt*1.8);
+ const g=frameUp(P,cine.gaz,cine.gel),mean=k=>P.reduce((a,p)=>a+p[k],0)/P.length,turnK=1-Math.exp(-dt*(live?1.8:.9));
+ // never close up on something that lies still: then the camera draws back and shows the damage as a whole
+ g.dist=Math.max(g.dist,live?64:w.map==='tower'?210:165);if(!live)cine.pan=Math.min(cine.pan,.25);cine.pan=Math.min(1,cine.pan+(live?dt/1.4:0));const k=1-Math.exp(-dt*(1.5+1.9*cine.pan));
  g.at.x+=mean('vx')/3;g.at.y=Math.max(1,g.at.y+mean('vy')/3);g.at.z+=mean('vz')/3; // lead moving wreckage so it stays centred
- cine.at.lerp(g.at,k);cine.az+=Math.atan2(Math.sin(cine.gaz-cine.az),Math.cos(cine.gaz-cine.az))*turnK;cine.el+=(cine.gel-cine.el)*turnK;cine.dist+=(g.dist-cine.dist)*(1-Math.exp(-dt*2.2));cine.fov+=(FOV-cine.fov)*turnK;
- for(let i=0;i<40;i++){cine.eye.copy(cine.at).addScaledVector(cineDir(cine.az,cine.el),cine.dist);if(!inBase(cine.eye,w.map==='tower'?38:14))break;cine.dist+=4}const roof=solidAt(w,cine.eye.x,cine.eye.y,cine.eye.z);cine.eye.y=Math.max(roof?roof.y+4:canopy(cine.eye.x,cine.eye.z)?24:4,cine.eye.y);cam.position.copy(cine.eye);cam.lookAt(cine.at);return cine.fov}
+ cine.at.lerp(g.at,k);cine.az+=Math.atan2(Math.sin(cine.gaz-cine.az),Math.cos(cine.gaz-cine.az))*turnK;cine.el+=(cine.gel-cine.el)*turnK;cine.dist+=(g.dist-cine.dist)*(1-Math.exp(-dt*(live?2.2:.9)));cine.fov+=(FOV-cine.fov)*turnK;
+ {const way=cineDir(cine.az,cine.el);let out=0;for(;out<160;out+=4){cine.eye.copy(cine.at).addScaledVector(way,cine.dist+out);if(!inBase(cine.eye,w.map==='tower'?38:14))break}cine.out=(cine.out||0)+(out-(cine.out||0))*(1-Math.exp(-dt*3));cine.eye.copy(cine.at).addScaledVector(way,cine.dist+cine.out);const {x,y,z}=cine.eye,roof=solidAt(w,x,y,z),low=roof?roof.y+4:canopy(x,z)?24:4,up=Math.max(0,low-y);cine.up=(cine.up||0)+(up-(cine.up||0))*(1-Math.exp(-dt*6));cine.eye.y=Math.max(w.map==='tower'?3:landH(x,z)+3,y+cine.up)}cam.position.copy(cine.eye);cam.lookAt(cine.at);return cine.fov}
 let drag=null;
 const touches=new Map();
 cv.onpointermove=e=>{const t=touches.get(e.pointerId);if(t){const x=e.clientX-t.x,y=e.clientY-t.y,two=touches.size>1,gap=()=>{const [a,b]=[...touches.values()];return Math.hypot(a.x-b.x,a.y-b.y)},was=two?gap():0;t.x=e.clientX;t.y=e.clientY;t.far=Math.max(t.far,Math.hypot(t.x-t.x0,t.y-t.y0));if(t.far<9)return;
@@ -2588,9 +2633,10 @@ function cards(){const A=cfg.arms[cfg.map];$('cards').classList.toggle('many',Ob
   const [less,more]=d.querySelectorAll('button'),show=()=>{d.querySelector('output').textContent=A[k];less.disabled=!A[k];more.disabled=carried(A)+slots(k)>TOTAL;d.classList.toggle('none',!A[k])},set=v=>{A[k]=Math.max(0,Math.min(A[k]+Math.floor((TOTAL-carried(A))/slots(k)),v));all.forEach(f=>f());ready();keep()};all.push(show);less.onclick=()=>set(A[k]-1);more.onclick=()=>set(A[k]+1);$('cards').append(d)}all.forEach(f=>f());ready()}
 const lucky=()=>cfg.mode==='defend'&&cfg.botPick==='random';
 function ready(){const n=carried(cfg.arms[cfg.map]),any=lucky()||n>0;$('whose').textContent=WHOSE[cfg.mode]+(lucky()?'':`: ${n} of ${TOTAL} slots`);$('pick').hidden=cfg.mode!=='defend';$('cards').hidden=lucky();$('luck').hidden=!lucky();$('any').hidden=cfg.mode!=='attack';$('start').disabled=!any;$('start').textContent=!any?'Pick a weapon':paused?'Start new game':'Start game'}
+const AANOTE={off:'Jagged edges, least work',fast:'Smooths the finished picture, costs very little',medium:'Steadier thin lines, costs more',best:'Cleanest edges, much heavier to draw'},aaNote=()=>{for(const r of $('menu').elements.aa)r.closest('label').hidden=r.value==='medium'&&!TWO.includes(2)||r.value==='best'&&!TWO.length;$('aanote').textContent=AANOTE[cfg.aa]};
 function showOptions(on){$('menu').classList.toggle('opts',on);$('options').hidden=$('pages').hidden=!on;$('tab').textContent=on?'Back':'Options';$('title').textContent=on?'Options':paused?'Paused':'Base Defense'}
 function openMenu(){if(ac&&phase!=='menu'&&phase!=='over')ac.suspend();menuOpen=true;paused=phase!=='menu'&&phase!=='over';letGo();for(const k in keys)keys[k]=false;document.body.classList.add('menu');document.body.classList.toggle('paused',phase!=='menu');$('resume').hidden=phase==='menu';$('resume').textContent=phase==='over'?'Back':'Resume';
- $('about').textContent=STYLE[cfg.flight];bindRows();padStatus();for(const n of ['mode','map','defence','flight','botPick','padSide','tone'])for(const r of $('menu').elements[n])r.checked=r.value===cfg[n];$('brief').textContent=BRIEF[cfg.mode];$('with').textContent=WITH[cfg.mode];cards();showOptions(false);ready();navAt=null;focusFirst()}
+ $('about').textContent=STYLE[cfg.flight];aaNote();bindRows();padStatus();for(const n of ['mode','map','defence','flight','botPick','padSide','tone','res','aa'])for(const r of $('menu').elements[n])r.checked=r.value===cfg[n];$('brief').textContent=BRIEF[cfg.mode];$('with').textContent=WITH[cfg.mode];cards();showOptions(false);ready();navAt=null;focusFirst()}
 function closeMenu(){stopListen();navAt=null;navQuiet=true;menuOpen=paused=false;audioStart();document.body.classList.remove('menu','paused');shown=''}
 function begin(){const from=phase==='menu'?{eye:cam.position.clone(),at:orbit.at.clone(),fov:cam.fov,home:true}:null;GAME.mode=cfg.mode;GAME.map=cfg.map;GAME.defence=cfg.defence==='random'?(Math.random()<.5?'gun':'jet'):cfg.defence;roam.set=false;reset();cine=from;closeMenu()}
 $('menu').onsubmit=e=>{e.preventDefault();begin()};$('resume').onclick=closeMenu;$('pause').onclick=openMenu;$('tab').onclick=()=>{stopListen();showOptions($('options').hidden)};$('padreset').onclick=()=>{cfg.pad={...PADSET};keep();bindRows()};$('keyreset').onclick=()=>{cfg.keyset={atk:{...KEYSET.atk},def:{...KEYSET.def}};cfg.menuKey='Escape';keep();bindRows()};
@@ -2600,7 +2646,7 @@ $('lutfile').onchange=e=>{const f=e.target.files[0];e.stopPropagation();e.target
 $('ownlut').hidden=!ownLut;
 // the picture behind the menu follows these sliders while they move
 $('menu').oninput=e=>{const i=e.target;if(i.type==='range'&&i.closest('.graded')){cfg[i.dataset.opt]=+i.value;setGrade()}};
-$('menu').onchange=e=>{const i=e.target,o=i.dataset.opt;if(o){cfg[o]=i.type==='checkbox'?i.checked:+i.value;if(o==='uhd'){uhd=cfg.uhd;fit()}if(o==='pbr'&&!plain){applySurf(cfg.pbr);for(const k in pics)delete pics[k]}setVolume();setLook();$('fps').hidden=!cfg.fps}else if(i.name==='tone'){cfg.tone=i.value;setGrade()}else if(i.name==='page'){stopListen();$('options').dataset.page=i.value;$('options').scrollTop=0;return}else if(i.name){cfg[i.name]=i.value;if(cfg.mode!=='attack'&&cfg.defence==='random'){cfg.defence='gun';for(const r of $('menu').elements.defence)r.checked=r.value==='gun'}$('about').textContent=STYLE[cfg.flight];$('brief').textContent=BRIEF[cfg.mode];$('with').textContent=WITH[cfg.mode];ready();if(i.name==='map'){cards();if(phase==='menu'){GAME.map=cfg.map;reset(true)}}}keep()};
+$('menu').onchange=e=>{const i=e.target,o=i.dataset.opt;if(o){cfg[o]=i.type==='checkbox'?i.checked:+i.value;if(o==='pbr'&&!plain){applySurf(cfg.pbr);for(const k in pics)delete pics[k]}setVolume();setLook();$('fps').hidden=!cfg.fps}else if(i.name==='tone'){cfg.tone=i.value;setGrade()}else if(i.name==='res'){cfg.res=i.value;lines=+i.value;fit()}else if(i.name==='aa'){cfg.aa=i.value;aaNote()}else if(i.name==='page'){stopListen();$('options').dataset.page=i.value;$('options').scrollTop=0;return}else if(i.name){cfg[i.name]=i.value;if(cfg.mode!=='attack'&&cfg.defence==='random'){cfg.defence='gun';for(const r of $('menu').elements.defence)r.checked=r.value==='gun'}$('about').textContent=STYLE[cfg.flight];$('brief').textContent=BRIEF[cfg.mode];$('with').textContent=WITH[cfg.mode];ready();if(i.name==='map'){cards();if(phase==='menu'){GAME.map=cfg.map;reset(true)}}}keep()};
 for(const i of document.querySelectorAll('[data-opt]')){if(i.type==='checkbox')i.checked=cfg[i.dataset.opt];else i.value=cfg[i.dataset.opt]}$('fps').hidden=!cfg.fps;
 addEventListener('keydown',e=>{if(e.code!==cfg.menuKey&&e.key!=='Escape'||e.repeat||capture)return;if(!menuOpen)openMenu();else if(!$('options').hidden)showOptions(false);else if(phase!=='menu')closeMenu()});
 // slow circle around the chosen map, shifted clear of the controls
@@ -2610,10 +2656,10 @@ function circle(dt){const T=GAME.map==='tower',wide=RW>RH;if(!calm.matches)orbit
 let still=0,testIn=5,last=0,acc=0,frameNo=0,fpsT=0,fpsN=0;
 // when the device cannot keep up, draw a little less sharp; go back if that does not help or is no longer needed
 const STEPS=[1,.85,.72],pace={at:0,low:0,high:0,was:0,wait:0,lock:false,ups:0};
-function adapt(f){if(!cfg.adapt||uhd){if(pace.at){pace.at=0;sharp1=1;fit()}return}if(paused||document.hidden||phase==='menu'||pace.lock)return;const go=k=>{pace.at=k;sharp1=STEPS[k];pace.low=pace.high=0;pace.wait=3;fit()};
+function adapt(f){if(!cfg.adapt||lines>1080){if(pace.at){pace.at=0;sharp1=1;fit()}return}if(paused||document.hidden||phase==='menu'||pace.lock)return;const go=k=>{pace.at=k;sharp1=STEPS[k];pace.low=pace.high=0;pace.wait=3;fit()};
  if(pace.wait){if(--pace.wait)return;if(pace.was){const gain=f/pace.was;pace.was=0;if(gain<1.08){go(pace.at-1);pace.lock=true;return}}}
  pace.low=f<42?pace.low+1:0;pace.high=f>56?pace.high+1:0;if(pace.low>2&&pace.at<2){if(pace.ups)pace.lock=true;pace.was=pace.lock?0:f;go(pace.at+1)}else if(pace.high>14&&pace.at&&pace.ups<1){pace.ups++;go(pace.at-1)}}
-function frame(t){padStep(t);const dt=paused?0:Math.min(.033,(t-last)/1000||0);last=t;cool-=dt;clock3.value=t*.001;gcool-=dt;
+function frame(t){padStep(t);const dt=paused?0:Math.min(.033,(t-last)/1000||0);real=paused?0:Math.min(.25,(t-last)/1000||0);last=t;cool-=dt;clock3.value=t*.001;gcool-=dt;
  fpsN++;if(t-fpsT>1000){$('fps').textContent=`${Math.round(fpsN*1000/(t-fpsT))} fps`;adapt(Math.round(fpsN*1000/(t-fpsT)));fpsT=t;fpsN=0}
  if(phase==='fly')fly(dt);
  if(dt>0)escortStep(dt);
@@ -2653,12 +2699,12 @@ still=phase==='fly'&&w.awake<=0&&!w.loose?still+1:0;if(still<4){let gone=false;w
  frameNo++;shadows();townAir();if(sunWide.shadow.map){RIVER.map.value=sunWide.shadow.map.texture;RIVER.mat.value=sunWide.shadow.matrix}
  if(probeIn&&--probeIn===0&&GFX.uRefl.value&&!plain)bakeProbe();gl.setScissorTest(true);
  if(split){const w2=RW>>1,h2=RH>>1,wide=RW>RH;const own=[craft,plane&&plane.type],foe=jet()&&escort?[escort,'f16']:own;wide?view(0,0,w2,RH,...own):view(0,h2,RW,RH-h2,...own);sight();guardCam(dt);fov=55;wide?view(w2,0,RW-w2,RH,...foe):view(0,0,RW,h2,...foe);marks()}else{if(gunner){guardCam(dt);tilt=0}const mine=gunner&&jet()&&escort||!craft&&escort?[escort,'f16']:[craft,plane&&plane.type];view(0,0,RW,RH,...mine);sight();if(gunner)marks()}
- if(T)grading()?finish(T,split?(RW>RH?1:2):0,dt):showTarget(T);
+ if(T)letDrop(T);if(T)grading()?finish(T,split?(RW>RH?1:2):0,dt):showTarget(T);
  radar();compasses();
  if(testIn&&--testIn===0)selfTest();
  ear.set=false;hear(dt);
  requestAnimationFrame(frame)}
 {const c=gl.getContext&&gl.getContext(),x=c&&c.getExtension('WEBGL_debug_renderer_info'),name=c?String(c.getParameter(x?x.UNMASKED_RENDERER_WEBGL:c.RENDERER)):'';
  if(name)$('gpu').textContent=/swiftshader|llvmpipe|software/i.test(name)?'Slow software rendering. Turn on graphics acceleration in your browser settings, then reload.':''}
-GAME.mode=cfg.mode;GAME.map=cfg.map;reset(true);setLook();openMenu();requestAnimationFrame(frame);
+if(cfg.aa==='medium'&&!TWO.includes(2)||cfg.aa==='best'&&!TWO.length)cfg.aa='fast';GAME.mode=cfg.mode;GAME.map=cfg.map;reset(true);setLook();openMenu();requestAnimationFrame(frame);
 </script></body></html>

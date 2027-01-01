@@ -12,11 +12,13 @@ Choose mode, map, the defence (AA gun or F-16) and what fills the attacker's thr
 - Attacker: on-screen stick or arrow keys to steer. F-16: Fire missile or space, four missiles. B-17: tap Drop bombs (or space) for one bomb, hold it to drop all ten in a row. The sight shows where the next bomb lands. Its nose, top and tail turrets fire at the defender's F-16 by themselves, and cannot reach a jet directly below.
 - Flight controls (Options): Normal steers left and right and levels the plane by itself. Expert splits them: the stick rolls the plane and moves the nose up and down, and a yaw slider above the fire button turns the nose left and right (or hold the fire button and slide sideways). Expert keys: arrow keys for roll, up and down; Q and E for yaw. In two-player mode the attacker uses comma and full stop for yaw, the defender Q and E.
 - Defender, between attacks: a free camera. Stick to move, drag to look around, slider on the left for height, pinch or mouse wheel to go forward and back (keyboard: WASD or arrow keys, E and Q for height). Tap the ground or a roof to place the AA gun. During an attack, aim with the on-screen stick or by dragging the view, and hold Fire AA gun (keyboard: WASD and F).
-- Defender's F-16: choose it instead of the AA gun in the menu or between attacks. It circles above the target until you take the stick. Hold Fire cannon to shoot (unlimited ammunition) and aim ahead of a moving target. If it is lost, a new one arrives after 5 seconds.
+- Defender's F-16: choose it instead of the AA gun in the menu or between attacks. It circles above the target until you take the stick. Hold Fire cannon to shoot (unlimited ammunition) and aim ahead of a moving target. If it is lost, a new one arrives after 5 seconds, also in the pause between attacks.
 - Compass at the top of the screen: your heading, with an orange mark towards the target (attacker) or a yellow mark towards the attacker (defender). Attackers start at a random point around the target.
 - A bot's F-16, stealth fighter or B-17 that runs out of missiles or bombs does not leave: it flies into the structure, aiming for a beam near existing damage.
 - A fire in the tower or bridge keeps burning, with a column of smoke hundreds of metres high, until the structure has come down. City blocks and houses that are hit keep burning for the rest of the game.
 - A tower that leans so far that its weight hangs beyond its base cannot stay up: when it gets stuck, the columns at the kink give way, then the ones above. Once the structure is down the round ends after 10 s (bridge) or 25 s (tower) at most, even if loose pieces still move. The bridge also counts as down when a quarter of its deck has fallen.
+- When the last attacker is gone and the structure still stands, the round ends after 20 s. Only if a good part of the structure is coming down at that moment does it run on, for 15 s at most.
+- After a hit the camera looks at the spot where the most is falling, flying or exploding and moves on when more happens elsewhere. Pieces that lie still do not count, and wreckage far from the target counts for little. Once all is quiet it draws back to show the damage as a whole.
 - City blocks break raggedly: walls and floors stop at uneven lengths, rooms lie open, floor slabs hang from their reinforcement and rubble piles up at the foot. For the physics a block is still a stack of 4 x 4 large cells per layer; the ragged shape is drawn from those cells.
 - Stealth fighter: one missile. It bursts two seconds before impact into five charges that fan out, so firing from further away (about 500 m or more) spreads them wider. The plane never shows on the defender's radar or compass, and its marker only appears within about 650 m; its missile does show on radar. It turns at 1.08 rad/s (F-16 1.3, B-17 0.42).
 - An F-16 or stealth fighter leaves white vortices behind its wingtips, but only in turns or climbs close to the sharpest it can make.
@@ -28,7 +30,11 @@ Defaults: right stick to fly and aim, left stick for yaw, R2 to fire, Options fo
 All gamepad buttons and keyboard keys can be changed under Options. With two players, a second gamepad goes to the other player.
 
 ## Graphics options
-4K resolution (off by default), anti-aliasing and detailed materials (both on by default), next to the sliders for light and shadows. Detailed materials are physically based: normal, roughness, metalness and occlusion maps are computed at start-up, so the game stays a single file.
+Resolution: 1080p (default), 1440p or 4K. Automatic resolution only works at 1080p.
+
+Anti-aliasing: Off, Fast (default: one pass over the finished picture), Medium (2 samples per pixel plus the fast pass) or Best (4 samples per pixel). Levels that the device cannot draw are hidden.
+
+Detailed materials (on by default), next to the sliders for light and shadows. Detailed materials are physically based: normal, roughness, metalness and occlusion maps are computed at start-up, so the game stays a single file.
 
 Colour grading and glow (on by default): five looks (Natural, Golden, Cold, Cinema, Newsreel) made as 32x32x32 colour tables, or your own .cube file (1D or 3D), with sliders for look strength, glow and exposure and a switch for automatic exposure. Light above white is stored in the alpha channel, so the glow only comes from the sun, flames and glints. On a device that cannot run it, the game turns it off by itself.
 
