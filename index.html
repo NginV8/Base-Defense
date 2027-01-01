@@ -163,7 +163,7 @@ const MAT={
 const SOFT=.05, G=9.81, DT=1/600;
 const MAPS={
  tower:{name:'100-storey tower',arms:{missile:1,f16:1,b17:1},spawn:950,far:2900,level:520,target:[0,200,0],view:[-520,260,420,0,180,0],flak:[90,5,90],boom:1.5,bomb:[7,1],drop:25},
- bridge:{name:'Truss bridge',arms:{jumbo:1,missile:1,f16:1,b17:0},spawn:650,far:2700,level:300,target:[0,35,0],view:[-120,70,90,0,25,0],flak:[45,32,70],boom:.9,bomb:[8,1.25],drop:12}};
+ bridge:{name:'Truss bridge',arms:{missile:1,f16:1,b17:1},spawn:650,far:2700,level:300,target:[0,35,0],view:[-120,70,90,0,25,0],flak:[45,32,70],boom:.9,bomb:[8,1.25],drop:12}};
 // ---------- the town plan ----------
 // Streets follow a grid with uneven spacing that bends more and more away from the tower. The outline is a wavy shape, not a square.
 // Every block gets its own kind of buildings. A building is made of one or more upright boxes, turned with its street; stepped towers are boxes inside boxes.
@@ -380,7 +380,6 @@ function blast(w,c,R,k=1){w.awake=8;for(const b of [...w.beams]){if(b.dead)conti
 // parts: [forward, right, up, radius, share of mass]
 const body=(len,span,r)=>[[.5,0,0],[.25,0,0],[0,0,0],[-.25,0,0],[-.5,0,0],[0,.25,0],[0,-.25,0],[-.05,.5,0],[-.05,-.5,0]].map(p=>[p[0]*len,p[1]*span,0,r,1/9]);
 const WEAPONS={
- jumbo:{name:'747',m:300000,v:90,turn:.2,hp:25,n:1,parts:body(70,64,3.2)},
  missile:{name:'Cruise missile',m:1500,v:130,turn:.7,hp:2,n:3,boom:16,parts:body(6,3,.5)},
  f16:{name:'F-16',m:12000,v:120,turn:1.3,hp:6,n:2,gun:4,parts:body(15,10,1)},
  b17:{name:'B-17',m:25000,v:88,turn:.42,hp:14,n:1,gun:10,bombs:true,parts:body(22,30,1.3)}};
@@ -620,12 +619,10 @@ const TEX={wood:tex('#a06a35',g=>{for(let i=0;i<90;i++)line(g,R()*256,0,1+R()*3,
  metal:tex('#ffffff',g=>{speck(g,1500,.08);for(let i=0;i<256;i+=32){line(g,i,0,1,256,'#aaa');line(g,0,i,256,1,'#bbb')}})};
 const wall=(k)=>tex(k==='wood'?'#8d6540':k==='steel'?'#77838c':'#a5a39c',g=>{speck(g,4000,.2);for(let x=0;x<256;x+=k==='concrete'?128:24)line(g,x,0,2,256,'rgba(0,0,0,.3)');line(g,70,80,116,90,'#2b2f33');line(g,76,86,104,78,'#6f94ad');line(g,126,86,4,78,'#2b2f33')});
 // aircraft skin, shared between planes of one kind; damaged parts get their own copy
-let craftKind='f16';const skins=new Map(),HIDE={f16:[.31,1.12,.55],jumbo:[.13,.62,.4],missile:[.42,.95,.6]},skin=(k,map=null,span=null)=>{const id=craftKind+k+(map?map.uuid:'');if(!skins.has(id)){const [t,rough,bumpy]=HIDE[craftKind];skins.set(id,pbr('panels',{color:k,map,rough,bumpy,air:true,metal:1,tile:map?[span[0]*t,span[1]*t]:[t,t],was:[.32,.15],side:THREE.DoubleSide}))}return skins.get(id)},glossy=(o)=>pbr(null,{rough:.06,air:true,was:[.08,.15],...o});
-const paint=(base,draw)=>{const t=tex(base,draw);return t};
-const JET=paint('#c8161d',g=>{line(g,136,0,112,256,'#f4f5f7');for(let x=20;x<110;x+=9)line(g,x,0,3,90,'#f0701c')});
-const NOSE=paint('#c8161d',g=>{line(g,0,0,42,256,'#f4f5f7');line(g,214,0,42,256,'#f4f5f7')});
+let craftKind='f16';const skins=new Map(),HIDE={f16:[.31,1.12,.55],missile:[.42,.95,.6]},skin=(k,map=null,span=null)=>{const id=craftKind+k+(map?map.uuid:'');if(!skins.has(id)){const [t,rough,bumpy]=HIDE[craftKind];skins.set(id,pbr('panels',{color:k,map,rough,bumpy,air:true,metal:1,tile:map?[span[0]*t,span[1]*t]:[t,t],was:[.32,.15],side:THREE.DoubleSide}))}return skins.get(id)},glossy=(o)=>pbr(null,{rough:.06,air:true,was:[.08,.15],...o});
+
 // ---------- B-17: curved polished metal skin with painted markings ----------
-const four=t=>t==='jumbo'||t==='b17';
+const four=t=>t==='b17';
 // smooth curve through a table of [key, values...]
 const through=T=>x=>{let i=0;while(i<T.length-2&&x>T[i+1][0])i++;const a=T[i],b=T[i+1],h=b[0]-a[0],t=Math.max(0,Math.min(1,(x-a[0])/h)),p=T[i-1],n=T[i+2],q=t*t,c=q*t;
  return a.slice(1).map((v,k)=>{k++;const s=(b[k]-v)/h,m0=p?(s+(v-p[k])/(a[0]-p[0]))/2:s,m1=n?(s+(n[k]-b[k])/(n[0]-b[0]))/2:s;return v*(2*c-3*q+1)+m0*h*(c-2*q+t)+b[k]*(3*q-2*c)+m1*h*(c-q)})};
@@ -861,7 +858,7 @@ function falcon(){const K=falconParts(),g=new THREE.Group(),Q=Math.PI/2,S=s=>FN-
 const moulds={};
 function spare0(type){const F=type==='f16',M=moulds[type]||(moulds[type]=(()=>{const g=F?falcon():fortress();hinges(g,0);return g})()),g=new THREE.Group();for(const o of M.children){const c=new THREE.Mesh(o.geometry,o.material);c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);c.userData={...o.userData};if(o.userData.home)c.userData.home=o.userData.home.clone();g.add(c)}zones(g,type,F?15:22.8);if(F)afterburner(g);return g}
 function model(type){craftKind=type;if(type==='f16'||type==='b17')return spare0(type);const g=new THREE.Group(),add=(geo,m,x=0,y=0,z=0)=>{if(!m.map)metre(geo);const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
- const J=type==='jumbo',L=J?70:6,r=J?3.2:.4,body=skin(J?'#eef0f3':'#c9ccc2'),livery=J?skin('#fff',JET,[20,3.5]):body,dark=skin('#3a434c'),glass=glossy({color:'#16232e',side:THREE.DoubleSide});
+ const L=6,r=.4,body=skin('#c9ccc2'),dark=skin('#3a434c');
  const tube=(a,b,len,x,m=body,y=0,z=0)=>{const o=add(new THREE.CylinderGeometry(a,b,len,20),m,x,y,z);o.rotation.z=-Math.PI/2;return o};
  // swept surface cut into pieces: span s, chords a/b, sweep k; fixed skin plus a hinged trailing part
  const piece=(s,a,b,k,x,y,z,side,m,t0,t1,f0,f1)=>{const pt=(t,f)=>[a/2+(b/2-k-a/2)*t-f*(a+(b-a)*t),s*t],h=new THREE.Shape();
@@ -869,23 +866,16 @@ function model(type){craftKind=type;if(type==='f16'||type==='b17')return spare0(
   const o=add(new THREE.ExtrudeGeometry(h,{depth:r*.12,bevelEnabled:false}),m,x,y,z);o.rotation.x=side*Math.PI/2;o.hinge=[pt(t0,f0),pt(t1,f0)];return o};
  const surf=(s,a,b,k,x,y,z,side,m,n,ctl,roll)=>{for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n-.008;
   for(const [f0,f1,c] of [[0,.72],[.74,1,ctl]]){const o=piece(s,a,b,k,x,y,z,side,m,t0,t1,f0,f1);o.userData={loose:1,ctl:c,fin:ctl==='rud',tail:ctl==='elev',wing:ctl.startsWith('ail')}}}};
- for(let i=0;i<12;i++)tube(r,r,L*.05-.02,-L*.275+i*L*.05,livery);
- tube(r,r*.3,L*.2,-L*.4,livery);
- {const n=add(new THREE.SphereGeometry(r,20,16,0,Math.PI*2,0,Math.PI/2),J?skin('#fff',NOSE,[20,10]):livery,L*.3);n.rotation.z=-Math.PI/2;n.scale.y=J?2.6:2}
- const span=J?29:1.3;
- for(const d of [1,-1]){surf(span,L*.2,L*.06,span*(J?.7:.5),0,-r*.3,0,d,body,8,'ail'+d,d);surf(span*.38,L*.11,L*.04,span*.25,-L*.42,0,0,d,body,4,'elev',d*.3);
-  if(J){for(const e of [10,20])for(const o of [tube(1.4,1.2,4,4-e*.55,body,-3,e*d),tube(1.5,1.4,1,6.5-e*.55,dark,-3,e*d),tube(.5,1,2,1-e*.55,dark,-3,e*d),add(new THREE.BoxGeometry(3,1.6,.3),dark,2-e*.6,-1.6,e*d)])o.userData={loose:1,roll:d*.4};
-   for(let i=0;i<34;i++)add(new THREE.BoxGeometry(.6,.7,.1),glass,-20+i*1.2,.6,d*(r+.02))}}
- const fm=J?skin('#f0701c'):skin('#a9b1b8'),fs=J?11:.8;surf(fs,L*.16,L*.06,J?8:.4,-L*.4,r*.6,-r*.06,0,fm,6,'rud',0);
- if(J){for(const d of [1,-1]){piece(1,L*.06,1.2,5,-span*.7,-r*.3,d*29,d,body,0,1,0,1).scale.y=4.5;
-   for(const e of [6,14,21])tube(.15,.55,5,-e*.62-2,body,-1.5,e*d).userData={loose:1}}}
- if(J){const h=add(new THREE.SphereGeometry(2.4,24,16),skin('#f4f5f7'),15,2);h.scale.set(6,1.05,1);add(new THREE.BoxGeometry(1.6,.6,2.6),glass,27,3.1);
-  for(const d of [1,-1])for(let i=0;i<18;i++)add(new THREE.BoxGeometry(.5,.55,.1),glass,4+i*1.1,3,d*2.3)}
- if(type==='missile'){tube(.25,.3,1.6,-.5,dark,-.45);tube(.3,.3,.2,-3.6,skin('#ff8c2e'))}
+ for(let i=0;i<12;i++)tube(r,r,L*.05-.02,-L*.275+i*L*.05);
+ tube(r,r*.3,L*.2,-L*.4);
+ {const n=add(new THREE.SphereGeometry(r,20,16,0,Math.PI*2,0,Math.PI/2),body,L*.3);n.rotation.z=-Math.PI/2;n.scale.y=2}
+ const span=1.3;
+ for(const d of [1,-1]){surf(span,L*.2,L*.06,span*.5,0,-r*.3,0,d,body,8,'ail'+d,d);surf(span*.38,L*.11,L*.04,span*.25,-L*.42,0,0,d,body,4,'elev',d*.3)}
+ surf(.8,L*.16,L*.06,.4,-L*.4,r*.6,-r*.06,0,skin('#a9b1b8'),6,'rud',0);
+ tube(.25,.3,1.6,-.5,dark,-.45);tube(.3,.3,.2,-3.6,skin('#ff8c2e'));
  hinges(g,r*.06);
- if(J)for(const e of [10,20])for(const d of [1,-1])for(let i=0;i<14;i++){const q=add(new THREE.BoxGeometry(.08,1.05,.22),dark,6.8-e*.55,-3+Math.cos(i*.449)*.55,e*d+Math.sin(i*.449)*.55);q.rotation.x=i*.449;q.userData={loose:1,q:q.quaternion.clone()}}
- for(let i=0;i<(J?10:4);i++)add(new THREE.BoxGeometry(L*.012,r*.35,.06),dark,L*(.3-i*.055),r*1.05,0).userData={loose:1}
- for(const d of [1,-1])for(let i=0;i<(J?5:3);i++){const q=add(new THREE.BoxGeometry(L*.028,r*.55,.05),skin(J?'#d8dade':'#6d747c'),L*(.26-i*.13),-r*.2,d*r*1.01);q.userData={loose:1}}
+ for(let i=0;i<4;i++)add(new THREE.BoxGeometry(L*.012,r*.35,.06),dark,L*(.3-i*.055),r*1.05,0).userData={loose:1}
+ for(const d of [1,-1])for(let i=0;i<3;i++){const q=add(new THREE.BoxGeometry(L*.028,r*.55,.05),skin('#6d747c'),L*(.26-i*.13),-r*.2,d*r*1.01);q.userData={loose:1}}
  zones(g,type,L);return g}
 // ---------- F-16 afterburner ----------
 // a white-hot flame front deep in the pipe lights the ribs of the nozzle; behind it a thin, flickering plume
@@ -920,12 +910,12 @@ function burnStep(C,P,W,climb,dt){const b=C.userData.burner;if(!b)return;const d
  for(b.s+=dt*15*p;b.s>1;b.s--){out(NOZ-.3);const k=.35+Math.random()*.35;emit(SPARK,tailE.x,tailE.y,tailE.z,vx*k+rnd(4),vy*k+rnd(4),vz*k+rnd(4),.05+Math.random()*.05,.25+Math.random()*.4,0)}}
 function hinges(g,mid){for(const o of g.children){const c=new THREE.Vector3(),u=o.userData;if(u.pin)continue;if(u.ctl){o.updateMatrix();const [a,b]=o.hinge.map(p=>(p.isVector3?p.clone():new THREE.Vector3(p[0],p[1],mid)).applyMatrix4(o.matrix));u.pivot=a;u.axis=b.sub(a).normalize();if((u.ctl==='rud'?u.axis.y:u.axis.z)<0)u.axis.negate()}
   o.geometry.computeBoundingBox();o.geometry.boundingBox.getCenter(c);o.geometry.translate(-c.x,-c.y,-c.z);o.position.add(c.multiply(o.scale).applyQuaternion(o.quaternion));o.userData.q=o.quaternion.clone();if(u.ctl)u.home=o.position.clone()}}
-function zones(g,type,L){const J=type==='jumbo',F=type==='f16',B=type==='b17';
+function zones(g,type,L){const F=type==='f16',B=type==='b17';
  g.updateMatrixWorld();
  for(const o of g.children){o.castShadow=false;o.receiveShadow=true;const u=o.userData={...o.userData},{x,y,z}=o.position,az=Math.abs(z),S=z>0?'R':'L';u.box=new THREE.Box3().setFromObject(o);
   if(u.blur)o.receiveShadow=false;
-  u.zone=u.zone||(u.ctl==='rud'||u.fin?'fin':u.tail?'stab'+S:u.ctl||u.wing?'wing'+S:J&&y<-1.55&&az>8?'eng'+(z<0?(az>15?1:2):(az>15?4:3)):az>(J?5:F||B?1.3:.5)?'wing'+S:
-   F&&(x<-6&&y<1||y<-.9&&x>-1)||type==='missile'&&(x<-2||y<-.3)?'eng1':x>L*(J?.33:F?.12:B?.3:.25)?'nose':'body')}
+  u.zone=u.zone||(u.ctl==='rud'||u.fin?'fin':u.tail?'stab'+S:u.ctl||u.wing?'wing'+S:az>(F||B?1.3:.5)?'wing'+S:
+   F&&(x<-6&&y<1||y<-.9&&x>-1)||type==='missile'&&(x<-2||y<-.3)?'eng1':x>L*(F?.12:B?.3:.25)?'nose':'body')}
  return g}
 function ibeam(){const h=new THREE.Shape();[[-.5,-.5],[.5,-.5],[.5,-.3],[.12,-.3],[.12,.3],[.5,.3],[.5,.5],[-.5,.5],[-.5,.3],[-.12,.3],[-.12,-.3],[-.5,-.3]].forEach((p,i)=>i?h.lineTo(...p):h.moveTo(...p));
  const g=new THREE.ExtrudeGeometry(h,{depth:1,bevelEnabled:false});g.rotateX(-Math.PI/2);g.translate(0,-.5,0);return g}
@@ -1007,7 +997,7 @@ function unpack(C){const p=C.userData.pack;C.userData.hurt=true;C.userData.hold=
 // what the sun sees of a plane: shares shapes and positions with the real one, so it can never lag behind
 function ghostOf(C){const D=C.userData;if(D.ghost)return D.ghost;const S=new THREE.Scene(),R=new THREE.Group();S.overrideMaterial=depthOnly;R.matrixAutoUpdate=false;R.matrix=C.matrixWorld;S.add(R);const add=(g,mx)=>{const m=new THREE.Mesh(g,depthOnly);m.matrixAutoUpdate=false;if(mx)m.matrix=mx;m.frustumCulled=false;R.add(m)};
  if(D.pack)for(const m of D.pack.G.children)add(m.geometry);for(const o of C.children){const u=o.userData;if(!o.isMesh||u.spin||u.blur||o.material.transparent||D.pack&&o.layers.mask!==1)continue;add(o.geometry,o.matrix)}return D.ghost=S}
-const PLANE_R={f16:11,b17:18,jumbo:41,missile:4.4},toUnit=new THREE.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),oldClear=new THREE.Color();
+const PLANE_R={f16:11,b17:18,missile:4.4},toUnit=new THREE.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),oldClear=new THREE.Color();
 // drawn anew for every view, right before the picture, from exactly the same position
 function planeShadow(C,type){GFX.uPlaneK.value=0;if(!C||plain||!GFX.uShade.value)return;const r=PLANE_R[type]||12,c=planeCam;C.updateMatrixWorld();c.left=c.bottom=-r;c.right=c.top=r;c.up.copy(upward);c.position.copy(C.position).addScaledVector(SUN,80);c.lookAt(C.position);c.updateProjectionMatrix();c.updateMatrixWorld();
  gl.getClearColor(oldClear);const a=gl.getClearAlpha();gl.setClearColor(0xffffff,1);gl.setRenderTarget(planeRT);gl.render(ghostOf(C),c);gl.setRenderTarget(null);gl.setClearColor(oldClear,a);GFX.uPlaneMat.value.multiplyMatrices(toUnit,c.projectionMatrix).multiply(c.matrixWorldInverse);GFX.uPlaneMap.value=planeRT.texture;GFX.uPlaneK.value=r/512}
@@ -1141,9 +1131,6 @@ function engine(kind){const t=ac.currentTime,srcs=[],N={},bus=ac.createGain(),lp
  const flutter=(g,rate,depth)=>chain(noise(sway,rate),vol(depth),g.gain);
  if(kind==='f16'){const roar=vol(.6);chain(noise(white),filt('bandpass',330,.5),vol(1.9),roar);chain(noise(white,.8),filt('bandpass',1150,.5),vol(.75),roar);const sh=ac.createWaveShaper();sh.curve=curve;const crack=vol(.32);chain(noise(brown,6),vol(3.2),sh,filt('highpass',220),filt('lowpass',3000),crack,roar);flutter(roar,1.6,.22);flutter(crack,3,.3);roar.connect(bus);N.roar=roar;chain(noise(brown),filt('lowpass',190),vol(.55),bus);
   const w=N.whine=vol(.11);chain(noise(white),filt('bandpass',2350,14),vol(3.4),w);chain(noise(white),filt('bandpass',3500,16),vol(1.6),w);chain(osc('sine',2350),vol(.12),w);w.connect(bus)}
- else if(kind==='jumbo'){const low=vol(.75);chain(noise(brown),filt('lowpass',210),low,bus);flutter(low,.4,.2);chain(noise(white,.6),filt('bandpass',360,.5),vol(1.15),bus);chain(noise(white),filt('bandpass',2300,.6),vol(.16),bus);N.low=low;
-  // four engines, slightly out of step, so the fans beat against each other
-  N.fans=[0,1,2,3].map(i=>{const g=vol(1);chain(osc('sawtooth',112+i*1.7),filt('bandpass',520,.9),vol(.2),g);chain(osc('sine',690+i*6),vol(.028),g);chain(noise(white),filt('bandpass',1380+i*25,11),vol(.2),g);g.connect(bus);return g})}
  // four piston engines: a deep drone whose pitches drift in and out of step
  else if(kind==='b17'){const low=vol(.5);chain(noise(brown),filt('bandpass',190,.5),low,bus);flutter(low,.6,.2);chain(noise(white,.5),filt('bandpass',420,.6),vol(.5),bus);N.low=low;N.fans=[0,1,2,3].map(i=>{const g=vol(1),lp2=filt('lowpass',760,.6);chain(osc('sawtooth',84+i*.9),filt('highpass',130,.6),lp2,vol(.15),g);chain(osc('triangle',42+i*.45),vol(.035),g);chain(noise(brown,2.2+i*.1),filt('bandpass',240+i*12,1.6),vol(.5),g);g.connect(bus);flutter(g,5+i,.18);return g})}
  else{const sh=ac.createWaveShaper();sh.curve=curve;const roar=vol(.6);chain(noise(white),filt('lowpass',1500),vol(1.7),sh,filt('bandpass',480,.4),roar,bus);chain(noise(white),filt('highpass',2600),vol(.16),bus);chain(noise(brown),filt('lowpass',200),vol(.6),bus);const pop=vol(.5);chain(noise(brown,9),vol(1.2),filt('highpass',250),pop,bus);flutter(roar,3,.3);flutter(pop,3,.6);N.roar=roar}
@@ -1272,7 +1259,7 @@ function woodStep(dt){if(w.map!=='tower'||!grove.mesh.length)return;
   if(!t.passed&&t.lean>.55){t.passed=true;const x=t.x+dx*h*.6,z=t.z+dz*h*.6;treesNear(x,z,3.2,o=>{if(!o.down&&o!==t&&Math.random()<.4)topple(o,dx,dz,3,900)})}
   if(t.lean>end){t.lean=end;if(t.lv>.5){const p={x:t.x+dx*h*.55,y:1.2,z:t.z+dz*h*.55};play('thud',p,.5,80,1.25,.05);burst(DUST,p,6,5,2.2,2,2)}t.lv*=-.16;if(t.lv>-.09){putTree(t);return false}}putTree(t);return true})}
 // a plane between the trees: every tree it clips goes down, tears at the plane and slows it
-const CLIP={f16:1,b17:.75,jumbo:.45};
+const CLIP={f16:1,b17:.75};
 function planeInTrees(P,Q,type){let n=0;if(w.map!=='tower'||P.y>70)return 0;for(const q of Q)if(q.y<28&&hitTree(q.x,q.y,q.z,Math.max(1,q.r),q.vx,q.vy,q.vz,Math.max(2e3,q.m))){n++;if(P===plane&&CLIP[type]){const o=struck(new THREE.Vector3(q.x,q.y,q.z),9);if(o)damage(o,.4)}}if(n){P.hp-=n*(CLIP[type]||9);P.v*=Math.pow(.965,n);P.roll+=rnd(.09)*n;play('crush',P,.5,90,1.3,.15)}return n}
 // ---------- streets with depth ----------
 function sharp(size,draw){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
@@ -1601,11 +1588,11 @@ function buildScenery(){regrow();remove(scenery);scenery=[];const put=(w_,h,d,x,
   }
  if(city)raiseCity();else parked=lamps=rubble=null;
  if(!city){river();for(let i=0;i<90;i++){const r=3+R()*9;put(r,r*.8,r,(R()-.5)*600,r*.2,(R()<.5?-1:1)*(40+R()*12),std(TEX.concrete,'#7d6a55'))}}}
-let w,left,money,phase,plane,shots,rods=[],balls=[],craft,clock,cool,gcool;const keys={};
+let w,left,phase,plane,shots,rods=[],balls=[],craft,clock,cool,gcool;const keys={};
 // ---------- keyboard and gamepad ----------
 // every action has one gamepad binding and one key per player. b7 = button 7, a2+ = axis 2 pushed to the positive side
 const FLYACT=[['up','Nose or gun up'],['down','Nose or gun down'],['left','Turn or roll left'],['right','Turn or roll right'],['yawL','Yaw left'],['yawR','Yaw right'],['fire','Fire']],
- CAMACT=[['cF','Camera forward'],['cB','Camera back'],['cL','Camera left'],['cR','Camera right'],['cU','Camera up'],['cD','Camera down'],['put','Place gun or reinforce']],NAVACT=[['menu','Open menu'],['ok','Select in menu'],['back','Back in menu']],
+ CAMACT=[['cF','Camera forward'],['cB','Camera back'],['cL','Camera left'],['cR','Camera right'],['cU','Camera up'],['cD','Camera down'],['put','Place AA gun']],NAVACT=[['menu','Open menu'],['ok','Select in menu'],['back','Back in menu']],
  PADSET={up:'a3-',down:'a3+',left:'a2-',right:'a2+',yawL:'a0-',yawR:'a0+',fire:'b7',cF:'a1-',cB:'a1+',cL:'a0-',cR:'a0+',cU:'b5',cD:'b4',put:'b7',menu:'b9',ok:'b0',back:'b1'},
  KEYSET={atk:{up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',yawL:'Comma',yawR:'Period',fire:'Space'},def:{up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',yawL:'KeyQ',yawR:'KeyE',fire:'KeyF'}};
 // saved bindings are merged over the defaults, so a damaged or older save cannot leave an action without a button
@@ -1746,26 +1733,26 @@ function showTarget(T){quad.material=copyMat;gl.setRenderTarget(null);gl.setScis
 const cfg={mode:'attack',map:'tower',defence:'gun',botPick:'manual',arms:{tower:{...MAPS.tower.arms},bridge:{...MAPS.bridge.arms}},flight:'normal',invFly:false,invAim:false,fly:1,aim:1,lowFx:false,uhd:false,aa:true,adapt:true,pbr:true,grade:true,tone:'natural',toneMix:1,bloom:.4,ev:0,autoEv:true,pad:{...PADSET},padSide:'atk',keyset:{atk:{...KEYSET.atk},def:{...KEYSET.def}},menuKey:'Escape',fps:true,vol:.8,spec:.6,refl:.6,shade:.8,detail:2,scat:.6,refr:.5},GAME={mode:'attack',map:'tower',defence:'gun'};
 const TOTAL=3,carried=A=>Object.values(A).reduce((a,b)=>a+b,0);
 try{const o=JSON.parse(localStorage.getItem('base-defense')||'{}');readBinds(o);for(const k in cfg)if(!['arms','pad','keyset','menuKey','padSide'].includes(k)&&typeof o[k]===typeof cfg[k])cfg[k]=o[k];if(!['attack','defend','two'].includes(cfg.mode))cfg.mode='attack';if(!MAPS[cfg.map])cfg.map='tower';if(cfg.defence!=='jet'&&!(cfg.defence==='random'&&cfg.mode==='attack'))cfg.defence='gun';if(cfg.botPick!=='random')cfg.botPick='manual';if(cfg.flight!=='expert')cfg.flight='normal';
- for(const m in cfg.arms)for(const k in cfg.arms[m]){const n=o.arms&&o.arms[m]&&o.arms[m][k];if(Number.isInteger(n))cfg.arms[m][k]=Math.max(0,Math.min(TOTAL,n))}for(const m in cfg.arms)if(carried(cfg.arms[m])>TOTAL)cfg.arms[m]={...MAPS[m].arms}}catch(e){}
+ for(const m in cfg.arms)for(const k in cfg.arms[m]){const n=o.arms&&o.arms[m]&&o.arms[m][k];if(Number.isInteger(n))cfg.arms[m][k]=Math.max(0,Math.min(TOTAL,n))}for(const m in cfg.arms)if(carried(cfg.arms[m])>TOTAL||!carried(cfg.arms[m])||Object.keys(o.arms&&o.arms[m]||{}).some(k=>!WEAPONS[k]))cfg.arms[m]={...MAPS[m].arms}}catch(e){}
 const keep=()=>{try{localStorage.setItem('base-defense',JSON.stringify(cfg))}catch(e){}};
 let paused=false,menuOpen=false;
 const say=t=>$('msg').textContent=t,bot=side=>GAME.mode===(side==='def'?'attack':'defend');
 function remove(a){a.forEach(m=>scene.remove(m))}
 function reset(preview){quiet0();letGo();dismiss();shown='';frameNo=0;probeIn=3;if(plane)plane=null;clearFX();cine=null;if(leaving){scene.remove(leaving.m);leaving=null}const key=GAME.map,M=MAPS[key];debris.forEach(d=>scene.remove(d.m));debris=[];if(w){remove(rods);remove(balls);remove(shots);craft&&scene.remove(craft)}
- GFX.uTown.value=key==='tower'?1:0;w=world(key);left={...cfg.arms[key]};if(bot('atk')&&cfg.botPick==='random'){const K=Object.keys(left);for(const k of K)left[k]=0;for(let i=0;i<TOTAL;i++)left[K[Math.random()*K.length|0]]++}money=1200;plane=craft=null;shots=[];balls=[];
+ GFX.uTown.value=key==='tower'?1:0;w=world(key);left={...cfg.arms[key]};if(bot('atk')&&cfg.botPick==='random'){const K=Object.keys(left);for(const k of K)left[k]=0;for(let i=0;i<TOTAL;i++)left[K[Math.random()*K.length|0]]++}plane=craft=null;shots=[];balls=[];
  rods=[key==='tower'?MATS.steel:MATS.worn||(MATS.worn=pbr('oldsteel',{paint:true,metric:.2,rough:1,metal:1,was:[.38,.25]})),broken].map(mt=>{const m=new THREE.InstancedMesh(GEO.steel,mt,w.beams.length);m.castShadow=true;m.frustumCulled=false;scene.add(m);return m});buildPanels();buildScenery();gun.position.set(...MAPS[key].flak);settle0();aim.yaw=Math.PI;aim.pitch=.15;
  weigh(w);for(let i=0;i<2400;i++)step(w,true);if(preview===true){phase='menu';clock=0}else idle()}
 function idle(){phase='idle';
  if(fallen(w))return end('The core is down. Attacker wins.');
  const have=Object.keys(left).filter(k=>left[k]);if(!have.length)return end('The core still stands. Defender wins.');
- say(`Defender budget: ${money}`);arms(have);if(jet()&&!guard)enlist()}
+ {const n=carried(left);say(`${n} attack${n>1?'s':''} left.`)}arms(have);if(jet()&&!guard)enlist()}
 function end(t){phase='over';say(t);arms([]);const b=document.createElement('button');b.textContent='Play again';b.onclick=begin;$('arms').append(b)}
-const HINT={attack:'Pick a weapon to start the attack.',defend:'Move with the stick and drag to look around. Tap to place the AA gun or reinforce a beam.',two:'Defender: move the camera, then tap to place the AA gun or reinforce a beam. Attacker: pick a weapon.'},
- HINTJ={attack:'Pick a weapon to start the attack.',defend:'Your F-16 is circling the target. Tap a beam to reinforce it.',two:'Defender: your F-16 is circling. Attacker: pick a weapon.'},FLYJ={attack:'',defend:'Take the stick. Aim ahead of the attacker and fire.',two:''},
+const HINT={attack:'Pick a weapon to start the attack.',defend:'Move with the stick and drag to look around. Tap the ground or a roof to place the AA gun.',two:'Defender: move the camera, then tap the ground or a roof to place the AA gun. Attacker: pick a weapon.'},
+ HINTJ={attack:'Pick a weapon to start the attack.',defend:'Your F-16 is circling the target. Start the attack when ready.',two:'Defender: your F-16 is circling. Attacker: pick a weapon.'},FLYJ={attack:'',defend:'Take the stick. Aim ahead of the attacker and fire.',two:''},
  EXPERT='Roll with the stick, then pull up to turn. The slider moves the nose left and right.',FLY={attack:'',defend:'Aim with the stick and hold the button to fire.',two:''};
 let shown='';
 // the same hints, in terms of the buttons on the gamepad
-function padHint(m){if(!padOn.atk&&!padOn.def||m==='two')return'';const B=k=>padName(cfg.pad[k]);if(cfg.vol>0&&ac&&ac.state!=='running'&&!paused&&phase!=='wreck'&&clock<8)return'Tap or click the screen once to turn the sound on.';if(phase==='idle')return m==='attack'?`Pick a weapon with the d-pad and press ${B('ok')}.`:jet()?`Your F-16 is circling the target. Press ${B('ok')} to start.`:`Move and look with the sticks. ${B('put')} places the AA gun or reinforces a beam. ${B('ok')} starts the attack.`;
+function padHint(m){if(!padOn.atk&&!padOn.def||m==='two')return'';const B=k=>padName(cfg.pad[k]);if(cfg.vol>0&&ac&&ac.state!=='running'&&!paused&&phase!=='wreck'&&clock<8)return'Tap or click the screen once to turn the sound on.';if(phase==='idle')return m==='attack'?`Pick a weapon with the d-pad and press ${B('ok')}.`:jet()?`Your F-16 is circling the target. Press ${B('ok')} to start.`:`Move and look with the sticks. ${B('put')} places the AA gun. ${B('ok')} starts the attack.`;
  if(phase!=='fly'||clock>5||m==='defend'&&jet()&&!guard)return'';const way=`${/^a2/.test(cfg.pad.left)?'Right stick':/^a0/.test(cfg.pad.left)?'Left stick':'Your buttons'} ${m==='defend'&&!jet()?'aims':'flies'}`,W=plane&&WEAPONS[plane.type];return`${way}${m==='attack'&&!(W&&W.gun)?'':`, ${B('fire')} ${W&&W.bombs&&m==='attack'?'drops bombs':'fires'}`}.`}
 function hud(){const m=GAME.mode,ammo=plane?plane.ammo:0,soon=phase==='wreck'&&!offered&&waited<WAIT&&!fallen(w)&&spare().length?Math.ceil(WAIT-waited):0,back=phase==='fly'&&jet()&&human()&&!guard?Math.max(1,Math.ceil(downFor)):0,k=phase+m+ammo+(plane?plane.type:'')+(clock>5)+soon+offered+back+GAME.defence+cfg.flight+document.body.dataset.pad+(ac?ac.state:'');if(k===shown)return;shown=k;const d=document.body.dataset;d.phase=phase;d.mode=m;const ex=cfg.flight==='expert';d.yaw=ex?'a'+(jet()?' b':''):'';
  $('aa').innerHTML=jet()?'Fire<br>cannon':'Fire<br>AA gun';$('hint').textContent=padHint(m)||(phase==='idle'?(jet()?HINTJ:HINT)[m]:back?`New F-16 in ${back} s`:phase==='fly'&&clock<=5?(cfg.flight==='expert'&&(m==='attack'||m==='defend'&&jet())?EXPERT:(jet()?FLYJ:FLY)[m]):soon?`Next ${m==='defend'?'attack':'weapon'} in ${soon} s`:phase==='wreck'&&offered?(m==='defend'?'':'Pick your next weapon.'):'');$('gun').hidden=!plane||!WEAPONS[plane.type].gun;$('gun').disabled=!ammo;$('gun').style.setProperty('--ammo',ammo);$('count').textContent=plane&&WEAPONS[plane.type].gun&&!bot('atk')?`${WEAPONS[plane.type].bombs?'Bombs':'Missiles'} ${ammo}`:'';if(plane&&WEAPONS[plane.type].gun){$('gun').style.setProperty('--n',WEAPONS[plane.type].gun);$('gun').innerHTML=WEAPONS[plane.type].bombs?'Drop<br>bombs':'Fire<br>missile'}}
@@ -1780,14 +1767,14 @@ const spare=()=>Object.keys(left).filter(k=>left[k]);
 // the next weapon is offered 10 seconds after losing one, even if debris is still falling
 function offer(){if(phase!=='wreck'||offered||waited<WAIT||fallen(w))return;const have=spare();if(!have.length)return;offered=true;arms(have)}
 function launch(type){heft.y=heft.p=heft.dy=heft.dp=0;const mid=phase==='wreck'&&offered;if(phase!=='idle'&&!mid)return;const W=WEAPONS[type];left[type]--;arms([]);phase='fly';clock=0;cool=gcool=0;cine=null;w.round++;focus=null;
- if(mid){money+=150;w.loose=true}else{w.age=0;for(const n of w.nodes){n.sx=n.x;n.sy=n.y;n.sz=n.z}}
+ if(mid)w.loose=true;else{w.age=0;for(const n of w.nodes){n.sx=n.x;n.sy=n.y;n.sz=n.z}}
  const M0=MAPS[w.map],from=Math.random()*6.2832,R0=M0.far*(.92+Math.random()*.12);plane={type,x:Math.cos(from)*R0,y:M0.spawn*(.88+Math.random()*.24),z:Math.sin(from)*R0,aim:MAPS[w.map].target.map((v,n)=>v+(Math.random()-.5)*(W.bombs?26:w.map==='tower'?80:type==='missile'?(n===1?14:30):48)),v:W.v,hp:W.hp,pitch:0,yaw:0,roll:0,q:0,vs:0,ct:0,cc:0,dmg:{},burn:{},ammo:W.gun||0};plane.yaw=from+Math.PI;
  craft=model(type);scene.add(craft);
  if(bot('def')&&!jet())settle0(type);if(bot('atk'))plane.way=approach(plane);if(human()&&!jet()){aim.yaw=Math.atan2(plane.z-gun.position.z,plane.x-gun.position.x);aim.pitch=.2}say(`${W.name} inbound${human()?' from the '+pointOf(from):''}.${W.gun?` ${W.gun} ${W.bombs?'bombs':'missiles'}.`:''}`);}
 const tmp=new THREE.Vector3();
 let cine=null,focus=null,leaving=null,quiet=0,waited=0;
 function aftermath(text){letGo();w.age=0;plane=null;phase='wreck';quiet=waited=0;offered=false;arms([]);if(text)say(text)}
-function wreck(explode){const shot=plane.hp<=0,ps=parts(plane),W=WEAPONS[plane.type],old=craft,big={jumbo:4.5,b17:3,f16:2}[plane.type]||1;craft=null;old.updateMatrixWorld();scene.remove(old);focus={x:plane.x,y:plane.y,z:plane.z};w.awake=2;if(shot)play('down',plane,1.5,650,1,.05,.5);
+function wreck(explode){const shot=plane.hp<=0,ps=parts(plane),W=WEAPONS[plane.type],old=craft,big={b17:3,f16:2}[plane.type]||1;craft=null;old.updateMatrixWorld();scene.remove(old);focus={x:plane.x,y:plane.y,z:plane.z};w.awake=2;if(shot)play('down',plane,1.5,650,1,.05,.5);
  if(W.boom){const R=W.boom*MAPS[w.map].boom;blast(w,plane,R);shake(plane,R);shatterNear(plane,R*1.15);boom(plane,shot?R*.5:R*.75);
   if(!shot)w.nodes.filter(n=>Math.hypot(n.x-focus.x,n.y-focus.y,n.z-focus.z)<R*1.3).slice(0,5).forEach(n=>ignite(n,3.2,14))}
  else{if(!shot)play('thud',plane,four(plane.type)?1.2:.9,160,.75,0);play('crush',plane,.85,150,1,0);burst(shot?FIRE:DUST,plane,shot?26:18,shot?18:14,big*1.3,shot?1.2:4,2,2);burst(SMOKE,plane,16,10,big*1.4,5,2.2);burst(SPARK,plane,24,30,.3,1.4,0,6);
@@ -1817,16 +1804,16 @@ function flak(){if(!plane||cool>0||!sees({x:gun.position.x,y:gun.position.y+3,z:
 const Z=new THREE.Vector3(0,0,1);let debris=[];
 const PART={wingL:['Left wing','rolls and sinks to the left'],wingR:['Right wing','rolls and sinks to the right'],stabL:['Left tailplane','weak pitch control'],stabR:['Right tailplane','weak pitch control'],fin:['Tail fin','yaw is unstable'],nose:['Cockpit','controls respond late'],body:['Fuselage','more drag'],
  eng1:['Engine','losing thrust'],eng2:['Engine 2','losing thrust, pulls left'],eng3:['Engine 3','losing thrust, pulls right'],eng4:['Engine 4','losing thrust, pulls right']};
-const BITE={jumbo:{wing:.2,eng:.5,stab:.25,fin:.25,nose:.25,body:.1},f16:{wing:.34,eng:.34,stab:.5,fin:.5,nose:.4,body:.25},b17:{wing:.2,eng:.5,stab:.3,fin:.3,nose:.34,body:.12},missile:{wing:.6,eng:.6,stab:.6,fin:.6,nose:.7,body:.4}};
+const BITE={f16:{wing:.34,eng:.34,stab:.5,fin:.5,nose:.4,body:.25},b17:{wing:.2,eng:.5,stab:.3,fin:.3,nose:.34,body:.12},missile:{wing:.6,eng:.6,stab:.6,fin:.6,nose:.7,body:.4}};
 // a whole section breaks away as one tumbling piece
 function shed(list){list=list.filter(o=>o.parent===craft);if(!list.length)return;craft.updateMatrixWorld();const g=new THREE.Group(),c=new THREE.Vector3();list.forEach(o=>c.add(o.getWorldPosition(tmp)));g.position.copy(c.divideScalar(list.length));scene.add(g);g.updateMatrixWorld();list.forEach(o=>{g.attach(o);o.castShadow=true;o.receiveShadow=false});
- const v=new THREE.Vector3(1,0,0).applyQuaternion(craft.quaternion).multiplyScalar(plane.v*.75);v.x+=rnd(6);v.y+=rnd(6);v.z+=rnd(6);debris.push({m:g,v,fire:plane.type==='jumbo'?1.8:plane.type==='b17'?1.1:.7})}
+ const v=new THREE.Vector3(1,0,0).applyQuaternion(craft.quaternion).multiplyScalar(plane.v*.75);v.x+=rnd(6);v.y+=rnd(6);v.z+=rnd(6);debris.push({m:g,v,fire:plane.type==='b17'?1.1:.7})}
 const local=new THREE.Vector3();
 // nearest component to a shell burst, or null when it is out of fuse range
 function struck(p,reach=3){if(plane.type==='f16')reach*=.78;if(p.distanceTo(craft.position)>48)return null;local.copy(p);craft.worldToLocal(local);let best=null,bd=reach;for(const o of craft.children){const d=o.userData.box.distanceToPoint(local);if(d<bd){bd=d;best=o}}return best}
 function damage(o,share=1){unpack(craft);const z=o.userData.zone,D=plane.dmg,was=D[z]||0,J=four(plane.type);D[z]=Math.min(1,was+BITE[plane.type][z.replace(/[LR1-4]$/,'')]*share);
  const c=o.userData.box.getCenter(new THREE.Vector3());plane.burn[z]=c;const all=craft.children.filter(q=>q.userData.zone===z);
- for(const q of all)if(!q.userData.hit&&q.position.distanceTo(o.position)<(plane.type==='b17'?2:J?5:1.6)){q.material=q.material.clone();q.material.color.multiplyScalar(.3);q.userData.hit=1}
+ for(const q of all)if(!q.userData.hit&&q.position.distanceTo(o.position)<(J?2:1.6)){q.material=q.material.clone();q.material.color.multiplyScalar(.3);q.userData.hit=1}
  if(z.startsWith('wing')||z.startsWith('stab')||z==='fin'){craft.userData[z]=craft.userData[z]||all.length;const keep=craft.userData[z]*(1-Math.max(0,D[z]-.35)/.65*.75),tip=q=>z==='fin'?q.position.y:Math.abs(q.position.z);
   const off=all.filter(q=>q.userData.loose).sort((a,b)=>tip(b)-tip(a)).slice(0,Math.max(0,Math.round(all.length-keep)));
   if(J&&D[z]>=1&&z.startsWith('wing')){const e=z==='wingL'?'eng1':'eng4';D[e]=1;delete plane.burn[e];off.push(...craft.children.filter(q=>q.userData.zone===e))}shed(off)}
@@ -1864,7 +1851,7 @@ const human=()=>!bot('def'),aimDir=()=>new THREE.Vector3(Math.cos(aim.pitch)*Mat
 function gunCam(){const d=aimDir();cam.position.set(gun.position.x-Math.cos(aim.yaw)*10,gun.position.y+4,gun.position.z-Math.sin(aim.yaw)*10);cam.lookAt(cam.position.clone().add(d))}
 function fireAA(){if(cool>0)return;cool=.12;const d=aimDir(),eye=new THREE.Vector3(gun.position.x-Math.cos(aim.yaw)*10,gun.position.y+4,gun.position.z-Math.sin(aim.yaw)*10),
  point=eye.clone().addScaledVector(d,plane?eye.distanceTo(V(plane)):400),from=gun.position.clone().add(new THREE.Vector3(0,1.9,0)).addScaledVector(d,4);shoot(from,point.sub(from),800,'flak')}
-function under(e){const r=cv.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);return ray.intersectObjects(scenery.filter(o=>!o.isInstancedMesh))[0]||null}
+function under(e,list=scenery.filter(o=>!o.isInstancedMesh)){const r=cv.getBoundingClientRect(),ray=new THREE.Raycaster();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);return ray.intersectObjects(list)[0]||null}
 function place(hit){if(!hit)return;const p=hit.point.clone(),n=hit.face?hit.face.normal:UP;
  if(Math.abs(n.y)<.6){const b=solidAt(w,p.x-n.x*.6,p.y,p.z-n.z*.6)||solidAt(w,p.x+n.x*.6,p.y,p.z+n.z*.6)||solidAt(w,p.x-n.x*.3,.5,p.z-n.z*.3);if(!b||b.cliff)return say('Too steep for the AA gun. Pick flat ground or a roof.');[p.x,p.z]=ontoRoof(b,p.x,p.z,4);p.y=roofAt(p.x,p.z)}
  if(w.map!=='tower'&&p.y<6)return say('The AA gun cannot stand in the river.');if(canopy(p.x,p.z))return say('Trees or a house are in the way there. Pick open ground, a street or a city roof.');if(w.grid&&solidAt(w,p.x,.5,p.z))p.y=roofAt(p.x,p.z);gun.position.copy(p);gunFall=0;say('AA gun placed. Start the attack when ready.')}
@@ -1923,7 +1910,7 @@ function surfaces(C,roll,pitch,yaw,dt){const u=C.userData,k=Math.min(1,dt*12);u.
   const d=ctl==='rud'?u.y*.42:ctl==='elev'?-u.p*.42:ctl==='ail1'?-u.r*.42:u.r*.42;twist.setFromAxisAngle(axis,d);o.quaternion.copy(twist).multiply(q);o.position.copy(home).sub(pivot).applyQuaternion(twist).add(pivot)}}
 // expert: the stick rolls and pitches, the yaw control turns the nose; nothing levels the plane for you
 const spin0=new THREE.Quaternion(),spin1=new THREE.Quaternion(),turnE=new THREE.Euler(),upE=new THREE.Vector3(),noseE=new THREE.Vector3(),wantE=new THREE.Vector3();
-function stunt(P,C,W,roll,climb,yaw,dt){const J=four(P.type),D=k=>P.dmg[k]||0,[rr,pr,yr]={jumbo:[.5,.22,.1],missile:[2.6,.85,.5],f16:[3.1,1.3,.5],b17:[.9,.44,.2]}[P.type],to=(v,t,m)=>v+Math.max(-m,Math.min(m,t-v));
+function stunt(P,C,W,roll,climb,yaw,dt){const J=four(P.type),D=k=>P.dmg[k]||0,[rr,pr,yr]={missile:[2.6,.85,.5],f16:[3.1,1.3,.5],b17:[.9,.44,.2]}[P.type],to=(v,t,m)=>v+Math.max(-m,Math.min(m,t-v));
  const lag=Math.min(1,dt/(.04+D('nose')*(J?1.6:.9)));P.ct+=(roll-P.ct)*lag;P.cc+=(climb-P.cc)*lag;P.cy=(P.cy||0)+(yaw-(P.cy||0))*lag;roll=P.ct;climb=P.cc;yaw=P.cy;
  const wl=D('wingL'),wr=D('wingR'),sl=D('stabL'),sr=D('stabR'),fin=D('fin'),n=J?4:1,pull=J?((D('eng4')*2+D('eng3'))-(D('eng1')*2+D('eng2')))/3:0;
  let thrust=0;for(let i=1;i<=n;i++)thrust+=(1-D('eng'+i))/n;const hurt=Object.values(P.dmg).reduce((a,b)=>a+b,0),r=P.v/W.v;
@@ -1938,7 +1925,7 @@ function stunt(P,C,W,roll,climb,yaw,dt){const J=four(P.type),D=k=>P.dmg[k]||0,[r
  turnE.setFromQuaternion(spin0,'YZX');P.roll=turnE.x;P.yaw=-turnE.y;P.pitch=turnE.z;surfaces(C,roll,climb,yaw,dt);
  const f=new THREE.Vector3(1,0,0).applyQuaternion(spin0);P.x+=f.x*P.v*dt;P.y+=(f.y*P.v+P.vs)*dt;P.z+=f.z*P.v*dt;return f}
 function motion(P,C,W,turn,climb,dt){if(P.expert)return stunt(P,C,W,turn,climb,P.rud||0,dt);const J=four(P.type),D=k=>P.dmg[k]||0;
- const [bank,rr,kr]={jumbo:[.6,.45,1.3],missile:[1,2,4],f16:[1.35,3.5,4],b17:[.8,.8,1.7]}[P.type],clamp=(v,m)=>Math.max(-m,Math.min(m,v)),ease=(v,t,m)=>v+clamp(t-v,m);
+ const [bank,rr,kr]={missile:[1,2,4],f16:[1.35,3.5,4],b17:[.8,.8,1.7]}[P.type],clamp=(v,m)=>Math.max(-m,Math.min(m,v)),ease=(v,t,m)=>v+clamp(t-v,m);
  // cockpit or guidance damage: commands arrive late
  const lag=Math.min(1,dt/(.04+D('nose')*(J?1.6:.9)));P.ct+=(turn-P.ct)*lag;P.cc+=(climb-P.cc)*lag;turn=P.ct;climb=P.cc;
  const wl=D('wingL'),wr=D('wingR'),sl=D('stabL'),sr=D('stabR'),fin=D('fin'),n=J?4:1;
@@ -1982,7 +1969,7 @@ function fly(dt){const W=WEAPONS[plane.type],J=four(plane.type),D=k=>plane.dmg[k
  if(bot('def')&&!jet()&&gun.position.distanceTo(V(plane))<550&&Math.random()<dt*1.2)flak();
  if(W.bombs&&!plane.ammo&&drop.k>0&&drop.who===craft&&plane.pitch<0)plane.pitch=Math.min(0,plane.pitch+dt*.12);pose();if(W.bombs)crew(dt);burnStep(craft,plane,W,climb,dt);
  // every damaged section trails smoke, and burns once it is badly hit
- for(const k in plane.burn){const d=D(k),s=plane.type==='b17'?1.2:J?1.9:.75;plane.trail=(plane.trail||0)+dt*(14+26*d);for(;plane.trail>1;plane.trail--){tmp.copy(plane.burn[k]).applyMatrix4(craft.matrixWorld).addScaledVector(f,-Math.random()*plane.v*dt);const hot=(d>=.5||k[0]==='e')&&Math.random()<.45;emit(hot?FIRE:SMOKE,tmp.x,tmp.y,tmp.z,f.x*plane.v*.35+rnd(1),f.y*plane.v*.35+rnd(1),f.z*plane.v*.35+rnd(1),s*(hot?.7:.8),hot?.45:2.6,hot?.6:2.6)}}
+ for(const k in plane.burn){const d=D(k),s=J?1.2:.75;plane.trail=(plane.trail||0)+dt*(14+26*d);for(;plane.trail>1;plane.trail--){tmp.copy(plane.burn[k]).applyMatrix4(craft.matrixWorld).addScaledVector(f,-Math.random()*plane.v*dt);const hot=(d>=.5||k[0]==='e')&&Math.random()<.45;emit(hot?FIRE:SMOKE,tmp.x,tmp.y,tmp.z,f.x*plane.v*.35+rnd(1),f.y*plane.v*.35+rnd(1),f.z*plane.v*.35+rnd(1),s*(hot?.7:.8),hot?.45:2.6,hot?.6:2.6)}}
  if(W.boom&&D('eng1')<1)emit(FIRE,plane.x-f.x*3.6,plane.y-f.y*3.6,plane.z-f.z*3.6,f.x*plane.v*.7,f.y*plane.v*.7,f.z*plane.v*.7,.45,.14,.3);
  if(fallen(w)){leaving={m:craft,v:f.clone().multiplyScalar(plane.v).setY(Math.max(8,f.y*plane.v)),t:0};craft=null;return aftermath('The base is coming down!')}
  const P=parts(plane);let pane=null;for(const q of P){const v=Math.hypot(q.vx,q.vy,q.vz)||1,k=dt+q.r/v*.5;pane=paneHit(q.x-q.vx*dt*1.2,q.y-q.vy*dt*1.2,q.z-q.vz*dt*1.2,q.x+q.vx*(k-dt),q.y+q.vy*(k-dt),q.z+q.vz*(k-dt));if(pane)break}
@@ -1992,7 +1979,7 @@ function fly(dt){const W=WEAPONS[plane.type],J=four(plane.type),D=k=>plane.dmg[k
  else if(strayed(W,dt)){scene.remove(craft);craft=null;aftermath(`${W.name} left the area.`)}}
 // ---------- a bot attacker that wants to live ----------
 // span: how far it may swing round, turnIn: where it turns to the target, press: from here on it goes straight in, beat: seconds between jinks, size: half its width
-const PILOT={jumbo:{span:.5,turnIn:1500,press:640,beat:2.6,size:34},missile:{span:1.05,turnIn:1100,press:300,beat:.85,size:4},f16:{span:1.05,turnIn:1100,press:430,beat:.8,size:7},b17:{span:.5,turnIn:1400,press:620,beat:1.8,size:17}};
+const PILOT={missile:{span:1.05,turnIn:1100,press:300,beat:.85,size:4},f16:{span:1.05,turnIn:1100,press:430,beat:.8,size:7},b17:{span:.5,turnIn:1400,press:620,beat:1.8,size:17}};
 const POINTS=['north','north-east','east','south-east','south','south-west','west','north-west'],degrees=yaw=>((yaw*57.29578+90)%360+360)%360,pointOf=yaw=>POINTS[Math.round(degrees(yaw)/45)%8];
 // picks the way in where the gun sees the plane least: behind buildings, behind the tower, or low over the roofs
 function approach(P){const K=PILOT[P.type],T=w.map==='tower',b0=Math.atan2(P.z,P.x),R0=Math.hypot(P.x,P.z),R=Math.min(K.turnIn,R0*.6),g=jet()?null:{x:gun.position.x,y:gun.position.y+3,z:gun.position.z},q={x:0,y:0,z:0};let best=1e9,way=null;
@@ -2040,7 +2027,7 @@ function patrol(P){const R=orbitOf(),a=Math.atan2(P.z,P.x),d=Math.hypot(P.x,P.z)
 function hunt(P){const c=Math.cos(plane.pitch),vx=c*Math.cos(plane.yaw)*plane.v,vy=Math.sin(plane.pitch)*plane.v+plane.vs,vz=c*Math.sin(plane.yaw)*plane.v,d=Math.hypot(plane.x-P.x,plane.y-P.y,plane.z-P.z),t=d>700?Math.min(4,d/300):d/900,x=plane.x+vx*t-P.x,y=plane.y+vy*t-P.y,z=plane.z+vz*t-P.z;
  const e=bend(Math.atan2(z,x)-P.yaw)+.03*Math.sin(clock*1.9+P.wob),pe=Math.atan2(y,Math.hypot(x,z))-P.pitch+.03*Math.sin(clock*1.3+P.wob*2);let turn=lim(e*3.2),climb=lim(pe*5);
  const k=Math.cos(P.pitch),f=[k*Math.cos(P.yaw),Math.sin(P.pitch),k*Math.sin(P.yaw)];for(const m of [50,100,160,230]){const q={x:P.x+f[0]*m,y:P.y+f[1]*m,z:P.z+f[2]*m};if(q.y<30+m*.12||inSolid(q)||inBase(q,26)){climb=1;if(inBase(q,26)&&q.y<w.nodes[w.core].y-20)turn=bend(Math.atan2(P.z,P.x)-P.yaw)>0?1:-1;break}}
- const near={jumbo:190,b17:110}[plane.type]||80;if(d<near){climb=plane.y>P.y+8?-1:1;if(P.y<90)climb=1}return[turn,climb,d>near&&d<620&&Math.abs(e)<.05&&Math.abs(pe)<.05]}
+ const near={b17:110}[plane.type]||80;if(d<near){climb=plane.y>P.y+8?-1:1;if(P.y<90)climb=1}return[turn,climb,d>near&&d<620&&Math.abs(e)<.05&&Math.abs(pe)<.05]}
 const tracer=new THREE.MeshBasicMaterial({color:'#ffe2a0'}),FORE=new THREE.Vector3(1,0,0),ROUND=900;
 function cannon(P,f,spread){if(ccool>0)return;ccool=Math.max(ccool,-.045)+.05;const v=new THREE.Vector3(f.x+rnd(spread),f.y+rnd(spread),f.z+rnd(spread)).normalize(),m=new THREE.Mesh(box,tracer);m.scale.set(7,.13,.13);m.quaternion.setFromUnitVectors(FORE,v);m.position.set(P.x,P.y,P.z).addScaledVector(v,9);m.u={v:v.multiplyScalar(ROUND),kind:'cannon',life:1.25};scene.add(m);shots.push(m);play('gun',P,.3,70,1.9,.045);emit(FIRE,P.x+f.x*8,P.y+f.y*8,P.z+f.z*8,f.x*P.v,f.y*P.v,f.z*P.v,.55,.07,.4)}
 function fall(text){const P=guard,C=escort;C.updateMatrixWorld();scene.remove(C);lost.set(P.x,P.y,P.z);play('down',P,1.5,650,1,.05,.5);burst(FIRE,P,24,18,2.6,1.2,2);burst(SMOKE,P,14,10,2.8,5,2.2);burst(SPARK,P,20,30,.3,1.4,0,6);guard=escort=null;scatter(parts(P),C,true,2,true);w.awake=2;w.loose=true;downFor=5;shown='';if(text)say(text)}
@@ -2109,7 +2096,7 @@ onkeydown=e=>{if(!menuOpen&&(phase==='fly'||phase==='idle'&&human())&&!e.ctrlKey
 const path=new THREE.Vector3(),flow=new THREE.Vector3(),lift=new THREE.Vector3(),wing=new THREE.Vector3(),chaseA={path,up:new THREE.Vector3(0,1,0),tilt:0,who:null},chaseB={path:new THREE.Vector3(),up:new THREE.Vector3(0,1,0),tilt:0,who:null};let tilt=0;
 function chase(P,C,st,dt){const c=Math.cos(P.pitch),path=st.path;flow.set(c*Math.cos(P.yaw)*P.v,Math.sin(P.pitch)*P.v+P.vs,c*Math.sin(P.yaw)*P.v).normalize();const lean=.62*Math.sin(P.roll);
  if(st.who!==C){st.who=C;path.copy(flow);st.tilt=lean}else{path.lerp(flow,1-Math.exp(-dt*6)).normalize();st.tilt+=(lean-st.tilt)*(1-Math.exp(-dt*5))}
- const k={jumbo:110,b17:50,f16:40}[P.type]||32,dip=P.type==='b17'?k*.45:0;wing.set(-path.z,0,path.x).normalize();lift.crossVectors(wing,path).applyAxisAngle(path,st.tilt);
+ const k={b17:50,f16:40}[P.type]||32,dip=P.type==='b17'?k*.45:0;wing.set(-path.z,0,path.x).normalize();lift.crossVectors(wing,path).applyAxisAngle(path,st.tilt);
  if(P.expert){upE.set(0,1,0).applyQuaternion(spin0.setFromEuler(turnE.set(P.roll,-P.yaw,P.pitch,'YZX')));if(!st.free){st.free=true;st.up.copy(lift)}st.up.lerp(upE,1-Math.exp(-dt*6.5)).addScaledVector(path,-st.up.dot(path));if(st.up.lengthSq()<1e-4)st.up.copy(upE);lift.copy(st.up.normalize())}else st.free=false;
  cam.position.set(P.x,P.y,P.z).addScaledVector(path,-k).addScaledVector(lift,k*.3);const roof=solidAt(w,cam.position.x,cam.position.y,cam.position.z);cam.position.y=Math.max(cam.position.y,roof?roof.y+3:canopy(cam.position.x,cam.position.z)+5);
  if(P.expert)cam.up.copy(lift);cam.lookAt(P.x+path.x*k*1.8-lift.x*dip,P.y+path.y*k*1.8-lift.y*dip,P.z+path.z*k*1.8-lift.z*dip);if(P.expert){cam.up.copy(UP);st.tilt=0;return}cam.rotateZ(-st.tilt)}
@@ -2161,21 +2148,16 @@ addEventListener('wheel',e=>{if(menuOpen||phase!=='idle'||!human())return;const 
 cv.onpointerdown=e=>{if(menuOpen)return;if(phase==='idle'&&human()){cv.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,far:0,at:performance.now()});return}const r=cv.getBoundingClientRect(),at=p=>{const v=V(p).project(cam);return v.z>1?1e9:Math.hypot((v.x+1)/2*r.width+r.left-e.clientX,(1-v.y)/2*r.height+r.top-e.clientY)};
  if(phase==='fly'){const two=GAME.mode==='two',wide=r.width>r.height;if(human()&&(!two||(wide?e.clientX-r.left>r.width/2:e.clientY-r.top>r.height/2))){cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY}}return}
 };
-// a tap between attacks: reinforce the beam under the finger, unless something stands in front of it, or place the gun
-function tapped(e){if(phase!=='idle'||bot('def'))return;const r=cv.getBoundingClientRect(),at=p=>{const v=V(p).project(cam);return v.z>1?1e9:Math.hypot((v.x+1)/2*r.width+r.left-e.clientX,(1-v.y)/2*r.height+r.top-e.clientY)},hit=under(e);
- let best,bd=18;for(const b of w.beams){if(b.ghost)continue;const d=at(V(w.nodes[b.a]).add(V(w.nodes[b.b])).multiplyScalar(.5));if(d<bd){bd=d;best=b}}
- if(best&&hit&&hit.distance<cam.position.distanceTo(tmp.copy(V(w.nodes[best.a])).add(V(w.nodes[best.b])).multiplyScalar(.5))-14)best=null;
- if(!best)return jet()||place(hit);const p=w.nodes[best.a],q=w.nodes[best.b];
- if(money<60||Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)>best.L*1.2||!best.dead&&best.up>1)return say(`Can't rebuild or reinforce that. Budget ${money}.`);
- money-=60;if(!best.dead){best.s*=2;best.up=(best.up||0)+1}for(const b of [best,...w.beams.filter(b=>b.host===best)])Object.assign(b,{dead:false,hp:1,plastic:0,rest:b.L});stale=true;weigh(w);say(`Beam reinforced. Budget ${money}.`)}
+// a tap between attacks places the gun, unless the finger is on the structure itself
+function tapped(e){if(phase!=='idle'||bot('def')||jet())return;const hit=under(e),front=under(e,[skinMesh,slabMesh,...rods].filter(o=>o&&o.visible));if(!front||hit&&hit.distance<front.distance)place(hit)}
 // ---------- menu ----------
 const STYLE={normal:'Steer left and right. The plane banks and levels itself.',expert:'Stick for roll, up and down. Separate slider for yaw. Nothing levels itself.'};
-const ABOUT={jumbo:'Very heavy and slow to turn. Crushes, but does not explode.',missile:'Turns fairly well. One big explosion.',f16:'Turns fast. Fires four missiles of its own.',b17:'Slow and steady. Drops ten small bombs in a row. Three turrets guard it.'},
+const ABOUT={missile:'Turns fairly well. One big explosion.',f16:'Turns fast. Fires four missiles of its own.',b17:'Slow and steady. Drops ten small bombs in a row. Three turrets guard it.'},
  BRIEF={attack:'You fly the attack and the bot defends.',defend:'You defend and the bot attacks.',two:'One player attacks, the other defends, on the same screen.'},WITH={attack:'Bot uses',defend:'You use',two:'Defender uses'},
  WHOSE={attack:'Your weapons',defend:"The bot's weapons",two:"The attacker's weapons"},pics={};
 // pictures of the real models, drawn once
-function picture(type){if(pics[type])return pics[type];bakeSky();GFX.uTown.value=0;const held=[GFX.uRefl.value,GFX.uScat.value,GFX.uRefr.value];GFX.uRefl.value=GFX.uScat.value=GFX.uRefr.value=0;const W=640,H=300,sc=new THREE.Scene(),m=model(type),L=type==='jumbo'?70:type==='f16'?17:type==='b17'?29:6.4;sc.add(m,new THREE.HemisphereLight(0xdfeaff,0x6a665c,.95));const l=new THREE.DirectionalLight(0xffe9cc,1);l.position.set(3,6,5);sc.add(l);
- const c=new THREE.PerspectiveCamera(type==='jumbo'?13:11.5,W/H,L*.1,L*20);c.position.set(L*1.35,L*.95,L*2.05);c.lookAt(type==='f16'?L*.04:0,type==='jumbo'?L*.03:0,0);
+function picture(type){if(pics[type])return pics[type];bakeSky();GFX.uTown.value=0;const held=[GFX.uRefl.value,GFX.uScat.value,GFX.uRefr.value];GFX.uRefl.value=GFX.uScat.value=GFX.uRefr.value=0;const W=640,H=300,sc=new THREE.Scene(),m=model(type),L=type==='f16'?17:type==='b17'?29:6.4;sc.add(m,new THREE.HemisphereLight(0xdfeaff,0x6a665c,.95));const l=new THREE.DirectionalLight(0xffe9cc,1);l.position.set(3,6,5);sc.add(l);
+ const c=new THREE.PerspectiveCamera(11.5,W/H,L*.1,L*20);c.position.set(L*1.35,L*.95,L*2.05);c.lookAt(type==='f16'?L*.04:0,0,0);
  const rt=new THREE.WebGLRenderTarget(W,H),px=new Uint8Array(W*H*4),col=new THREE.Color();gl.getClearColor(col);const al=gl.getClearAlpha();gl.setRenderTarget(rt);gl.setClearColor(0,0);gl.clear();gl.render(sc,c);gl.readRenderTargetPixels(rt,0,0,W,H,px);gl.setRenderTarget(null);gl.setClearColor(col,al);[GFX.uRefl.value,GFX.uScat.value,GFX.uRefr.value]=held;GFX.uTown.value=GAME.map==='tower'?1:0;m.traverse(o=>{if(o.material)o.material.needsUpdate=true});rt.dispose();
  const cv2=document.createElement('canvas');cv2.width=W;cv2.height=H;const g=cv2.getContext('2d'),im=g.createImageData(W,H);for(let y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);g.putImageData(im,0,0);return pics[type]=cv2.toDataURL()}
 function cards(){const A=cfg.arms[cfg.map];$('cards').classList.toggle('many',Object.keys(A).length>3);$('cards').innerHTML='';const all=[];for(const k in A){const d=document.createElement('div');d.className='card';const n=WEAPONS[k].name;
@@ -2222,7 +2204,7 @@ function frame(t){padStep(t);const dt=paused?0:Math.min(.033,(t-last)/1000||0);l
  if(leaving){leaving.t+=dt;leaving.m.position.addScaledVector(leaving.v,dt);if(leaving.t>9){scene.remove(leaving.m);leaving=null}}
  if(phase==='fly'&&w.loose){if(moving(w)||debris.some(d=>!d.rest))w.awake=2;else w.loose=false}
  offer();
- if(phase==='wreck'&&settled(dt)){w.loose=false;w.awake=0;if(!fallen(w)&&Object.values(left).some(n=>n)){w.balls=[];w.beams.forEach(b=>b.chunk=null);remove(balls);balls=[];debris.forEach(d=>scene.remove(d.m));debris=[];fires=fires.filter(f=>f.at.city||w.nodes.includes(f.at));cine=cine&&{...cine,home:true}}money+=150;idle()}
+ if(phase==='wreck'&&settled(dt)){w.loose=false;w.awake=0;if(!fallen(w)&&Object.values(left).some(n=>n)){w.balls=[];w.beams.forEach(b=>b.chunk=null);remove(balls);balls=[];debris.forEach(d=>scene.remove(d.m));debris=[];fires=fires.filter(f=>f.at.city||w.nodes.includes(f.at));cine=cine&&{...cine,home:true}}idle()}
 still=phase==='fly'&&w.awake<=0&&!w.loose?still+1:0;if(still<4){let gone=false;w.beams.forEach((b,i)=>{const m=dummy,p=dp.copy(w.nodes[b.a]),d=dd.copy(w.nodes[b.b]).sub(p),len=d.length(),g=girth(b),c=b.chunk;
   m.position.copy(p).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(UP,d.normalize());m.scale.set(b.dead?.3:g,len,b.dead?.3:g);let slot=b.dead?1:0,show=!b.ghost&&(!b.dead||phase==='idle');
   if(b.dead&&c&&phase!=='idle'){m.position.copy(c);m.quaternion.setFromUnitVectors(UP,dd.set(c.ux,c.uy,c.uz));m.scale.set(g,b.L,g);slot=0;show=true}if(show&&slot)gone=true;
