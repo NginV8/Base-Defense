@@ -442,15 +442,17 @@ function pairs(w){const N=w.nodes,L=[],cells=new Map(),C=26,old=w.pairs||[],out=
 function press2(w){const N=w.nodes;for(const [a,b] of w.pairs){if(a.dead||b.dead)continue;const p=N[a.a],q=N[a.b],r=N[b.a],e=N[b.b],H=nearest(p.x,p.y,p.z,q.x-p.x,q.y-p.y,q.z-p.z,r.x,r.y,r.z,e.x-r.x,e.y-r.y,e.z-r.z),min=(thick(a)+thick(b))*.94,d=H.d;if(d>=min||d<1e-4)continue;
   const nx=H.x/d,ny=H.y/d,nz=H.z/d,s=1-H.s,t=H.s,u=1-H.t,v=H.t,ip=p.fixed?0:s/p.m,iq=q.fixed?0:t/q.m,ir=r.fixed?0:u/r.m,ie=e.fixed?0:v/e.m,K=ip*s+iq*t+ir*u+ie*v;if(!K)continue;
   const rx=p.vx*s+q.vx*t-r.vx*u-e.vx*v,ry=p.vy*s+q.vy*t-r.vy*u-e.vy*v,rz=p.vz*s+q.vz*t-r.vz*u-e.vz*v,vn=rx*nx+ry*ny+rz*nz,pen=min-d,want=-vn+Math.min(2,pen*4);if(want<=0)continue;
+  if(w.grid&&vn<-5&&Math.abs(p.y0-r.y0)>15){const L=w.slam||(w.slam=[]);if(L.length<14)L.push({x:p.x*s+q.x*t,y:p.y*s+q.y*t,z:p.z*s+q.z*t,v:-vn})}
   // each member can only take so much before it breaks; the weaker one gives way first
-  const ha=1+14*(a.hard||0),hb=1+14*(b.hard||0),na=MAT[a.mat].hit*a.s*a.hp*ha,nb=MAT[b.mat].hit*b.s*b.hp*hb;let j=want/K;const top=Math.min(na,nb),breaks=j>top;if(breaks)j=top;for(const m of [a,b]){const cap=MAT[m.mat].hit*m.s*(1+14*(m.hard||0));if(j>cap*.3)m.hp-=j/cap*.6}
+  const ha=1+14*(a.hard||0),hb=1+14*(b.hard||0),na=MAT[a.mat].hit*a.s*a.hp*ha,nb=MAT[b.mat].hit*b.s*b.hp*hb;let j=want/K;const top=Math.min(na,nb),breaks=j>top;if(breaks)j=top;for(const m of [a,b]){const cap=MAT[m.mat].hit*m.s*(1+14*(m.hard||0));if(j>cap*(m.soft?.1:.3)){m.hp-=j/cap*(m.soft?1.8:.6);if(m.soft)m.g=Math.max(.35,(m.g||1)*.93)}}
   let jx=j*nx,jy=j*ny,jz=j*nz;const tx=rx-vn*nx,ty=ry-vn*ny,tz=rz-vn*nz,tv=Math.sqrt(tx*tx+ty*ty+tz*tz);if(tv>.05){const f=Math.min(.45*j,tv/K*.5)/tv;jx-=tx*f;jy-=ty*f;jz-=tz*f}
   p.vx+=jx*ip;p.vy+=jy*ip;p.vz+=jz*ip;q.vx+=jx*iq;q.vy+=jy*iq;q.vz+=jz*iq;r.vx-=jx*ir;r.vy-=jy*ir;r.vz-=jz*ir;e.vx-=jx*ie;e.vy-=jy*ie;e.vz-=jz*ie;
   if(vn<-7&&w.hits.length<20)w.hits.push({x:p.x*s+q.x*t,y:p.y*s+q.y*t,z:p.z*s+q.z*t,v:-vn,k:1.6});if(a.hp<=.01||breaks&&na<=nb)snap(w,a);if(b.hp<=.01||breaks&&nb<na)snap(w,b)}}
 // Where weapons themselves (not falling pieces) have broken the tower: per level, how many members. cut: the lowest level with a real hole in it.
 // Everything below a hole near the top is carrying less than it was built for, so it catches the wreckage. The lower the hole, the heavier what comes down, and from halfway the floors cannot hold it any more.
 function wound(w,b){if(!w.grid||b.ghost||b.hole)return;b.hole=true;const a=w.holes||(w.holes=Array(22).fill(0));a[Math.min(20,Math.max(0,Math.floor((w.nodes[b.a].y0+w.nodes[b.b].y0)/40+.01)))]++;let c=0;while(c<20&&a[c]+a[c+1]<12)c++;if(c===w.cut)return;w.cut=c;
- const t=Math.max(0,Math.min(1,(c*20-200)/100)),k=c>=20?1:t*t*(3-2*t);for(const m of w.beams)m.hard=Math.max(w.nodes[m.a].y0,w.nodes[m.b].y0)<=c*20+1?k:0}
+ // The storeys right below the hole get crushed by what lands on them: one for a few lost floors at the top, up to three for a fifth of the tower. Some columns hold longer than others, so the edge is ragged. Under that the tower holds.
+ const t=Math.max(0,Math.min(1,(c*20-200)/100)),k=c>=20?1:t*t*(3-2*t),deep=w.deep=c<14||c>19?0:[1.5,2.6,2.4,2,1.5,1][c-14];for(const m of w.beams){const j=Math.round(Math.max(w.nodes[m.a].y0,w.nodes[m.b].y0)/20),r=(m.i*.6180339)%1,d=(c-j+.5+(r-.5)*.9)/(deep||1);m.soft=deep>0&&j<=c&&d<1;m.hard=j>c?0:m.soft?k*(0.+.09*Math.max(0,d))*(.45+1.1*r):k}}
 // How the tower stands, level by level (20 of them, 20 m each). held: the highest level up to which everything is still in its place.
 // over: the levels above that which are still up in the air, how far their top has moved sideways and down, and in which direction
 function stance(w){const c=w.stand;if(c&&w.tick-c.tick<20&&w.tick>=c.tick)return c;const N=w.nodes,o={tick:w.tick,held:0,over:0,off:0,drop:0,x:1,z:0,top:0};
@@ -1261,6 +1263,13 @@ function crumble(p,push,n=14){play('crumble',midOf(p),.85,130,1,.11);for(let i=0
 function shatter(p,push,torn){if(p.gone&&!torn||!p.glass&&!p.slab)return;p.gone=true;p.on=false;stale=true;if(p.slab){pieces(p,4);return crumble(p,push)}if(!torn)pieces(p,1);play('glass',midOf(p),1,150,1,.06);
  for(let i=0;i<34;i++){const u=Math.random(),v=Math.random();emit(GLASS,onPane(p.q,'x',u,v),onPane(p.q,'y',u,v),onPane(p.q,'z',u,v),(push?push.x:0)+rnd(7),(push?push.y:0)+rnd(5),(push?push.z:0)+rnd(7),.35+Math.random()*.7,3+Math.random()*2.5,0)}}
 function shatterNear(c,R){let n=0;for(const p of panels)if((p.glass||p.slab)&&!p.gone){const dx=(p.x0+p.x1)/2-c.x,dy=(p.y0+p.y1)/2-c.y,dz=(p.z0+p.z1)/2-c.z,l=Math.hypot(dx,dy,dz)||1;if(l<(p.slab?R*.75:R)){if(p.glass)n++;shatter(p,{x:dx/l*14,y:dy/l*14,z:dz/l*14})}}if(n&&w.grid)play('panes',c,Math.min(3,1.7+n*.2),380,.95,.1)}
+// The falling part lands on the part that stands: glass bursts and floors drop out around the place where they meet, less and less further down
+const slamAt=p=>p.slab?p.lo[0].y0+20*p.t:(p.q[0].y0+p.q[2].y0)/2;
+function slamStep(){const L=w.slam;if(!L||!L.length)return;const low=w.cut===undefined||w.cut<14?0:(w.cut-w.deep)*20-60;let n=0;L.sort((a,b)=>b.v-a.v);
+ for(const c of L.slice(0,4)){const e=Math.min(1,(c.v-3)/15);for(const p of panels){if(p.gone||!p.on||!p.slab&&!p.glass)continue;const y=slamAt(p);if(y<low)continue;const q=p.q[0],r=p.q[2],dx=(q.x+r.x)/2-c.x,dy=(q.y+r.y)/2-c.y,dz=(q.z+r.z)/2-c.z,d=Math.sqrt(dx*dx+dz*dz+dy*dy*(dy>0?1.6:.55));if(d>42||Math.random()>e*(p.slab?.34:.55)*Math.pow(1-d/42,1.6))continue;if(n++>5)break;
+   shatter(p,{x:dx/(d||1)*8+rnd(3),y:-2,z:dz/(d||1)*8+rnd(3)});if(p.slab)burst(DUST,{x:(q.x+r.x)/2*1.25,y:(q.y+r.y)/2,z:(q.z+r.z)/2*1.25},3,8,3.4,3,2,0)}
+  if(Math.random()<.5)burst(DUST,c,2,9,3.2,3.2,2.2,0)}
+ if(n){play('panes',L[0],1.1,300,.9+Math.random()*.2,.5);play('crumble',L[0],1,170,.85+Math.random()*.2,.3)}L.length=0}
 // loose pieces smash through glass; heavy fast ones also break floors, the rest land on them
 function smash(){for(const c of w.balls){if(c.floor&&(!c.floor.on||Math.abs(c.floor.y0-c.fy)>.6)){c.floor=null;c.sleep=false;c.lain=0}if(c.px!==undefined&&!c.sleep){const h=paneHit(c.px,c.py,c.pz,c.x,c.y,c.z),v=Math.hypot(c.vx,c.vy,c.vz);let k=1;
    if(h&&h.panel.slab&&v<(c.beam?26:15)){const above=c.py>=h.point.y;c.x=h.point.x;c.z=h.point.z;c.y=h.point.y+(above?.06:-.06);c.vy=Math.abs(c.vy)<4?0:-c.vy*.2;k=.8;c.vx*=k;c.vz*=k;if(above&&v<1.6&&(c.lain=(c.lain||0)+1)>8){c.sleep=true;c.floor=h.panel;c.fy=h.panel.y0;c.vx=c.vy=c.vz=0}}
@@ -1483,6 +1492,10 @@ async function loadTakes(){try{const b=atob(TAKES.data),a=new Uint8Array(b.lengt
 function takeOf(d,sr,t,m,rate,amp,top=9000){const S=TAKES.d;if(!S)return;const s=Math.round(t*sr),k=1-Math.exp(-6.283*top/sr),from=Math.max(0,(m[0]+TAKES.late)*TAKES.sr),step=rate*TAKES.sr/sr,N=Math.min(Math.round(m[1]/rate*sr),d.length-s);let y=0,z=0;for(let i=0;i<N;i++){const p=from+i*step,j=p|0;if(j+1>=S.length)break;const f=p-j;y+=k*(S[j]*(1-f)+S[j+1]*f-y);z+=k*(y-z);d[s+i]+=z*amp*Math.min(1,(N-i)/600)}}
 const aHit=(d,sr,t,rate,amp,top)=>takeOf(d,sr,t,TAKES.hits[Math.random()*TAKES.hits.length|0],rate,amp,top),aRun=(d,sr,t,rate,amp,top)=>takeOf(d,sr,t,TAKES.runs[Math.random()*3|0],rate,amp,top),
  tumbling=(d,sr,t,T,n,amp,lo=.5,hi=1.05,shape=1.4)=>{for(let i=0;i<n;i++){const u=Math.pow(Math.random(),shape),r=lo+(hi-lo)*(.25+.75*Math.random())*(.6+.4*u);aHit(d,sr,t+u*T,r,amp*(.35+.65*Math.random())*(1-.55*u),4200+5000*r)}};
+// the quiet parts of a recording come up, the peaks stay where they are
+const firm=(d,k)=>{let m=0;for(const v of d)m=Math.max(m,Math.abs(v));if(m)for(let i=0;i<d.length;i++)d[i]=Math.tanh(d[i]/m*k)};
+// volume of the recorded bricks; where: the camera hears them from as far as the rest of the collapse
+const bricksAt=(p,v,rate=1,gap=.16)=>play('bricks',p,v*.52,260,rate,gap),brickAt=(p,v)=>play('brick1',p,v*.72,150,.85+Math.random()*.35,.045);
 const STONE={
  // a missile or a plane goes into the wall
  brickhit:()=>clip(2.1,(d,sr)=>{splitting(d,sr,0,2);thumping(d,sr,.003,1.8,1.15);aHit(d,sr,0,.62,2.4);aHit(d,sr,0,.40,2.3,3000);aRun(d,sr,.02,.72,1.7);for(let i=0;i<5;i++)splitting(d,sr,.1+1.1*Math.pow(Math.random(),1.5),.15+.35*Math.random(),.75);tumbling(d,sr,.2,1.5,11,.85)},44100),
@@ -1492,6 +1505,9 @@ const STONE={
  rubble:()=>clip(2.6,(d,sr)=>{crunching(d,sr,0,2.6,.55,u=>Math.pow(Math.sin(Math.PI*Math.min(1,u*1.02)),.6),2200,800);for(let i=0;i<6;i++){const t=2.2*Math.random();splitting(d,sr,t,.3+.5*Math.random(),.75);if(i%2===0)thumping(d,sr,t+.02,.5+.3*Math.random(),1.1)}tumbling(d,sr,.02,2.1,20,1.15,.42,.95,1);aRun(d,sr,.3+Math.random(),.65,.9)},44100),
  // a large piece of wall lands
  slump:()=>clip(2.5,(d,sr)=>{thumping(d,sr,0,2.9,1.75);splitting(d,sr,.006,1.3,.5);aHit(d,sr,0,.34,3.2,2600);aHit(d,sr,.004,.52,2.5,5000);for(const t of [.18,.38,.74]){const q=t+.06*Math.random();thumping(d,sr,q,1.7*(1-t*.7),1.35);aHit(d,sr,q,.36+.14*Math.random(),2*(1-t*.6),3200);splitting(d,sr,q+.01,.5*(1-t*.6),.5)}aRun(d,sr,.04,.55,2,5200);tumbling(d,sr,.1,1.9,20,1.15,.42,.95)},44100),
+ // the recordings on their own, close and clear: a whole tumble of bricks, and a few single ones
+ bricks:()=>clip(2.3,(d,sr)=>{aRun(d,sr,0,.82+.2*Math.random(),1.5,15000);aRun(d,sr,.25+.25*Math.random(),.66+.2*Math.random(),1.5,13000);aRun(d,sr,.75+.4*Math.random(),.8+.2*Math.random(),1.1,15000);for(let i=0;i<9;i++)aHit(d,sr,1.9*Math.pow(Math.random(),1.2),.62+.45*Math.random(),.7+.9*Math.random(),14000);firm(d,3.2)},44100),
+ brick1:()=>clip(.7,(d,sr)=>{const r=.7+.4*Math.random();aHit(d,sr,0,r,1.5,15000);aHit(d,sr,.05+.12*Math.random(),r*1.1,.8,15000);if(Math.random()<.6)aHit(d,sr,.2+.15*Math.random(),r*1.2,.45,15000);firm(d,2.4)},44100),
  // a wave that bursts on the rocks: a deep blow, then a wide rush that runs back
  surf:()=>clip(3.6,(d,sr)=>{haze(d,sr,0,1.3,sweep([[0,330],[1,120]]),swell(.06,.20),5,30);gust(d,sr,0,3.6,sweep([[0,700],[.18,1900],[.55,1100],[1,520]]),1.8,(u,t)=>(1-Math.exp(-t/.10))*Math.exp(-t/.95)*Math.min(1,(1-u)*4),1.5);gust(d,sr,.05,3.4,sweep([[0,2600],[.3,4200],[1,2400]]),1.9,(u,t)=>(1-Math.exp(-t/.22))*Math.exp(-t/.7)*Math.min(1,(1-u)*4),.55)},44100)};
 // made when this map is played for the first time, one at a time so that the game does not stutter
@@ -1529,8 +1545,10 @@ function placer(low=0,focus=1){const t=()=>ac.currentTime;
  const n=ac.createGain(),G=[],D=six;for(const i of [0,1,2,4,5]){const g=G[i]=ac.createGain();g.gain.value=0;n.connect(g).connect(D.spk[i])}if(low){const g=G[3]=ac.createGain();g.gain.value=low;n.connect(g).connect(D.spk[3])}let was=null;
  return{in:n,set(f,k){const q=fiveWays(f,focus);if(was&&q.every((v,i)=>Math.abs(v-was[i])<.008))return;was=q;for(const i of [0,1,2,4,5])k?G[i].gain.setTargetAtTime(q[i],t(),k):G[i].gain.value=q[i]},off(){n.disconnect();for(const g of G)if(g)g.disconnect()}}}
 // single sounds that are on their way or can be heard: they keep their place in the world while the camera turns
+// how many sounds may already be playing when this one still gets in: the many small ones leave room for the big ones
+const VOICES={crush:34,brick1:20,bricks:36,slump:48,brickhit:56,boom:56};
 const ringing=new Set(),SUBSEND={thunder_near0:.35,thunder_near1:.6,thunder_near2:.4,thunder_far0:.4,thunder_far1:.4,brickhit:.5,slump:.6,rubble:.2,surf:.3,boom:.6,down:.6,thud:.35,crumble:.2,crush:.2,launch:.12};
-function play(kind,p,vol,ref=60,rate=1,gap=.05,late=2.5){if(!ac||!clips[kind]||voices>(kind==='crush'?34:kind[0]==='t'&&kind[7]==='_'?60:26)||paused)return;const now=ac.currentTime;if(now-(lastPlay[kind]||-9)<gap)return;lastPlay[kind]=now;const f=field(p,ref),v=vol*f.g;if(!(v>=.004)||!isFinite(f.pan))return;const L=clips[kind],src=ac.createBufferSource(),lp=ac.createBiquadFilter(),g=ac.createGain(),pan=placer(SUBSEND[kind]),me={x:p.x,y:p.y,z:p.z,pan};
+function play(kind,p,vol,ref=60,rate=1,gap=.05,late=2.5){if(!ac||!clips[kind]||voices>(VOICES[kind]||(kind[0]==='t'&&kind[7]==='_'?60:26))||paused)return;const now=ac.currentTime;if(now-(lastPlay[kind]||-9)<gap)return;lastPlay[kind]=now;const f=field(p,ref),v=vol*f.g;if(!(v>=.004)||!isFinite(f.pan))return;const L=clips[kind],src=ac.createBufferSource(),lp=ac.createBiquadFilter(),g=ac.createGain(),pan=placer(SUBSEND[kind]),me={x:p.x,y:p.y,z:p.z,pan};
  src.buffer=L[Math.random()*L.length|0];src.playbackRate.value=rate*(.9+Math.random()*.2);lp.type='lowpass';lp.frequency.value=kind==='panes'||kind==='glass'?Math.min(19000,f.cut*1.7):f.cut;g.gain.value=v;pan.set(f);src.connect(lp).connect(g).connect(pan.in);voices++;ringing.add(me);src.onended=()=>{voices--;ringing.delete(me);pan.off()};src.start(now+Math.min(late,f.d/343))}
 // ---- continuous sounds
 const curve=(()=>{const c=new Float32Array(257);for(let i=0;i<257;i++)c[i]=Math.tanh((i/128-1)*3);return c})();
@@ -1577,7 +1595,8 @@ function hear(dt){if(!ac||ac.state!=='running'||dt<=0)return;for(const q of ring
  // the structure: tearing members, groaning steel, and a rumble that follows how much is falling
  if(w.sea){stones();thunderLoad();const x=cam.position.x,z=cam.position.z,d=capeIn(x,z),e=6,a=(capeIn(x+e,z)-capeIn(x-e,z))/12,b=(capeIn(x,z+e)-capeIn(x,z-e))/12,k=Math.max(0,Math.min(400,d+20)),h=Math.hypot(Math.max(2,cam.position.y),k);keep('sea',seaNoise).update({x:x-a*k,y:0,z:z-b*k},phase==='menu'?.05:.30*70/(70+h))}
  for(const c of w.cracks.splice(0))play('snap',c,.6+Math.min(.6,c.s*.05),130,c.s>6?.72:1,.045);
- if(phase==='wreck'||phase==='fly'&&w.awake>0){let e=0,n=0,x=0,y=0,z=0;for(const q of w.nodes){if(q.fixed)continue;const v=Math.hypot(q.vx,q.vy,q.vz);if(v>.35){n++;const m=Math.min(v,30);e+=m;x+=q.x*m;y+=q.y*m;z+=q.z*m}}if(n){const p={x:x/e,y:y/e,z:z/e},big=e/(w.nodes.length*9);if(Math.random()<dt*Math.min(3.2,.25+n*.03))play(w.wall?'rubble':'crush',p,Math.min(1.6,.4+n*.013+big*.75),170,.82+Math.random()*.3,w.wall?.3:.45);
+ if(phase==='wreck'||phase==='fly'&&w.awake>0){let e=0,n=0,x=0,y=0,z=0;for(const q of w.nodes){if(q.fixed)continue;const v=Math.hypot(q.vx,q.vy,q.vz);if(v>.35){n++;const m=Math.min(v,30);e+=m;x+=q.x*m;y+=q.y*m;z+=q.z*m}}if(n){const p={x:x/e,y:y/e,z:z/e},big=e/(w.nodes.length*9);if(Math.random()<dt*Math.min(3.2,.25+n*.03))play(w.wall?'rubble':'crush',p,Math.min(1.6,.4+n*.013+big*.75)*(w.wall?.5:1),170,.82+Math.random()*.3,w.wall?.3:.45);
+   if(w.wall&&big>.015&&Math.random()<dt*(1.5+Math.min(4,big*9)))bricksAt(p,Math.min(2,.8+big*2.2),.8+Math.random()*.35,.2);
    if(big>.02)keep('rumble',rumble).update(p,Math.min(1,big*1.3));if(w.grid&&big>.03&&panels.some(p=>p.glass&&p.on)&&Math.random()<dt*Math.min(3.4,.8+big*7)){const L=panels.filter(p=>p.glass&&p.on),q=L[Math.random()*L.length|0];play('panes',midOf(q),Math.min(2.3,1+big*2.4),340,.8+Math.random()*.4,.22)}if(big>.12&&w.map==='tower'&&Math.random()<dt*7)play('crumble',p,Math.min(1.3,.3+big*1.6),170,.65+Math.random()*.6,.13)}}
  for(const [k,v] of loops)if(!live.has(k)){v.stop();loops.delete(k)}}
 function quiet0(){for(const v of loops.values())v.stop(.05);loops.clear()}
@@ -2427,7 +2446,7 @@ function crash(q,k,far){const n=Math.round((30+27*k)*(far>600?.5:1)*(cfg.lowFx?1
  for(let i=0;i<n;i++){const s=rnd(1)*Math.abs(rnd(1))*wide*1.3,u=Math.random(),up=(5.5+12.5*Math.sqrt(k))*(.18+.85*u)*Math.exp(-s*s/(wide*wide*.75));put(s,.4+Math.random()*2.5,.8+5*Math.random()*(1.25-u),up,(1.0+1.3*Math.random()+.7*(1-u))*(1+.12*k))}
  // smaller drops thrown higher and further
  for(let i=0;i<n*.4;i++){const s=rnd(wide*.8);put(s,1+Math.random()*2,2+6*Math.random(),(7+14*Math.sqrt(k))*(.45+.6*Math.random())*Math.exp(-s*s/(wide*wide)),.7+.6*Math.random())}
- if(far<480)play('surf',q,Math.min(1.5,.4+k*.38),85,.72+Math.random()*.35,.7)}
+ if(far<480)play('surf',{x:q.x,y:3,z:q.z},Math.min(1.1,.3+k*.3),85,.72+Math.random()*.35,.7)}
 // ---------- lightning ----------
 // Every few seconds a strike somewhere at random: a channel bent at every scale, with side branches, from the cloud down to the sea or the rock.
 // The light of the whole scene swells and fades only once per strike, so that it never flickers quickly.
@@ -2527,13 +2546,13 @@ function placeLumps(atOnly){const S=MAS,N=w.nodes,q=S.nq;for(let n=0;n<N.length;
 const mq=new THREE.Quaternion(),mp=new THREE.Vector3(),ms=new THREE.Vector3(),mm=new THREE.Matrix4();
 function dropPieces(dt){const S=MAS;let n=0,splash=0,tick=0;for(const i of S.loose){if(S.state[i]!==1)continue;const o=i*3,b=S.L[i];S.v[o+1]-=9.81*dt;let x=S.at[o]+=S.v[o]*dt,y=S.at[o+1]+=S.v[o+1]*dt,z=S.at[o+2]+=S.v[o+2]*dt;turnQ(S.q,i*4,S.spin[o]*dt,S.spin[o+1]*dt,S.spin[o+2]*dt);const g=capeH(x,z),c=pileIx(x,z),fl=g+(c<0||g<1?0:PILE.h[c])+S.size[i]*.8;let gone=false;
   if(y<0&&g<-.4){if(!S.slow[i]){S.slow[i]=1;if(splash++<5){for(let k=0;k<3;k++)emit(4.4,x,.4,z,rnd(2),4+Math.random()*5,rnd(2),.9,1.3,1.4);if(splash<2)play('splash',{x,y:0,z},.35,70,1.1,.12)}}const f=Math.exp(-dt*2.5);S.v[o]*=f;S.v[o+1]*=f;S.v[o+2]*=f;if(y<-5){gone=true;S.state[i]=3}}
-  else if(y<fl){const e=1,gx=(capeH(x+e,z)-capeH(x-e,z))/2,gz=(capeH(x,z+e)-capeH(x,z-e))/2,l=Math.sqrt(1+gx*gx+gz*gz),nx=-gx/l,ny=1/l,nz=-gz/l,vn=S.v[o]*nx+S.v[o+1]*ny+S.v[o+2]*nz;S.at[o+1]=y=fl;if(vn<0){if(vn<-7&&tick++<4){emit(DUST,x,y+.3,z,rnd(2),1+Math.random(),rnd(2),1.5,2.2,1.8)}const k=vn<-2?1.22+.1*Math.random():1;S.v[o]-=k*vn*nx;S.v[o+1]-=k*vn*ny;S.v[o+2]-=k*vn*nz;const f=ny>.75?.62:.86;S.v[o]=S.v[o]*f+(vn<-3?rnd(1.2):0);S.v[o+2]=S.v[o+2]*f+(vn<-3?rnd(1.2):0);for(let j=0;j<3;j++)S.spin[o+j]=S.spin[o+j]*.55+(vn<-3?rnd(3):0)}
+  else if(y<fl){const e=1,gx=(capeH(x+e,z)-capeH(x-e,z))/2,gz=(capeH(x,z+e)-capeH(x,z-e))/2,l=Math.sqrt(1+gx*gx+gz*gz),nx=-gx/l,ny=1/l,nz=-gz/l,vn=S.v[o]*nx+S.v[o+1]*ny+S.v[o+2]*nz;S.at[o+1]=y=fl;if(vn<0){if(vn<-3.5)brickAt({x,y,z},Math.min(1.5,(.2-vn*.045)*Math.min(1.3,.5+S.size[i])));if(vn<-7&&tick++<4){emit(DUST,x,y+.3,z,rnd(2),1+Math.random(),rnd(2),1.5,2.2,1.8)}const k=vn<-2?1.22+.1*Math.random():1;S.v[o]-=k*vn*nx;S.v[o+1]-=k*vn*ny;S.v[o+2]-=k*vn*nz;const f=ny>.75?.62:.86;S.v[o]=S.v[o]*f+(vn<-3?rnd(1.2):0);S.v[o+2]=S.v[o+2]*f+(vn<-3?rnd(1.2):0);for(let j=0;j<3;j++)S.spin[o+j]=S.spin[o+j]*.55+(vn<-3?rnd(3):0)}
    if(Math.hypot(S.v[o],S.v[o+1],S.v[o+2])<1.3&&(ny>.66||S.slow[i]>40)){if(++S.slow[i]>4){S.state[i]=2;if(c>=0&&g>1){const vol=b.sx*b.sy*b.sz;let t=c;for(let j=0;j<4;j++){let to=t;for(const d of [t-1,t+1,t-PILE.n,t+PILE.n])if(PILE.h[d]<PILE.h[to])to=d;if(PILE.h[t]-PILE.h[to]<.7||to===t)break;t=to}PILE.h[t]+=vol*.62;if(t!==c){S.at[o]+=((t%PILE.n)-(c%PILE.n))*PILE.s;S.at[o+2]+=((t/PILE.n|0)-(c/PILE.n|0))*PILE.s;S.at[o+1]=capeH(S.at[o],S.at[o+2])+PILE.h[t]}}}}}
   n++;mp.set(S.at[o],S.at[o+1],S.at[o+2]);mq.set(S.q[i*4],S.q[i*4+1],S.q[i*4+2],S.q[i*4+3]);ms.set(b.sx,b.sy,b.sz);if(gone)ms.set(0,0,0);mm.compose(mp,mq,ms).toArray(S.mesh[b.kind].instanceMatrix.array,S.slot[i]*16)}
  if(n>200||S.loose.length>n*2)S.loose=S.loose.filter(i=>S.state[i]===1);S.busy=S.loose.length>0&&n>0;return n}
 // once per frame
 function wallStep(dt){if(!masonHas())return;const S=MAS;sail();surf(dt);lampStep(dt);if(dt<=0&&!S.dirty)return;let moved=S.dirty;
- if(w.splits.length){let k=0;for(const c of w.splits.splice(0)){if(k++<3)play('split',c,.75+.3*Math.min(2,c.s),130,.75+Math.random()*.4,.05);let m=0;for(const n of [c.a,c.b])for(const i of [...S.byNode[n]]){const o=i*3,d=Math.hypot(S.at[o]-c.x,S.at[o+1]-c.y,S.at[o+2]-c.z);if(d<1.5&&Math.random()<.5&&m++<4)loosen(i,rnd(2.5),rnd(2),rnd(2.5))}if(k<16)for(let j=0;j<2;j++)emit(DUST,c.x+rnd(1.5),c.y+rnd(1.5),c.z+rnd(1.5),rnd(2.5),rnd(1.5),rnd(2.5),2.3,3.2,2.1)}S.busy=true}
+ if(w.splits.length){let k=0;for(const c of w.splits.splice(0)){if(k++<3){play('split',c,.5+.2*Math.min(2,c.s),130,.75+Math.random()*.4,.05);brickAt(c,1.1)}let m=0;for(const n of [c.a,c.b])for(const i of [...S.byNode[n]]){const o=i*3,d=Math.hypot(S.at[o]-c.x,S.at[o+1]-c.y,S.at[o+2]-c.z);if(d<1.5&&Math.random()<.5&&m++<4)loosen(i,rnd(2.5),rnd(2),rnd(2.5))}if(k<16)for(let j=0;j<2;j++)emit(DUST,c.x+rnd(1.5),c.y+rnd(1.5),c.z+rnd(1.5),rnd(2.5),rnd(1.5),rnd(2.5),2.3,3.2,2.1)}S.busy=true}
  if(w.awake>0||S.dirty){turnLumps(dt);const fall=w.torn;if(fall)for(const n of w.nodes){const B=S.byNode[n.i];if(!B.length){n.jar=0;continue}const j=n.jar||0;n.jar=0;if(j>4.5){const p=Math.min(1,(j-4)/17),sp=Math.min(9,j*.28);let m=0;for(const i of [...B])if(Math.random()<p){loosen(i,rnd(sp),Math.random()*sp*.55,rnd(sp));m++}if(m>3)for(let q=0;q<Math.min(5,2+m/5);q++)emit(DUST,n.x+rnd(3),n.y+rnd(2),n.z+rnd(3),rnd(5),1+rnd(2),rnd(5),4.2,4.5,2.4)}
    else if(!n.fixed&&dt>0&&Math.random()<dt*2.2&&Math.hypot(n.vx,n.vy,n.vz)>6){const i=B[Math.random()*B.length|0];loosen(i,rnd(2),rnd(1.5),rnd(2));if(Math.random()<.5)emit(DUST,n.x,n.y,n.z,n.vx*.4,n.vy*.4,n.vz*.4,2.6,3,2.2)}}
   placeLumps();moved=true;S.dirty=false}
@@ -2550,7 +2569,7 @@ function knockOn(c,r,dt){const S=MAS,H=HITS,B=H.box,R1=r+.62;if(c.y>B[4]+R1||c.x
  for(let X=x0;X<=x1;X++)for(let Z=z0;Z<=z1;Z++){const l=H.cells.get(X*4096+Z);if(l)for(const i of l){if(S.state[i])continue;const o=i*3;let nx=c.x-S.at[o],ny=c.y-S.at[o+1],nz=c.z-S.at[o+2];const d2=nx*nx+ny*ny+nz*nz;if(d2>R1*R1)continue;const d=Math.sqrt(d2)||.1;nx/=d;ny/=d;nz/=d;hit=true;
   const need=HOLDS[S.kind[i]]*Math.min(1,.25+S.size[i]*3.2),v=Math.hypot(c.vx,c.vy,c.vz),vn=c.vx*nx+c.vy*ny+c.vz*nz,push=Math.max(-vn,v*.35)*c.m;H.hurt[i]+=push*(v>2?1:.1)/need+dt*c.m*4/need;
   if(H.hurt[i]>=1){const k=Math.min(.55,c.m/(c.m+900)*.7),s=Math.max(.15,1-need/(push+need));loosen(i,c.vx*k-nx*1.5+rnd(1.6),c.vy*k*.7+rnd(1),c.vz*k-nz*1.5+rnd(1.6),1+Math.min(2,v*.08));S.check=true;H.n++;c.vx*=s;c.vy*=s;c.vz*=s;
-   if(H.n<14){const p={x:S.at[o],y:S.at[o+1],z:S.at[o+2]};emit(DUST,p.x,p.y,p.z,c.vx*.15+rnd(2.5),1+rnd(1.5),c.vz*.15+rnd(2.5),2.6,2.8,2);if(S.kind[i]===1&&S.L[i].col[2]>S.L[i].col[0])play('glass',p,.5,80,1.25,.1);else play(v*c.m>6e4?'brickhit':'split',p,Math.min(1.3,.35+v*c.m/1.2e5),130,.9+Math.random()*.25,.09)}}
+   if(H.n<14){const p={x:S.at[o],y:S.at[o+1],z:S.at[o+2]};emit(DUST,p.x,p.y,p.z,c.vx*.15+rnd(2.5),1+rnd(1.5),c.vz*.15+rnd(2.5),2.6,2.8,2);if(S.kind[i]===1&&S.L[i].col[2]>S.L[i].col[0])play('glass',p,.5,80,1.25,.1);else brickAt(p,1.2),play(v*c.m>6e4?'brickhit':'split',p,Math.min(1.3,.35+v*c.m/1.2e5),130,.9+Math.random()*.25,.09)}}
   else if(vn<0){const q=vn<-2?1.25:1;c.vx-=q*vn*nx;c.vy-=q*vn*ny;c.vz-=q*vn*nz;c.vx*=.96;c.vz*=.96;const e=Math.min(.3,R1-d);c.x+=nx*e;c.y+=ny*e;c.z+=nz*e}}}
  return hit}
 function homeStep(dt){const S=MAS,N=w.nodes,H=HITS;if(!H.hurt||dt<=0)return;H.n=0;
@@ -2792,9 +2811,9 @@ let hushed=0;
 function sinking(){let n=0;for(const p of w.nodes)if(!p.fixed&&p.vx*p.vx+p.vy*p.vy+p.vz*p.vz>3.2)n++;return n>w.nodes.length*.025||!!w.tip&&!w.tip.end&&n>0}
 function aftermath(text){letGo();w.age=0;plane=null;phase='wreck';quiet=waited=since=hushed=0;offered=false;arms([]);if(text)say(text)}
 function wreck(explode){const shot=plane.hp<=0,ps=parts(plane),W=WEAPONS[plane.type],old=craft,big={b17:3,f16:2,f117:2}[plane.type]||1;craft=null;old.updateMatrixWorld();scene.remove(old);focus={x:plane.x,y:plane.y,z:plane.z};w.awake=2;if(shot)play('down',plane,1.5,650,1,.05,.5);
- if(W.boom){const R=W.boom*MAPS[w.map].boom;blast(w,plane,R);shake(plane,R);shatterNear(plane,R*1.15);if(w.wall&&breach(plane,R*.52))play('brickhit',plane,1.7,260,.9,0);boom(plane,shot?R*.5:R*.75);
+ if(W.boom){const R=W.boom*MAPS[w.map].boom;blast(w,plane,R);shake(plane,R);shatterNear(plane,R*1.15);if(w.wall&&breach(plane,R*.52))(play('brickhit',plane,1.5,260,.9,0),bricksAt(plane,1.8,.9,0));boom(plane,shot?R*.5:R*.75);
   if(!shot)if(w.wall)inBase(focus,R)&&ignite(closest(focus),3,14);else w.nodes.filter(n=>Math.hypot(n.x-focus.x,n.y-focus.y,n.z-focus.z)<R*1.3).slice(0,5).forEach(n=>ignite(n,3.2,14))}
- else{if(!shot){play('thud',plane,four(plane.type)?1.2:.9,160,.75,0);if(w.grid&&inBase(plane,16))play('panes',plane,2.7,380,.95,0)}play(w.wall&&!shot&&inBase(plane,9)?'brickhit':'crush',plane,w.wall?1.3:.85,w.wall?230:150,1,0);if(w.wall&&!shot)breach(plane,big>2.5?6.5:big>1?4.6:3.4,.7);burst(shot?FIRE:DUST,plane,shot?26:18,shot?18:14,big*1.3,shot?1.2:4,2,2);burst(SMOKE,plane,16,10,big*1.4,5,2.2);burst(SPARK,plane,24,30,.3,1.4,0,6);
+ else{if(!shot){play('thud',plane,four(plane.type)?1.2:.9,160,.75,0);if(w.grid&&inBase(plane,16))play('panes',plane,2.7,380,.95,0)}play(w.wall&&!shot&&inBase(plane,9)?'brickhit':'crush',plane,w.wall?1.3:.85,w.wall?230:150,1,0);if(w.wall&&!shot&&breach(plane,big>2.5?6.5:big>1?4.6:3.4,.7))bricksAt(plane,1.8,.92,0);burst(shot?FIRE:DUST,plane,shot?26:18,shot?18:14,big*1.3,shot?1.2:4,2,2);burst(SMOKE,plane,16,10,big*1.4,5,2.2);burst(SPARK,plane,24,30,.3,1.4,0,6);
   scatter(ps,old,shot,big);
   // burning fuel sets the structure alight where a plane went in
   if(!shot&&inBase(focus,16)){let near=null,d0=24;for(const n of w.nodes){const d=Math.hypot(n.x-focus.x,n.y-focus.y,n.z-focus.z);if(d<d0){d0=d;near=n}}if(near)ignite(near,big>2.5?3:2.4,12)}}
@@ -3121,7 +3140,7 @@ function bullets(dt){pitStep();for(const m of [...shots]){const u=m.u;let hit=fa
   if((u.kind==='aam'||u.kind==='agm')&&guard&&Math.hypot(p.x-guard.x,p.y-guard.y,p.z-guard.z)<6){hit=true;boom(p,9);fall('The defending F-16 was shot down!');continue}
   if(u.kind==='flak'){const o=plane&&struck(p);if(o){hit=true;plane.hp--;damage(o);play('boom',p,.3,70,1.7,.05);burst(FIRE,p,7,6,1.2,.45,1.2);burst(SMOKE,p,5,4,1.2,1.8,1.8);burst(SPARK,p,8,22,.2,.7,0);if(plane.hp<=0)wreck(true)}}
   if(u.kind==='flak'&&!hit&&stopped(ox,oy,oz,p,u.v))hit=true;
-  else if(u.kind!=='flak'&&(pane||p.y<Math.max(1,canopy(p.x,p.z))||inSolid(p)||nearBeam(p,2.5))){hit=true;const small=u.kind==='bomb',M=MAPS[w.map],R=(small?M.bomb[0]:u.kind==='frag'?M.frag:u.kind==='agm'?14:11)*M.boom;blast(w,p,R,small?M.bomb[1]:1);shake(p,R);shatterNear(p,R*1.15);if(w.wall&&breach(p,R*.52))play('brickhit',p,small?1.1:1.5,230,small?1.15:1,.05);boom(p,R*.7);focus={x:p.x,y:p.y,z:p.z};let n=w.nodes.find(n=>Math.hypot(n.x-p.x,n.y-p.y,n.z-p.z)<R*1.4);if(n&&w.wall)n=closest(p);if(n)ignite(n,small?1.5:2.4,small?7:12)}
+  else if(u.kind!=='flak'&&(pane||p.y<Math.max(1,canopy(p.x,p.z))||inSolid(p)||nearBeam(p,2.5))){hit=true;const small=u.kind==='bomb',M=MAPS[w.map],R=(small?M.bomb[0]:u.kind==='frag'?M.frag:u.kind==='agm'?14:11)*M.boom;blast(w,p,R,small?M.bomb[1]:1);shake(p,R);shatterNear(p,R*1.15);if(w.wall&&breach(p,R*.52))(play('brickhit',p,small?1:1.3,230,small?1.15:1,.05),bricksAt(p,small?1.2:1.6,1,.05));boom(p,R*.7);focus={x:p.x,y:p.y,z:p.z};let n=w.nodes.find(n=>Math.hypot(n.x-p.x,n.y-p.y,n.z-p.z)<R*1.4);if(n&&w.wall)n=closest(p);if(n)ignite(n,small?1.5:2.4,small?7:12)}
   if(u.kind==='frag'&&i%4===0)emit(SMOKE,p.x,p.y,p.z,rnd(.5),rnd(.5),rnd(.5),.35,.9,1.5);
   if((u.kind==='aam'||u.kind==='agm')&&i%2===0){emit(STEAM,p.x,p.y,p.z,rnd(.6),rnd(.6),rnd(.6),.9,1.3,1.6);emit(FIRE,p.x,p.y,p.z,0,0,0,.6,.16,.2)}}
  if(hit||(u.life-=dt)<0||m.position.y<0){scene.remove(m);shots.splice(shots.indexOf(m),1)}}}
@@ -3304,7 +3323,7 @@ function frame(t){padStep(t);const dt=paused?(beat.owe=0):Math.min(.033,even((t-
  if(dt>0)escortStep(dt);
  if(human()&&phase==='fly'&&!jet()){swingGun((lim((keyAct('def','right')-keyAct('def','left'))*.75+aimer.x+curved(padAct('def','right')-padAct('def','left'),1.8))*1.7+pair('def','yawR','yawL',1.6)*.45)*cfg.aim,lim((keyAct('def','up')-keyAct('def','down'))*.85+aimer.y+curved(padAct('def','up')-padAct('def','down'),1.8))*1.15*cfg.aim*(cfg.invAim?-1:1),dt);if(keys.aa||pushed('def','fire'))fireAA()}
  acc+=dt;while(acc>DT){acc-=DT;if(phase!=='idle'&&w.awake>0){w.awake-=DT;step(w)}}
- if(phase!=='idle'){collide(w);if(w.balls.length)smash()}
+ if(phase!=='idle'){collide(w);if(w.slam)slamStep();if(w.balls.length)smash()}
  if(dt>0){clock4+=dt;cityStep(dt);woodStep(dt);liteStep(dt);heapDraw(dt)}
  wallStep(dt);boltStep(dt);
  bullets(dt);
@@ -3324,7 +3343,7 @@ still=phase==='fly'&&w.awake<=0&&!w.loose?still+1:0;if(still<4){let gone=false;w
  rods.forEach(m=>m.instanceMatrix.needsUpdate=true);rods[1].visible=gone}
  drawPanels();core.position.copy(V(w.nodes[w.core]));w.balls.forEach((c,i)=>{const m=c.mesh;if(!m)return;m.position.copy(V(c));const v=Math.hypot(c.vx,c.vy,c.vz);if(v>1){m.rotation.x+=v*dt*.01*(i%3-1);m.rotation.z+=v*dt*.008}});
  for(const p of w.bits.slice(0,60))emit(Math.random()<.35?SPARK:DUST,p.x,p.y,p.z,p.vx,p.vy,p.vz,.35+Math.random()*.5,1.4,2);w.bits=[];
- for(const h of w.hits){const wet=w.map!=='tower'&&h.y<2.5&&(!w.sea||capeH(h.x,h.z)<2);if(h.brick&&!wet)play('slump',h,Math.min(1.7,.35+h.v*.055),210,.85+Math.random()*.35,.17);else play(wet?'splash':'thud',h,Math.min(.8,.12+h.v*.018)*((h.k||1)>1?1.2:1),90,wet?1:.8,.07);const k=Math.min(3,h.v/12)*(h.k||1);burst(wet?STEAM:DUST,h,wet?7:5,3+k*3,1.6+k*1.5,wet?1.6:4+k*.4,2.2,wet?6+k*2:1+k*.5)}w.hits=[];
+ for(const h of w.hits){const wet=w.map!=='tower'&&h.y<2.5&&(!w.sea||capeH(h.x,h.z)<2);if(h.brick&&!wet){play('slump',h,Math.min(1.5,.3+h.v*.05),210,.85+Math.random()*.35,.17);bricksAt(h,Math.min(1.9,.55+h.v*.07),.85+Math.random()*.3,.15)}else play(wet?'splash':'thud',h,Math.min(.8,.12+h.v*.018)*((h.k||1)>1?1.2:1),90,wet?1:.8,.07);const k=Math.min(3,h.v/12)*(h.k||1);burst(wet?STEAM:DUST,h,wet?7:5,3+k*3,1.6+k*1.5,wet?1.6:4+k*.4,2.2,wet?6+k*2:1+k*.5)}w.hits=[];
  burn(dt);
  if(phase!=='idle')roam.on=false;let fov=55;if(plane){pose();fov=follow(dt)}
  else if(phase==='idle'&&human()){fov=freeCam(dt);tilt=0}

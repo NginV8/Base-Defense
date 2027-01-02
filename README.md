@@ -16,6 +16,7 @@ Choose mode, map, the defence (AA gun or F-16) and what fills the attacker's thr
 - Compass at the top of the screen: your heading, with an orange mark towards the target (attacker) or a yellow mark towards the attacker (defender). Attackers start at a random point around the target.
 - A bot's F-16, stealth fighter or B-17 that runs out of missiles or bombs does not leave: it flies into the structure, aiming for a beam near existing damage.
 - The skyscraper is down once less than 240 of its 400 m still stands. Hits near the top only cost the top: the floors below catch the wreckage. From 300 m downwards they hold less and less, and a real hole at 200 m or lower brings the whole tower down.
+- When the top section comes down on the part that stands, both wreck each other: one to three storeys get crushed, and glass and floors break further down. Below that the tower holds, unless the hole is about halfway up or lower.
 - A fire in the tower or bridge keeps burning, with a column of smoke hundreds of metres high, until the structure has come down. City blocks and houses that are hit keep burning for the rest of the game.
 - A tower that leans so far that its weight hangs beyond its base cannot stay up: when it gets stuck, the columns at the kink give way, then the ones above. Once the structure is down the round ends after 10 s (bridge) or 25 s (tower) at most, even if loose pieces still move. The bridge also counts as down when a quarter of its deck has fallen.
 - When the last attacker is gone and the structure still stands, the round ends after 20 s. If the structure is coming down at that moment, the round goes on until it lies still or has fallen. Once the result is shown, the destruction also runs on until nothing moves.
@@ -93,6 +94,7 @@ A lighthouse of brick on a rocky head, tied to the mainland by a narrow neck wit
 
 - Tower: 205 lumps of brickwork held together by mortar that carries a lot of weight but breaks easily when pulled. About 4600 separate pieces of wall hang on those lumps. They come loose where something hits, bounce down the cliff, sink in the sea or pile up. The keeper's house is built from the same pieces.
 - The keeper's house and the white fence are hit by everything that moves: falling bricks, blocks of the tower and plane wreckage, from above and from the side. Knocks add up, and walls or roof without support fall down.
+- Sound: real recordings of falling bricks carry the collapse. They play for every hit, every joint that gives way, every block and brick that lands. Deep thuds and a low rumble lie under them.
 - Light: weak sun, mostly even light from the overcast sky, and a picture about a quarter darker than on the other maps.
 - Sea: one sum of waves moves the water, the four ships and the spray, so a splash goes up when a crest really reaches the rocks. Foam and whitecaps come from noise that does not repeat.
 - Sounds: cracks, thumps and crunching are computed; single hits of real stones and bricks, recorded for this game, are mixed in. They are stored inside index.html as a short mp3.
