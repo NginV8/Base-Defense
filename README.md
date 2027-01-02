@@ -99,7 +99,7 @@ A lighthouse of brick on a rocky head, tied to the mainland by a narrow neck wit
 - Light: weak sun, mostly even light from the overcast sky, and a picture about a quarter darker than on the other maps.
 - Sea: one sum of waves moves the water, the four ships and the spray, so a splash goes up when a crest really reaches the rocks. Foam and whitecaps come from noise that does not repeat.
 - Sounds: cracks, thumps and crunching are computed; single hits of real stones and bricks, recorded for this game, are mixed in. They are stored inside index.html as a short mp3.
-- Lightning strikes a random spot every 4 to 14 s, up to about 3 km away. It throws up sparks, lights up the scene in one smooth swell and does no damage. Thunder follows at the speed of sound: one of three close claps within 900 m of the camera, a distant roll beyond that, also for strikes behind the camera.
+- Lightning strikes a random spot every 4 to 14 s, up to about 3 km away. It throws up sparks, lights up the scene in one smooth swell and does no damage. Thunder follows at the speed of sound: one of three close claps within 2000 m of the camera, kept sharp and loud over that whole range, and a distant roll beyond that, also for strikes behind the camera.
 - The round ends at most 14 s after the tower is down.
 
 ## Gun rounds
