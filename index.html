@@ -1297,13 +1297,23 @@ const PN=5000,FX={n:0,lo:PN,hi:0,t:{value:0}},CN=360,COL={n:0,due:0};
   float k=kind==2.||kind>4.2&&kind<6.5?.35:1.6;vec3 p=pa.xyz+pb.xyz*(1.-exp(-k*t))/k;
   if(kind==2.||kind>4.2&&kind<6.5)p.y-=4.9*t*t;else if(kind>=9.)p=pa.xyz+pb.xyz*t;else if(kind==8.){float up=15.*t+pb.y*2.6*(1.-exp(-t/6.));p=pa.xyz+vec3(pb.x*t*.35,up,pb.z*t*.35);float h=up/620.;p.xz+=vec2(.89,.45)*(up*.10+190.*h*h)+vec2(sin(t*.21+pc.z*20.),cos(t*.17+pc.z*31.))*pc.x*.8*min(1.,t*.1);}
   else{float rise=kind==0.?3.5:kind==1.?3.:kind==3.?.7:.4;p.y+=rise*t;p.xz+=vec2(1.8,.9)*t*min(1.,t*.4);}
-  p.y=max(p.y,.3);float s=pc.x*(1.+pc.w*sqrt(age)),r=pc.z*6.28+(pc.z-.5)*t*(kind==8.?.12:.8);vec4 v=viewMatrix*vec4(p,1.);
-  if(kind>4.2&&kind<4.5){r=(pc.z-.5)*.7;s*=1.15;}v.xy+=mat2(cos(r),sin(r),-sin(r),cos(r))*(kind>4.2&&kind<4.5?position.xy*vec2(.85,1.75-.7*age):position.xy)*s;u=position.xy*.5+.5;q0=vec2(cos(r)*position.x-sin(r)*position.y,sin(r)*position.x+cos(r)*position.y);vK=vec3(age,kind,pc.z);far=-v.z;gl_Position=projectionMatrix*v;vec4 f=projectionMatrix*vec4(v.xy,min(v.z+s*(kind==8.?.3:.9),-1.1),1.);gl_Position.z=f.z/f.w*gl_Position.w;}`,
+  float fall=smoothstep(-pc.x*1.1,pc.x*.25,p.y);p.y=max(p.y,.3);float s=pc.x*(1.+pc.w*sqrt(age)),r=pc.z*6.28+(pc.z-.5)*t*(kind==8.?.12:.8);vec4 v=viewMatrix*vec4(p,1.);
+  if(kind>4.2&&kind<4.5){r=pc.z*6.28+(pc.z-.5)*t*.5;s*=fall;}v.xy+=mat2(cos(r),sin(r),-sin(r),cos(r))*position.xy*s;u=position.xy*.5+.5;q0=vec2(cos(r)*position.x-sin(r)*position.y,sin(r)*position.x+cos(r)*position.y);vK=vec3(age,kind,pc.z);far=-v.z;gl_Position=projectionMatrix*v;vec4 f=projectionMatrix*vec4(v.xy,min(v.z+s*(kind==8.?.3:.9),-1.1),1.);gl_Position.z=f.z/f.w*gl_Position.w;}`,
  fragmentShader:`uniform sampler2D map;uniform float uScat;uniform vec3 uSun;varying vec2 u,q0;varying vec3 vK;varying float far;
+ float sh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh(i),sh(i+vec2(1.,0.)),f.x),mix(sh(i+vec2(0.,1.)),sh(i+vec2(1.,1.)),f.x),f.y);}
  void main(){float age=vK.x,kind=floor(vK.y+.5),edge=1.-smoothstep(.55,1.,length(u*2.-1.)),n=texture2D(map,u).r*edge;
   // wingtip vortex: a thin, bright thread that frays and fades
   if(vK.y>8.95){float r=length(u*2.-1.),k=(vK.y-9.)/.9,a=exp(-r*r*2.6)*(1.-smoothstep(.8,1.,r))*pow(1.-age,1.3)*smoothstep(0.,.05,age)*(.13+.21*k)*mix(1.,.7+.5*texture2D(map,u).r,age);gl_FragColor=vec4(vec3(.97,.98,1.)*a,a);return;}
-  if(vK.y>4.2&&vK.y<4.5){vec2 j=vec2(vK.z*7.1,vK.z*3.3);float d=texture2D(map,fract(u*vec2(1.7,1.1)*.9+j)).r,f=texture2D(map,fract(u*vec2(4.3,2.3)+j.yx)).r,e=texture2D(map,fract(u*vec2(9.,5.)+j)).r,o=1.-smoothstep(.25,1.,length(u*2.-1.)),g=o*(.35+.9*d)*(.25+1.1*f)*(.45+.9*e),a=smoothstep(.07+age*.16,.34+age*.30,g)*pow(1.-age,.9)*smoothstep(0.,.05,age)*.92*smoothstep(1.,8.,far);vec3 c=vec3(.86,.885,.90)*(.66+.34*u.y+.10*vK.z);c=mix(c,vec3(.56,.58,.60),.6*(1.-exp(-far*.0009*uScat)));gl_FragColor=vec4(c*a,a);return;}
+  if(vK.y>4.2&&vK.y<4.5){vec2 q=u*2.-1.;float R=length(q),o=1.-smoothstep(.55,1.,R),fly=smoothstep(.0,.55,age),a=0.;
+   // drops: two sizes, each with its own place; they shrink, and fewer are left near the rim, the longer they fall
+   for(int i=0;i<3;i++){float G=i==0?4.:i==1?7.:12.,g1=vK.z*31.+float(i)*7.3;vec2 c=u*G+vec2(float(i)*.37),id=floor(c);vec3 k=fract(sin(vec3(dot(id,vec2(127.1,311.7))+g1,dot(id,vec2(269.5,183.3))+g1*1.7,dot(id,vec2(419.2,371.9))+g1*2.3))*43758.5453);
+    vec2 p=(id+.25+.5*k.xy-vec2(float(i)*.37))/G*2.-1.;float big=(i==0?mix(.60,.0,smoothstep(.12,.55,age)):i==1?mix(.60,.10,smoothstep(.2,.85,age)):mix(.50,.24,age))*(.25+.75*k.z*k.z),d=length(fract(c)-.25-.5*k.xy),stay=step(dot(p,p)+(fract(k.x*7.3)-.5)*1.3,.50-.22*age);a=max(a,(1.-smoothstep(big*.45,big+.001,d))*step(.03,big)*stay*(i==2?smoothstep(.05,.3,age):1.));}
+   // at the start it is still one lump of white water
+   float foam=texture2D(map,.5+q*.24+(vec2(fract(vK.z*17.),fract(vK.z*41.))-.5)*.34).r,edge2=sn(q*1.9+vK.z*57.)*.50+sn(q*4.7+vK.z*23.)*.32+sn(q*11.+vK.z*11.)*.20,lump=smoothstep(.0,.17,edge2-.30-R*R*.62-age*1.15)*(1.-smoothstep(.05,.42,age));a=max(a*o,lump);
+   // far away the drops are smaller than a pixel: a soft, thinning puff takes their place
+   float soft=smoothstep(.0,.35,edge2-.10-R*R*.72)*mix(.95,.22,smoothstep(0.,.85,age))*(.55+.9*foam);a=mix(a,min(1.,soft),smoothstep(190.,520.,far));
+   a*=smoothstep(0.,.04,age)*(1.-smoothstep(.86,1.,age))*.94*smoothstep(1.,6.,far);vec3 c=vec3(.86,.885,.90)*(.70+.24*u.y+.12*vK.z);c=mix(c,vec3(.56,.58,.60),.6*(1.-exp(-far*.0009*uScat)));gl_FragColor=vec4(c*a,a);return;}
   if(kind==8.){float dense=smoothstep(.10+age*.22,.62+age*.3,n),a=dense*smoothstep(0.,.03,age)*pow(1.-age,.85)*.72*smoothstep(12.,70.,far);
    // lit by the sun on one side, by the fire from below near its foot
    vec3 L=normalize((viewMatrix*vec4(uSun,0.)).xyz);float lit=clamp(dot(vec3(q0*.85,.55),L)*.6+.5,0.,1.);
@@ -2329,9 +2339,12 @@ const boatHit=p=>w.sea&&p.y<14&&boats&&boats.some(s=>{const x=p.x-s.m.position.x
 let crashes=null;
 function surf(dt){if(!crashes){const d=SWELL[0],L=capeCoast().filter(q=>Math.hypot(q.x-20,q.z)<330);crashes=[];let last=-99;for(const q of L){const face=-(q.nx*d.x+q.nz*d.z);if(face<.12||q.t-last<12+spin(Math.round(q.t),3)*11)continue;last=q.t;crashes.push({x:q.x+q.nx*17,z:q.z+q.nz*17,nx:q.nx,nz:q.nz,k:.55+.6*face})}for(const [x,z,r] of STACKS){if(r<4.5)continue;const l=Math.hypot(d.x,d.z);crashes.push({x:x-d.x/l*r*1.2,z:z-d.z/l*r*1.2,nx:-d.x/l,nz:-d.z/l,k:.8})}for(const q of crashes)q.h=0,q.wait=Math.random()*3}
  const t=clock3.value;for(const q of crashes){const h=seaAt(q.x,q.z,t);q.wait-=dt;if(h<q.h&&q.h>1.1&&q.wait<0){q.wait=2.2+Math.random()*2;const far=Math.hypot(q.x-cam.position.x,q.z-cam.position.z);if(far<1300&&(far<60||tmp.set(q.x-cam.position.x,10-cam.position.y,q.z-cam.position.z).dot(cam.getWorldDirection(eyeUp))>0))crash(q,Math.min(3,(q.h-.3)*q.k),far)}q.h=h}}
-function crash(q,k,far){const n=Math.round((24+26*k)*(far>600?.45:1)*(cfg.lowFx?1.4:1)),wide=9+4*k;for(let i=0;i<n;i++){const s=rnd(1)*Math.abs(rnd(1))*wide*1.3,u=Math.random(),up=(6+14*Math.sqrt(k))*(.22+.85*u)*Math.exp(-s*s/(wide*wide*.75)),out1=.6+4.5*Math.random()*(1.2-u);emit(4.4,q.x-q.nz*s-q.nx*2,.4+Math.random()*3,q.z+q.nx*s-q.nz*2,q.nx*out1-q.nz*s*.32,up,q.nz*out1+q.nx*s*.32,(.6+1.1*Math.random()+1.2*(1-u))*(1+.16*k),.9+up*.118,1.2)}
- // finer spray that the wind carries on over the edge
- for(let i=0;i<4+k*2;i++)emit(4.4,q.x-q.nz*rnd(wide),2+Math.random()*(4+7*k),q.z+q.nx*rnd(wide),3+rnd(2),5+Math.random()*6*Math.sqrt(k),rnd(2),2.6+k*.9,2.6,1.5);if(far<480)play('surf',q,Math.min(1.5,.4+k*.38),85,.72+Math.random()*.35,.7)}
+function crash(q,k,far){const n=Math.round((30+27*k)*(far>600?.5:1)*(cfg.lowFx?1.4:1)),wide=9+4*k,put=(s,y,out1,up,size)=>emit(4.4,q.x-q.nz*s-q.nx*2,y,q.z+q.nx*s-q.nz*2,q.nx*out1-q.nz*s*.30+rnd(1.2),up,q.nz*out1+q.nx*s*.30+rnd(1.2),size,.35+(up+Math.sqrt(up*up+19.6*y))/9.2,.85);
+ // the burst goes up in the middle and lower at the sides; every clump falls all the way back into the water
+ for(let i=0;i<n;i++){const s=rnd(1)*Math.abs(rnd(1))*wide*1.3,u=Math.random(),up=(5.5+12.5*Math.sqrt(k))*(.18+.85*u)*Math.exp(-s*s/(wide*wide*.75));put(s,.4+Math.random()*2.5,.8+5*Math.random()*(1.25-u),up,(1.0+1.3*Math.random()+.7*(1-u))*(1+.12*k))}
+ // smaller drops thrown higher and further
+ for(let i=0;i<n*.4;i++){const s=rnd(wide*.8);put(s,1+Math.random()*2,2+6*Math.random(),(7+14*Math.sqrt(k))*(.45+.6*Math.random())*Math.exp(-s*s/(wide*wide)),.7+.6*Math.random())}
+ if(far<480)play('surf',q,Math.min(1.5,.4+k*.38),85,.72+Math.random()*.35,.7)}
 // ---------- brickwork ----------
 // The tower and the keeper's house are built from about six thousand pieces of wall. Every piece of the tower belongs to one lump of the physics and moves with it.
 // Knocked loose, a piece falls by itself, bounces down the cliff, sinks in the sea or comes to rest on the heap.
