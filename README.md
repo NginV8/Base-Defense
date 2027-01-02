@@ -53,6 +53,8 @@ Six facades, each computed in the browser as one tile of 19 by 20 m with its own
 ## Landscape
 The farmland around the skyscraper city is generated, not a photo: the land is cut in two again and again, first by country roads and then by field borders. Every field is its own surface with exact edges. A shader draws its rows, mowing lines, dry and green streaks, machine tracks, the strip along the edge with turning loops, and a border of ditch, track or rough grass. Whole parcels are wooded, and farms and rows of trees stand along the roads.
 
+Trees are textured with four photos of leaves and four of bark, built into `index.html`. Every tree gets one of each and keeps it when it falls. Two shifted copies of the photo melt into each other so that no repeat shows, the grooves of the bark always run along the trunk, and the outline of a crown is cut out leaf by leaf.
+
 A mountain range closes off the north: dark rock with snow above about 900 m and in the hollows, peaks up to about 2000 m. Spurs and foothills reach into the farmland, but stay more than 4.7 km from the skyscraper, outside the area where planes can fly (4.5 km). Its shadows and hollows are worked out once at start-up, and the haze lies low so the peaks stand clear. The foothills carry conifer and broadleaf woods, loose trees, shrubs and dry meadows, thinning out towards the rock.
 
 ## Canyon bridge map
