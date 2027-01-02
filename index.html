@@ -418,7 +418,7 @@ function rodStep(w,c,sweep){const N=w.nodes;c.vy-=G*DT;c.x+=c.vx*DT;c.y+=c.vy*DT
  if(w.tick%3)return;
  for(const b of c.near){if(b.dead)continue;const p=N[b.a],q=N[b.b],H=nearest(c.x-c.ux*h,c.y-c.uy*h,c.z-c.uz*h,c.ux*c.L,c.uy*c.L,c.uz*c.L,p.x,p.y,p.z,q.x-p.x,q.y-p.y,q.z-p.z),min=(c.r+thick(b))*.94,d=H.d;if(d>=min||d<1e-4)continue;
   const nx=H.x/d,ny=H.y/d,nz=H.z/d,o=(H.s-.5)*c.L,t=H.t,s=1-t,ip=p.fixed?0:s/p.m,iq=q.fixed?0:t/q.m,rx=spX(c,o)-p.vx*s-q.vx*t,ry=spY(c,o)-p.vy*s-q.vy*t,rz=spZ(c,o)-p.vz*s-q.vz*t,vn=rx*nx+ry*ny+rz*nz,K=lever(c,o,nx,ny,nz)+ip*s+iq*t,pen=min-d;c.touch=true;
-  if(vn<pen*2){const need=MAT[b.mat].hit*b.s*b.hp;let j=((vn<-2?-1.1:-1)*vn+Math.min(1.5,pen*2))/K;const breaks=j>need;if(breaks)j=need;if(j>MAT[b.mat].hit*b.s*.12)b.hp-=j/(MAT[b.mat].hit*b.s);
+  if(vn<pen*2){const hit=MAT[b.mat].hit*b.s*(1+14*(b.hard||0)),need=hit*b.hp;let j=((vn<-2?-1.1:-1)*vn+Math.min(1.5,pen*2))/K;const breaks=j>need;if(breaks)j=need;if(j>hit*.12)b.hp-=j/hit;
    let jx=j*nx,jy=j*ny,jz=j*nz;const tx=rx-vn*nx,ty=ry-vn*ny,tz=rz-vn*nz,tv=Math.sqrt(tx*tx+ty*ty+tz*tz);if(tv>.05){const f=Math.min(.4*j,tv/K*.5)/tv;jx-=tx*f;jy-=ty*f;jz-=tz*f}
    push2(c,o,jx,jy,jz);p.vx-=jx*ip;p.vy-=jy*ip;p.vz-=jz*ip;q.vx-=jx*iq;q.vy-=jy*iq;q.vz-=jz*iq;if(vn<-6)thud(w,c,-vn);if(breaks||b.hp<=.01){snap(w,b);continue}}
   const k=Math.min(.35,pen*.5);c.x+=nx*k;c.y+=ny*k;c.z+=nz*k}}
@@ -443,27 +443,38 @@ function press2(w){const N=w.nodes;for(const [a,b] of w.pairs){if(a.dead||b.dead
   const nx=H.x/d,ny=H.y/d,nz=H.z/d,s=1-H.s,t=H.s,u=1-H.t,v=H.t,ip=p.fixed?0:s/p.m,iq=q.fixed?0:t/q.m,ir=r.fixed?0:u/r.m,ie=e.fixed?0:v/e.m,K=ip*s+iq*t+ir*u+ie*v;if(!K)continue;
   const rx=p.vx*s+q.vx*t-r.vx*u-e.vx*v,ry=p.vy*s+q.vy*t-r.vy*u-e.vy*v,rz=p.vz*s+q.vz*t-r.vz*u-e.vz*v,vn=rx*nx+ry*ny+rz*nz,pen=min-d,want=-vn+Math.min(2,pen*4);if(want<=0)continue;
   // each member can only take so much before it breaks; the weaker one gives way first
-  const na=MAT[a.mat].hit*a.s*a.hp,nb=MAT[b.mat].hit*b.s*b.hp;let j=want/K;const top=Math.min(na,nb),breaks=j>top;if(breaks)j=top;for(const m of [a,b]){const cap=MAT[m.mat].hit*m.s;if(j>cap*.3)m.hp-=j/cap*.6}
+  const ha=1+14*(a.hard||0),hb=1+14*(b.hard||0),na=MAT[a.mat].hit*a.s*a.hp*ha,nb=MAT[b.mat].hit*b.s*b.hp*hb;let j=want/K;const top=Math.min(na,nb),breaks=j>top;if(breaks)j=top;for(const m of [a,b]){const cap=MAT[m.mat].hit*m.s*(1+14*(m.hard||0));if(j>cap*.3)m.hp-=j/cap*.6}
   let jx=j*nx,jy=j*ny,jz=j*nz;const tx=rx-vn*nx,ty=ry-vn*ny,tz=rz-vn*nz,tv=Math.sqrt(tx*tx+ty*ty+tz*tz);if(tv>.05){const f=Math.min(.45*j,tv/K*.5)/tv;jx-=tx*f;jy-=ty*f;jz-=tz*f}
   p.vx+=jx*ip;p.vy+=jy*ip;p.vz+=jz*ip;q.vx+=jx*iq;q.vy+=jy*iq;q.vz+=jz*iq;r.vx-=jx*ir;r.vy-=jy*ir;r.vz-=jz*ir;e.vx-=jx*ie;e.vy-=jy*ie;e.vz-=jz*ie;
   if(vn<-7&&w.hits.length<20)w.hits.push({x:p.x*s+q.x*t,y:p.y*s+q.y*t,z:p.z*s+q.z*t,v:-vn,k:1.6});if(a.hp<=.01||breaks&&na<=nb)snap(w,a);if(b.hp<=.01||breaks&&nb<na)snap(w,b)}}
-// Once the tower leans so far that its weight hangs beyond its base, nothing can hold it any more. If it still gets stuck halfway, the overloaded columns at the kink give way, then the ones above, until it is down.
-function giveWay(w){const N=w.nodes,c=N[w.core];if(c.sx===undefined)return;const ox=c.x-c.sx,oz=c.z-c.sz,off=Math.hypot(ox,oz);if(!w.tip){if(off>24||c.y0-c.y>12){w.tip={t:0,y:0,n:0};w.awake=Math.max(w.awake,8)}else return}
- const T=w.tip;if(T.end)return;let high=0;for(const n of N)if(n.y>90&&!n.fixed)high++;if(high<9){T.end=true;return}
- w.awake=Math.max(w.awake,2);let v=0,k=0;for(const n of N)if(n.y>90){v+=Math.sqrt(n.vx*n.vx+n.vy*n.vy+n.vz*n.vz);k++}v/=k;if(v>7){T.t=0;return}T.t+=DT*10;if(T.t<(T.n?.45:1.1))return;T.t=0;T.n++;
- // the kink: the height where most members are broken or bent; each time it holds again, a place further up fails as well
- const alive=w.beams.filter(b=>!b.dead&&!b.ghost),mid=b=>[(N[b.a].x+N[b.b].x)/2,(N[b.a].y+N[b.b].y)/2,(N[b.a].z+N[b.b].z)/2],bins=new Map();for(const b of w.beams){if(b.ghost)continue;const y=(N[b.a].y0+N[b.b].y0)/2,i=Math.floor(y/26);bins.set(i,(bins.get(i)||0)+(b.dead?1:Math.min(1,b.plastic*12)))}let i=0,m=-1;for(const [q,n] of bins)if(n>m){m=n;i=q}i+=Math.floor((T.n-1)/2)*(T.n%4<2?1:3);const top=Math.floor(c.y0/26);i=i%Math.max(1,top);
- const L=alive.filter(b=>Math.floor((N[b.a].y0+N[b.b].y0)/2/26)===i).map(b=>{const p=mid(b);return[b,(p[0]-c.sx)*ox/off+(p[2]-c.sz)*oz/off+Math.random()*9]}).sort((a,b)=>b[1]-a[1]),n=Math.ceil(L.length*Math.min(.9,.45+.08*T.n));for(let q=0;q<n;q++){const b=L[q][0];if(N[b.a].fixed&&N[b.b].fixed)continue;q%3===2?b.g=Math.min(b.g||1,.12):snap(w,b)}for(const b of alive)b.g=Math.min(b.g||1,(b.g||1)*.9)}
+// Where weapons themselves (not falling pieces) have broken the tower: per level, how many members. cut: the lowest level with a real hole in it.
+// Everything below a hole near the top is carrying less than it was built for, so it catches the wreckage. The lower the hole, the heavier what comes down, and from halfway the floors cannot hold it any more.
+function wound(w,b){if(!w.grid||b.ghost||b.hole)return;b.hole=true;const a=w.holes||(w.holes=Array(22).fill(0));a[Math.min(20,Math.max(0,Math.floor((w.nodes[b.a].y0+w.nodes[b.b].y0)/40+.01)))]++;let c=0;while(c<20&&a[c]+a[c+1]<12)c++;if(c===w.cut)return;w.cut=c;
+ const t=Math.max(0,Math.min(1,(c*20-200)/100)),k=c>=20?1:t*t*(3-2*t);for(const m of w.beams)m.hard=Math.max(w.nodes[m.a].y0,w.nodes[m.b].y0)<=c*20+1?k:0}
+// How the tower stands, level by level (20 of them, 20 m each). held: the highest level up to which everything is still in its place.
+// over: the levels above that which are still up in the air, how far their top has moved sideways and down, and in which direction
+function stance(w){const c=w.stand;if(c&&w.tick-c.tick<20&&w.tick>=c.tick)return c;const N=w.nodes,o={tick:w.tick,held:0,over:0,off:0,drop:0,x:1,z:0,top:0};
+ for(let j=1;j<=20;j++){let k=0;for(let i=0;i<9;i++){const q=N[j*9+i];if(Math.abs(q.y-q.y0)<9&&(q.x-q.x0)*(q.x-q.x0)+(q.z-q.z0)*(q.z-q.z0)<324)k++}if(k<5)break;o.held=j}
+ let top=o.held*20;for(let j=o.held+1;j<=20;j++){let k=0,x=0,y=0,z=0;for(let i=0;i<9;i++){const q=N[j*9+i];if(q.y>o.held*20+12&&q.y>j*20*.45){k++;x+=q.x-q.x0;y+=q.y0-q.y;z+=q.z-q.z0}}if(k<5)continue;o.over++;const l=Math.hypot(x/k,z/k);if(l>=o.off){o.off=l;o.x=x/k/(l||1);o.z=z/k/(l||1)}o.drop=Math.max(o.drop,y/k);top=Math.max(top,j*20-y/k)}
+ o.top=top;return w.stand=o}
+// A part that leans so far that its weight hangs beyond what carries it cannot stay up. If it gets stuck halfway, the overloaded columns at the kink give way, then the ones above, until that part is down.
+// What still stands straight below the kink is left alone: losing the top does not bring down the rest.
+function giveWay(w){const S=stance(w),N=w.nodes;if(w.tip&&w.tip.end&&S.held<w.tip.held-1)w.tip=null;if(!w.tip){if(S.over>2&&(S.off>24||S.drop>12)){w.tip={t:0,y:0,n:0,held:S.held};w.awake=Math.max(w.awake,8)}else return}
+ const T=w.tip;if(T.end)return;T.held=Math.min(T.held,S.held);const foot=S.held*20,low=Math.max(90,foot+18);let high=0;for(const n of N)if(n.y>low&&!n.fixed&&(n.y0>foot+1))high++;if(high<9){T.end=true;T.held=S.held;return}
+ w.awake=Math.max(w.awake,2);let v=0,k=0;for(const n of N)if(n.y>low&&n.y0>foot+1){v+=Math.sqrt(n.vx*n.vx+n.vy*n.vy+n.vz*n.vz);k++}v/=k;if(v>7){T.t=0;return}T.t+=DT*10;if(T.t<(T.n?.45:1.1))return;T.t=0;T.n++;
+ // the kink: the height where most members are broken or bent, never below what still stands; each time it holds again, a place further up fails as well
+ const level=b=>Math.floor((N[b.a].y0+N[b.b].y0)/2/26),from=Math.floor((foot+4)/26),alive=w.beams.filter(b=>!b.dead&&!b.ghost&&Math.max(N[b.a].y0,N[b.b].y0)>foot+1),bins=new Map();for(const b of w.beams){if(b.ghost||level(b)<from)continue;const i=level(b);bins.set(i,(bins.get(i)||0)+(b.dead?1:Math.min(1,b.plastic*12)))}let i=from,m=-1;for(const [q,n] of bins)if(n>m){m=n;i=q}i+=Math.floor((T.n-1)/2)*(T.n%4<2?1:3);i=from+(i-from)%Math.max(1,16-from);
+ const L=alive.filter(b=>level(b)===i).map(b=>{const p=N[b.a],q=N[b.b];return[b,(p.x+q.x)/2*S.x+(p.z+q.z)/2*S.z+Math.random()*9]}).sort((a,b)=>b[1]-a[1]),n=Math.ceil(L.length*Math.min(.9,.45+.08*T.n));for(let q=0;q<n;q++){const b=L[q][0];if(N[b.a].fixed&&N[b.b].fixed)continue;q%3===2?b.g=Math.min(b.g||1,.12):snap(w,b)}for(const b of alive)b.g=Math.min(b.g||1,(b.g||1)*.9)}
 function step(w,calm){
- const N=w.nodes,sweep=w.tick++%10===0;if(sweep&&!calm&&w.grid&&!w.lean){const c=N[w.core];if(c.sx!==undefined&&(Math.hypot(c.x-c.sx,c.z-c.sz)>30||c.y0-c.y>22))w.lean=true}w.age=(w.age||0)+DT;if(sweep&&!calm&&w.grid&&w.torn)giveWay(w);const tip=w.tip&&!w.tip.end;w.rest=w.age>35&&!tip?Math.max(.96,1-(w.age-35)*.002):1;
- if(sweep&&w.lean){for(const b of w.beams){if(b.dead)continue;const p=N[b.a],q=N[b.b],a=p.jolt||0,c=q.jolt||0,m=Math.max(a,c);if(!m)continue;b.g=Math.min(b.g||1,1-.94*Math.min(1,m));if(a<m*.87)p.jolt=m*.87;if(c<m*.87)q.jolt=m*.87}for(const n of N)if(n.jolt)n.jolt=n.jolt<.12?0:n.jolt*.8}
+ const N=w.nodes,sweep=w.tick++%10===0;if(sweep&&!calm&&w.grid&&!w.lean&&w.torn){const S=stance(w);if(S.over>6&&(S.off>30||S.drop>22))w.lean=true}w.age=(w.age||0)+DT;if(sweep&&!calm&&w.grid&&w.torn)giveWay(w);const tip=w.tip&&!w.tip.end;w.rest=w.age>35&&!tip?Math.max(.96,1-(w.age-35)*.002):1;
+ if(sweep&&w.lean){for(const b of w.beams){if(b.dead)continue;const p=N[b.a],q=N[b.b],a=p.jolt||0,c=q.jolt||0,m=Math.max(a,c);if(!m)continue;if(Math.max(p.y0,q.y0)<=stance(w).held*20+1)continue;b.g=Math.min(b.g||1,1-.94*Math.min(1,m));if(a<m*.87)p.jolt=m*.87;if(c<m*.87)q.jolt=m*.87}for(const n of N)if(n.jolt)n.jolt=n.jolt<.12?0:n.jolt*.8}
  for(const n of N){n.fx=0;n.fy=-G*n.m;n.fz=0}
  for(const b of w.beams){if(b.host&&b.host.dead)b.dead=true;if(b.dead)continue;
   const p=N[b.a],q=N[b.b],M=MAT[b.mat],dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,ux=dx/d,uy=dy/d,uz=dz/d;
   const k=SOFT*M.E*M.A*b.s/b.L,g=b.g||1;let F=k*(d-b.rest);
   if(!calm){
-   if(M.yield&&Math.abs(F)>M.yield*M.A*b.s*g){const extra=(Math.abs(F)-M.yield*M.A*b.s*g)/k*Math.sign(F);b.rest+=extra;b.plastic+=Math.abs(extra)/b.L;F=k*(d-b.rest)}
-   if(F>M.t*M.A*b.s||-F>M.c*M.A*b.s||M.duct&&b.plastic>(w.lean?.15:M.duct)){snap(w,b);continue}}
+   const H=1+2.5*(b.hard||0);if(M.yield&&Math.abs(F)>M.yield*M.A*b.s*g*H){const extra=(Math.abs(F)-M.yield*M.A*b.s*g*H)/k*Math.sign(F);b.rest+=extra;b.plastic+=Math.abs(extra)/b.L;F=k*(d-b.rest)}
+   if(F>M.t*M.A*b.s*H||-F>M.c*M.A*b.s*H||M.duct&&b.plastic>(w.lean&&!b.hard?.15:M.duct)){snap(w,b);continue}}
   F+=.1*Math.sqrt(k*Math.min(p.m,q.m))*((q.vx-p.vx)*ux+(q.vy-p.vy)*uy+(q.vz-p.vz)*uz);
   if(!calm&&(b.plastic>.002||p.lie&&q.lie)){const f=(p.lie&&q.lie?.06:.004)/DT*p.m*q.m/(p.m+q.m),gx=f*(q.vx-p.vx),gy=f*(q.vy-p.vy),gz=f*(q.vz-p.vz);p.fx+=gx;p.fy+=gy;p.fz+=gz;q.fx-=gx;q.fy-=gy;q.fz-=gz}
   p.fx+=F*ux;p.fy+=F*uy;p.fz+=F*uz;q.fx-=F*ux;q.fy-=F*uy;q.fz-=F*uz}
@@ -497,7 +508,7 @@ function step(w,calm){
   const need=M.hit*b.s*b.hp*(b.tough||1),breaks=j>need;j=Math.min(j,need);b.hp-=j/(M.hit*b.s*(b.tough||1));
   c.vx+=j*nx/c.m;c.vy+=j*ny/c.m;c.vz+=j*nz/c.m;
   p.vx-=j*nx*ip;p.vy-=j*ny*ip;p.vz-=j*nz*ip;q.vx-=j*nx*iq;q.vy-=j*ny*iq;q.vz-=j*nz*iq;
-  if(breaks||b.hp<=.01)snap(w,b);else{c.x+=nx*(min-d);c.y+=ny*(min-d);c.z+=nz*(min-d)}}}
+  if(breaks||b.hp<=.01){wound(w,b);snap(w,b)}else{c.x+=nx*(min-d);c.y+=ny*(min-d);c.z+=nz*(min-d)}}}
 }
 function collide(w){const B=w.balls;for(let i=0;i<B.length;i++)for(let k=i+1;k<B.length;k++){const a=B[i],b=B[k];if(a.L||b.L)continue;const x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,min=a.r+b.r,d2=x*x+y*y+z*z;if(d2>=min*min||!d2)continue;
  const d=Math.sqrt(d2),vn=((b.vx-a.vx)*x+(b.vy-a.vy)*y+(b.vz-a.vz)*z)/d;if(vn>=0)continue;const j=-1.2*vn/(1/a.m+1/b.m)/d;
@@ -505,10 +516,10 @@ function collide(w){const B=w.balls;for(let i=0;i<B.length;i++)for(let k=i+1;k<B
 const fast=(o,v)=>o.vx*o.vx+o.vy*o.vy+o.vz*o.vz>v*v;
 const moving=w=>w.nodes.some(n=>!n.fixed&&fast(n,.5))||w.balls.some(c=>!c.sleep&&fast(c,.5));
 // down: the top of the tower or the middle of the bridge has dropped far enough, or a quarter of the bridge deck lies in the canyon
-const fallen=w=>{if(w.nodes[w.core].y<w.nodes[w.core].y0-MAPS[w.map].drop)return true;if(w.grid)return false;if(!w.deck)w.deck=w.nodes.filter(n=>n.load);let n=0;for(const p of w.deck)if(p.y<p.y0-22)n++;return n>w.deck.length*.25};
+const fallen=w=>{if(w.grid)return!!w.torn&&stance(w).top<240;if(w.nodes[w.core].y<w.nodes[w.core].y0-MAPS[w.map].drop)return true;if(!w.deck)w.deck=w.nodes.filter(n=>n.load);let n=0;for(const p of w.deck)if(p.y<p.y0-22)n++;return n>w.deck.length*.25};
 // distance from a point to a beam
 const segGap=(p,q,c)=>{const x=q.x-p.x,y=q.y-p.y,z=q.z-p.z,t=Math.max(0,Math.min(1,((c.x-p.x)*x+(c.y-p.y)*y+(c.z-p.z)*z)/(x*x+y*y+z*z||1)));return Math.hypot(p.x+x*t-c.x,p.y+y*t-c.y,p.z+z*t-c.z)};
-function blast(w,c,R,k=1){if(w.wall)c=ontoWall(c,R);w.awake=8;for(const b of [...w.beams]){if(b.dead)continue;const p=w.nodes[b.a],q=w.nodes[b.b],d=w.grid?Math.hypot((p.x+q.x)/2-c.x,(p.y+q.y)/2-c.y,(p.z+q.z)/2-c.z):segGap(p,q,c);if(d<R){b.hp-=w.grid?(1-d/R)*(b.mat==='wood'?3:b.mat==='concrete'?2:1.2)*2*k*MAPS[w.map].boom/Math.sqrt(b.s):(1-d/R)*MAPS[w.map].bite*k/Math.pow(b.s,.9);if(b.hp<=0)snap(w,b)}}
+function blast(w,c,R,k=1){if(w.wall)c=ontoWall(c,R);w.awake=8;for(const b of [...w.beams]){if(b.dead)continue;const p=w.nodes[b.a],q=w.nodes[b.b],d=w.grid?Math.hypot((p.x+q.x)/2-c.x,(p.y+q.y)/2-c.y,(p.z+q.z)/2-c.z):segGap(p,q,c);if(d<R){if(w.grid&&b.hp-(1-d/R)*(b.mat==='wood'?3:b.mat==='concrete'?2:1.2)*2*k*MAPS[w.map].boom/Math.sqrt(b.s)<=0)wound(w,b);b.hp-=w.grid?(1-d/R)*(b.mat==='wood'?3:b.mat==='concrete'?2:1.2)*2*k*MAPS[w.map].boom/Math.sqrt(b.s):(1-d/R)*MAPS[w.map].bite*k/Math.pow(b.s,.9);if(b.hp<=0)snap(w,b)}}
  for(const n of w.nodes){const x=n.x-c.x,y=n.y-c.y,z=n.z-c.z,d=Math.hypot(x,y,z)||1;if(!n.fixed&&d<R*1.5){const j=k*Math.min(w.wall?2:25,60000*R/(d*d*n.m)*(w.wall?1.6:10))/d;n.vx+=x*j;n.vy+=y*j;n.vz+=z*j}}}
 // parts: [forward, right, up, radius, share of mass]
 const body=(len,span,r)=>[[.5,0,0],[.25,0,0],[0,0,0],[-.25,0,0],[-.5,0,0],[0,.25,0],[0,-.25,0],[-.05,.5,0],[-.05,-.5,0]].map(p=>[p[0]*len,p[1]*span,0,r,1/9]);
@@ -530,7 +541,7 @@ function fit(){const K=lines/1080*sharp1,LONG=LONG0*K,SHORT=Math.round(SHORT0*K)
  if(a>=1){RH=Math.min(SHORT,Math.round(LONG/a));RW=Math.round(RH*a)}else{RW=Math.min(SHORT,Math.round(LONG*a));RH=Math.round(RW/a)}gl.setSize(RW,RH,false)}
 fit();addEventListener('resize',fit);
 // narrow screens see a little more height so the scene still fits across
-const widen=a=>Math.min(1.8,Math.pow(Math.max(1,1.1/a),.6));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.shadowMap.autoUpdate=false;scene.background=new THREE.Color('#bcd3dd');scene.add(new THREE.HemisphereLight(0xc9d3f7,0x8a8078,1.0));
+const widen=a=>Math.min(1.8,Math.pow(Math.max(1,1.1/a),.6));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.shadowMap.autoUpdate=false;scene.background=new THREE.Color('#bcd3dd');const dome0=new THREE.HemisphereLight(0xc9d3f7,0x8a8078,1.0);scene.add(dome0);
 const SUN=new THREE.Vector3(-3,1.5,1.9).normalize(),clock3={value:0},GFX={uSun:{value:SUN},uSpec:{value:1},uRefl:{value:0},uShade:{value:1},uScat:{value:1},uRefr:{value:0},uTime:clock3,uEnv:{value:null},uSky:{value:null},uZone:{value:null},uRows:{value:null},uSoil:{value:null},uTown:{value:0},uAir:{value:null},uBeam:{value:1},uGorge:{value:0},uSea:{value:0},uBolt:{value:new THREE.Vector4()},uStorm:{value:0},uBox:{value:new THREE.Vector4(500,425,1024,420)},uCliff:{value:null},uStrata:{value:null},uHdr:{value:0},uPlaneMap:{value:null},uPlaneMat:{value:new THREE.Matrix4()},uPlaneK:{value:0}};
 // one air model for sky, ground, water and smoke, so the horizon always matches
 const AIR=`uniform vec3 uSun;uniform float uScat,uStorm;uniform vec4 uBolt;
@@ -2429,7 +2440,7 @@ function masonry(){const L=masonPlan(),n=L.length,A=k=>new Float32Array(n*k);MAS
  mats.forEach((m,k)=>{const gg=new THREE.BufferGeometry();for(const a of ['position','normal','uv'])gg.setAttribute(a,g.attributes[a]);gg.setIndex(g.index);if(k===0)gg.setAttribute('iuv',new THREE.InstancedBufferAttribute(uv.slice(0,slots[0]*4),4));const o=new THREE.InstancedMesh(gg,m,slots[k]);o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);MAS.mesh.push(o)});
  L.forEach((b,i)=>MAS.mesh[b.kind].setColorAt(MAS.slot[i],col.setRGB(...b.col)))}
 // everything back in its place, for a new round
-function rebuild(){if(!MAS)masonry();const S=MAS,M=new THREE.Matrix4(),e=M.elements;PILE.h.fill(0);S.loose=[];S.busy=false;S.home=true;S.nq=new Float32Array(w.nodes.length*4);S.om=new Float32Array(w.nodes.length*3);S.near=w.nodes.map(()=>[]);for(let i=0;i<w.nodes.length;i++)S.nq[i*4+3]=1;
+function rebuild(){if(!MAS)masonry();homeMap();const S=MAS,M=new THREE.Matrix4(),e=M.elements;PILE.h.fill(0);S.loose=[];S.busy=false;S.home=true;S.nq=new Float32Array(w.nodes.length*4);S.om=new Float32Array(w.nodes.length*3);S.near=w.nodes.map(()=>[]);for(let i=0;i<w.nodes.length;i++)S.nq[i*4+3]=1;
  for(const b of w.beams)if(!b.brace||b.b===w.core){const p=w.nodes[b.a],q=w.nodes[b.b],d=[q.x0-p.x0,q.y0-p.y0,q.z0-p.z0];if(b.b!==w.core)S.near[b.a].push([b,b.b,...d]);S.near[b.b].push([b,b.a,-d[0],-d[1],-d[2]])}
  S.byNode=w.nodes.map(()=>[]);S.L.forEach((b,i)=>{S.state[i]=0;S.slow[i]=0;S.node[i]=b.node;const N=b.node<0?{x0:0,y0:0,z0:0}:w.nodes[b.node];if(b.node>=0)S.byNode[b.node].push(i);S.off.set([b.x-N.x0,b.y-N.y0,b.z-N.z0],i*3);S.at.set([b.x,b.y,b.z],i*3);S.q.set([b.q.x,b.q.y,b.q.z,b.q.w],i*4);M.compose(new THREE.Vector3(),b.q,new THREE.Vector3(b.sx,b.sy,b.sz));S.base.set([e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10]],i*9);S.v.fill(0,i*3,i*3+3);e[12]=b.x;e[13]=b.y;e[14]=b.z;M.toArray(S.mesh[b.kind].instanceMatrix.array,S.slot[i]*16)});
  for(const o of S.mesh){o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true}S.dirty=true;S.last=-1;lantern();LAMP.broken=false;LAMP.glass.visible=LAMP.bulb.visible=true}
@@ -2459,14 +2470,30 @@ function dropPieces(dt){const S=MAS;let n=0,splash=0,tick=0;for(const i of S.loo
 // once per frame
 function wallStep(dt){if(!masonHas())return;const S=MAS;sail();surf(dt);lampStep(dt);if(dt<=0&&!S.dirty)return;let moved=S.dirty;
  if(w.splits.length){let k=0;for(const c of w.splits.splice(0)){if(k++<3)play('split',c,.75+.3*Math.min(2,c.s),130,.75+Math.random()*.4,.05);let m=0;for(const n of [c.a,c.b])for(const i of [...S.byNode[n]]){const o=i*3,d=Math.hypot(S.at[o]-c.x,S.at[o+1]-c.y,S.at[o+2]-c.z);if(d<1.5&&Math.random()<.5&&m++<4)loosen(i,rnd(2.5),rnd(2),rnd(2.5))}if(k<16)for(let j=0;j<2;j++)emit(DUST,c.x+rnd(1.5),c.y+rnd(1.5),c.z+rnd(1.5),rnd(2.5),rnd(1.5),rnd(2.5),2.3,3.2,2.1)}S.busy=true}
- if(w.awake>0||S.dirty){turnLumps(dt);const fall=w.torn;if(fall)for(const n of w.nodes){const B=S.byNode[n.i];if(!B.length){n.jar=0;continue}const j=n.jar||0;n.jar=0;if(j>4.5){const p=Math.min(1,(j-4)/17),sp=Math.min(9,j*.28);let m=0;for(const i of [...B])if(Math.random()<p){loosen(i,rnd(sp),Math.random()*sp*.55,rnd(sp));m++}if(m>3)for(let q=0;q<Math.min(5,2+m/5);q++)emit(DUST,n.x+rnd(3),n.y+rnd(2),n.z+rnd(3),rnd(5),1+rnd(2),rnd(5),4.2,4.5,2.4);knockHome(n,j)}
+ if(w.awake>0||S.dirty){turnLumps(dt);const fall=w.torn;if(fall)for(const n of w.nodes){const B=S.byNode[n.i];if(!B.length){n.jar=0;continue}const j=n.jar||0;n.jar=0;if(j>4.5){const p=Math.min(1,(j-4)/17),sp=Math.min(9,j*.28);let m=0;for(const i of [...B])if(Math.random()<p){loosen(i,rnd(sp),Math.random()*sp*.55,rnd(sp));m++}if(m>3)for(let q=0;q<Math.min(5,2+m/5);q++)emit(DUST,n.x+rnd(3),n.y+rnd(2),n.z+rnd(3),rnd(5),1+rnd(2),rnd(5),4.2,4.5,2.4)}
    else if(!n.fixed&&dt>0&&Math.random()<dt*2.2&&Math.hypot(n.vx,n.vy,n.vz)>6){const i=B[Math.random()*B.length|0];loosen(i,rnd(2),rnd(1.5),rnd(2));if(Math.random()<.5)emit(DUST,n.x,n.y,n.z,n.vx*.4,n.vy*.4,n.vz*.4,2.6,3,2.2)}}
   placeLumps();moved=true;S.dirty=false}
- if(S.check){S.check=false;propHome()}
+ homeStep(dt);if(S.check){S.check=false;propHome()}
  if(S.loose.length&&dt>0){dropPieces(dt);moved=true}else S.busy=false;if(S.busy)w.busy=true;
  if(moved)for(const o of S.mesh)o.instanceMatrix.needsUpdate=true}
-// a falling lump that lands on the keeper's house smashes it
-function knockHome(n,v){const [a,b]=homeSpot(n.x,n.z);if(Math.abs(a)<HOME.w/2+3&&Math.abs(b)<HOME.d/2+3&&n.y<YARD+12)breach({x:n.x,y:n.y-1,z:n.z},2.5+Math.min(4,v*.16),.5)}
+// ---------- the keeper's house and the white fence against everything that moves ----------
+// Every piece of them is a real obstacle for lumps of the tower, loose bricks and plane wreckage, from above and from the side.
+// A piece takes so much push (in kg m/s) before it comes loose, and weaker knocks add up. What hits it loses just as much push.
+const HITS={cells:null,hurt:null,box:null,C:2.5},HOLDS=[6500,1000,2600],hitP={x:0,y:0,z:0,vx:0,vy:0,vz:0,m:0};
+function homeMap(){const S=MAS,H=HITS;if(!H.cells){H.cells=new Map();H.box=[1e9,-1e9,1e9,-1e9,-1e9];for(let i=0;i<S.n;i++){if(S.L[i].node>=0)continue;const b=S.L[i],X=Math.floor(b.x/H.C),Z=Math.floor(b.z/H.C),k=X*4096+Z,l=H.cells.get(k);l?l.push(i):H.cells.set(k,[i]);H.box=[Math.min(H.box[0],b.x),Math.max(H.box[1],b.x),Math.min(H.box[2],b.z),Math.max(H.box[3],b.z),Math.max(H.box[4],b.y)]}}H.hurt=new Float32Array(S.n);H.n=0}
+// body c with radius r; true if it touched something
+function knockOn(c,r,dt){const S=MAS,H=HITS,B=H.box,R1=r+.62;if(c.y>B[4]+R1||c.x<B[0]-R1||c.x>B[1]+R1||c.z<B[2]-R1||c.z>B[3]+R1)return false;let hit=false;const x0=Math.floor((c.x-R1)/H.C),x1=Math.floor((c.x+R1)/H.C),z0=Math.floor((c.z-R1)/H.C),z1=Math.floor((c.z+R1)/H.C);
+ for(let X=x0;X<=x1;X++)for(let Z=z0;Z<=z1;Z++){const l=H.cells.get(X*4096+Z);if(l)for(const i of l){if(S.state[i])continue;const o=i*3;let nx=c.x-S.at[o],ny=c.y-S.at[o+1],nz=c.z-S.at[o+2];const d2=nx*nx+ny*ny+nz*nz;if(d2>R1*R1)continue;const d=Math.sqrt(d2)||.1;nx/=d;ny/=d;nz/=d;hit=true;
+  const need=HOLDS[S.kind[i]]*Math.min(1,.25+S.size[i]*3.2),v=Math.hypot(c.vx,c.vy,c.vz),vn=c.vx*nx+c.vy*ny+c.vz*nz,push=Math.max(-vn,v*.35)*c.m;H.hurt[i]+=push*(v>2?1:.1)/need+dt*c.m*4/need;
+  if(H.hurt[i]>=1){const k=Math.min(.55,c.m/(c.m+900)*.7),s=Math.max(.15,1-need/(push+need));loosen(i,c.vx*k-nx*1.5+rnd(1.6),c.vy*k*.7+rnd(1),c.vz*k-nz*1.5+rnd(1.6),1+Math.min(2,v*.08));S.check=true;H.n++;c.vx*=s;c.vy*=s;c.vz*=s;
+   if(H.n<14){const p={x:S.at[o],y:S.at[o+1],z:S.at[o+2]};emit(DUST,p.x,p.y,p.z,c.vx*.15+rnd(2.5),1+rnd(1.5),c.vz*.15+rnd(2.5),2.6,2.8,2);if(S.kind[i]===1&&S.L[i].col[2]>S.L[i].col[0])play('glass',p,.5,80,1.25,.1);else play(v*c.m>6e4?'brickhit':'split',p,Math.min(1.3,.35+v*c.m/1.2e5),130,.9+Math.random()*.25,.09)}}
+  else if(vn<0){const q=vn<-2?1.25:1;c.vx-=q*vn*nx;c.vy-=q*vn*ny;c.vz-=q*vn*nz;c.vx*=.96;c.vz*=.96;const e=Math.min(.3,R1-d);c.x+=nx*e;c.y+=ny*e;c.z+=nz*e}}}
+ return hit}
+function homeStep(dt){const S=MAS,N=w.nodes,H=HITS;if(!H.hurt||dt<=0)return;H.n=0;
+ if(w.torn)for(const n of N){if(n.fixed||Math.abs(n.x-n.x0)+Math.abs(n.y-n.y0)+Math.abs(n.z-n.z0)<2)continue;const v=Math.hypot(n.vx,n.vy,n.vz);if(v<.4)continue;if(knockOn(n,S.byNode[n.i].length>3?2.5:1.7,dt)&&H.n&&v>5)jar(w,n,Math.min(9,v*.35))}
+ for(const c of w.balls){if(c.sleep)continue;knockOn(c,Math.max(.5,c.r),dt)}
+ for(const i of S.loose){if(S.state[i]!==1||S.node[i]<0)continue;const o=i*3,b=S.L[i],c=hitP;c.x=S.at[o];c.y=S.at[o+1];c.z=S.at[o+2];c.vx=S.v[o];c.vy=S.v[o+1];c.vz=S.v[o+2];c.m=b.sx*b.sy*b.sz*1800;if(knockOn(c,S.size[i]+.1,dt)){S.at[o]=c.x;S.at[o+1]=c.y;S.at[o+2]=c.z;S.v[o]=c.vx;S.v[o+1]=c.vy;S.v[o+2]=c.vz}}
+ if(H.n){S.busy=true;w.awake=Math.max(w.awake,1)}}
 const homeHit=p=>{if(!masonHas()||!MAS.home||p.y>YARD+9)return false;const [a,b]=homeSpot(p.x,p.z);return Math.abs(a)<HOME.w/2+.3&&Math.abs(b)<HOME.d/2+.3&&p.y<YARD+4+3.2*(1-Math.abs(b)/(HOME.d/2))};
 // ---------- the lantern on top ----------
 const LAMP={all:null,glass:null,bulb:null,rays:null,broken:false};
@@ -2606,10 +2633,10 @@ vec3 gd(vec3 c){return c*c*16.;}vec3 ge(vec3 c){return sqrt(clamp(c*.0625,0.,1.)
   // average brightness, which follows slowly like an eye; stored over two channels to keep it smooth
   meter:make(u({was:{value:null},k:{value:1}}),`uniform sampler2D map,was;uniform float k;void main(){float s=0.;for(int i=0;i<8;i++)for(int j=0;j<8;j++){vec3 c=min(dec(texture2D(map,(vec2(float(i),float(j))+.5)/8.)),vec3(1.4));s+=dot(c,vec3(.25,.62,.13));}s/=64.;
    vec2 o=texture2D(was,vec2(.5)).rg;float v=clamp(mix(o.r+o.g/255.,s,k),0.,.999)*255.;gl_FragColor=vec4(floor(v)/255.,fract(v),0.,1.);}`),
-  last:make(u({glow:{value:null},lut:{value:lutTex},eye:{value:null},glowK:{value:.6},ev:{value:1},autoK:{value:1},mixK:{value:1},seed:{value:0}}),`uniform sampler2D map,glow,lut,eye;uniform float glowK,ev,autoK,mixK,seed;
+  last:make(u({glow:{value:null},lut:{value:lutTex},eye:{value:null},glowK:{value:.6},ev:{value:1},autoK:{value:1},mixK:{value:1},seed:{value:0},uStorm:GFX.uStorm}),`uniform sampler2D map,glow,lut,eye;uniform float glowK,ev,autoK,mixK,seed,uStorm;
    vec3 table(vec3 c){float b=c.b*31.,s=floor(min(b,30.)),y=(c.g*31.+.5)/32.,x=(c.r*31.+.5)/1024.;return mix(texture2D(lut,vec2(x+s/32.,y)).rgb,texture2D(lut,vec2(x+(s+1.)/32.,y)).rgb,b-s);}
    void main(){vec3 c=dec(texture2D(map,u));if(glowK>0.){vec3 g=gd(texture2D(glow,keep(u)).rgb)*glowK;c+=g*(1.-.8*clamp(max(c.r,max(c.g,c.b)),0.,1.));} // light spills around bright things, it does not wash them out
-    vec2 e=texture2D(eye,vec2(.5)).rg;float a=clamp(pow(.60/max(e.r+e.g/255.,.05),.6),.88,1.32);c*=ev*mix(1.,a,autoK);
+    vec2 e=texture2D(eye,vec2(.5)).rg;float a=clamp(pow(.60/max(e.r+e.g/255.,.05),.6),.88,1.32);c*=ev*mix(1.,a,autoK)*(1.-.27*uStorm);
     // straight up to .72, then an even bend that reaches white far above it; colours keep their hue, and only very bright ones turn white, like on film
     float m=max(c.r,max(c.g,c.b));if(m>.72){vec3 r=mix(c,.72+.28*(1.-exp(-(c-.72)/.28*1.25)),step(.72,c));c=mix(c*(.72+.28*(1.-exp(-(m-.72)/.28*1.25)))/m,r,clamp(.25+(m-1.2)*.35,.25,1.));}
     c=clamp(c,0.,1.);c=mix(c,table(c),mixK);
@@ -2660,12 +2687,12 @@ let paused=false,menuOpen=false;
 const say=t=>$('msg').textContent=t,bot=side=>GAME.mode===(side==='def'?'attack':'defend');
 function remove(a){a.forEach(m=>scene.remove(m))}
 function reset(preview){heapClear();pitClear();boltOff();quiet0();letGo();dismiss();shown='';frameNo=0;probeIn=3;if(plane)plane=null;clearFX();cine=null;if(leaving){scene.remove(leaving.m);leaving=null}const key=GAME.map,M=MAPS[key];debris.forEach(d=>scene.remove(d.m));debris=[];if(w){remove(rods);remove(balls);remove(shots);craft&&scene.remove(craft)}
- {const T=key==='tower',Lh=key==='light'?1:0;sun.color.set(Lh?0xeef1f4:0xffd7a8);sun.intensity=Lh?.82:1.55;GFX.uTown.value=T?1:0;GFX.uGorge.value=key==='bridge'?1:0;GFX.uSea.value=Lh;if(GFX.uStorm.value!==Lh){GFX.uStorm.value=Lh;skyBaked=false}T?GFX.uBox.value.set(500,425,1024,420):GFX.uBox.value.set(1900,420,4096,640);airDue=2;towerTop=-1}w=world(key);left={...cfg.arms[key]};if(bot('atk')&&cfg.botPick==='random'){const K=Object.keys(left);for(const k of K)left[k]=0;for(;;){const F=K.filter(k=>carried(left)+slots(k)<=TOTAL);if(!F.length)break;left[F[Math.random()*F.length|0]]++}}plane=craft=null;shots=[];balls=[];
+ {const T=key==='tower',Lh=key==='light'?1:0;sun.color.set(Lh?0xeef1f4:0xffd7a8);sun.intensity=Lh?.34:1.55;dome0.intensity=Lh?1.04:1;dome0.color.set(Lh?0xccd3df:0xc9d3f7);dome0.groundColor.set(Lh?0x868a8c:0x8a8078);GFX.uTown.value=T?1:0;GFX.uGorge.value=key==='bridge'?1:0;GFX.uSea.value=Lh;if(GFX.uStorm.value!==Lh){GFX.uStorm.value=Lh;skyBaked=false}T?GFX.uBox.value.set(500,425,1024,420):GFX.uBox.value.set(1900,420,4096,640);airDue=2;towerTop=-1}w=world(key);left={...cfg.arms[key]};if(bot('atk')&&cfg.botPick==='random'){const K=Object.keys(left);for(const k of K)left[k]=0;for(;;){const F=K.filter(k=>carried(left)+slots(k)<=TOTAL);if(!F.length)break;left[F[Math.random()*F.length|0]]++}}plane=craft=null;shots=[];balls=[];
  rods=[key==='tower'?MATS.steel:MATS.worn||(MATS.worn=pbr('oldsteel',{paint:true,metric:.2,rough:1,metal:1,was:[.38,.25],color:'#9b938b'})),broken].map(mt=>{const m=new THREE.InstancedMesh(GEO.steel,mt,w.beams.length);m.castShadow=true;m.frustumCulled=false;scene.add(m);return m});buildPanels();buildScenery();gun.position.set(...MAPS[key].flak);settle0();aim.yaw=Math.PI;aim.pitch=.15;
  weigh(w);for(let i=0;i<2400;i++)step(w,true);if(preview===true){phase='menu';clock=0}else idle()}
 function idle(){phase='idle';
  if(fallen(w))return end(`The ${MAPS[w.map].noun} is down. Attacker wins.`);
- const have=Object.keys(left).filter(k=>left[k]);if(!have.length)return end('The core still stands. Defender wins.');
+ const have=Object.keys(left).filter(k=>left[k]);if(!have.length)return end(`The ${MAPS[w.map].noun} still stands. Defender wins.`);
  {const n=Object.values(left).reduce((a,b)=>a+b,0);say(`${n} attack${n>1?'s':''} left.`)}arms(have);if(jet()&&!guard&&downFor<=0)enlist()}
 function end(t){phase='over';say(t);arms([]);const b=document.createElement('button');b.textContent='Play again';b.onclick=begin;$('arms').append(b)}
 const HINT={attack:'Pick a weapon to start the attack.',defend:'Move with the stick and drag to look around. Tap the ground or a roof to place the AA gun.',two:'Defender: move the camera, then tap the ground or a roof to place the AA gun. Attacker: pick a weapon.'},
@@ -2969,7 +2996,7 @@ function dodge(P,turn,climb,d,dt){const K=PILOT[P.type],W=WEAPONS[P.type],T=w.ma
  const floor=W.bombs&&!P.ram&&d<1e4?MAPS[w.map].level*.92:T?140:w.sea?d<700?78:150:d<700?40:190;if(P.y+vy*2.8<floor)climb=P.y+vy<floor?1:.6;else if(P.pitch>.5||P.y>MAPS[w.map].spawn*1.25)climb=Math.min(climb,-.4);else if(P.pitch<-.5)climb=Math.max(climb,.4);
  return[turn,climb]}
 // fighters and bombers do not want to hit the tower or the bridge: look ahead and swing past it
-function clear(P,turn,climb){const c=Math.cos(P.pitch),fx=c*Math.cos(P.yaw),fy=Math.sin(P.pitch),fz=c*Math.sin(P.yaw);for(const m of [40,90,150,220]){const q={x:P.x+fx*m,y:P.y+fy*m,z:P.z+fz*m};if(inBase(q,22)||inSolid(q)){const side=bend(Math.atan2(P.z,P.x)-P.yaw);return[side>0?1:-1,q.y<w.nodes[w.core].y-60?Math.max(climb,.3):1]}}return[turn,climb]}
+function clear(P,turn,climb){const c=Math.cos(P.pitch),fx=c*Math.cos(P.yaw),fy=Math.sin(P.pitch),fz=c*Math.sin(P.yaw);for(const m of [40,90,150,220]){const q={x:P.x+fx*m,y:P.y+fy*m,z:P.z+fz*m};if(inBase(q,22)||inSolid(q)){const side=bend(Math.atan2(P.z,P.x)-P.yaw);return[side>0?1:-1,q.y<crown()-60?Math.max(climb,.3):1]}}return[turn,climb]}
 // ---------- the defender's F-16 ----------
 const ALLY={...WEAPONS.f16,v:150};let guard=null,escort=null,downFor=0,ccool=0;const lost=new THREE.Vector3(),jet=()=>GAME.defence==='jet';
 const orbitOf=()=>w.map==='tower'?{r:215,y:485}:w.sea?{r:330,y:300}:{r:430,y:360};
@@ -2983,7 +3010,7 @@ function patrol(P){const R=orbitOf(),a=Math.atan2(P.z,P.x),d=Math.hypot(P.x,P.z)
 // bot pilot: fly to where the target will be, pull away from anything solid, fire when lined up
 function hunt(P){const c=Math.cos(plane.pitch),vx=c*Math.cos(plane.yaw)*plane.v,vy=Math.sin(plane.pitch)*plane.v+plane.vs,vz=c*Math.sin(plane.yaw)*plane.v,d=Math.hypot(plane.x-P.x,plane.y-P.y,plane.z-P.z),t=d>700?Math.min(4,d/300):d/900,x=plane.x+vx*t-P.x,y=plane.y+vy*t-P.y,z=plane.z+vz*t-P.z;
  const e=bend(Math.atan2(z,x)-P.yaw)+.03*Math.sin(clock*1.9+P.wob),pe=Math.atan2(y,Math.hypot(x,z))-P.pitch+.03*Math.sin(clock*1.3+P.wob*2);let turn=lim(e*3.2),climb=lim(pe*5);
- const k=Math.cos(P.pitch),f=[k*Math.cos(P.yaw),Math.sin(P.pitch),k*Math.sin(P.yaw)];for(const m of [50,100,160,230]){const q={x:P.x+f[0]*m,y:P.y+f[1]*m,z:P.z+f[2]*m};if(q.y<(w.map==='tower'?0:landH(q.x,q.z))+30+m*.12||inSolid(q)||inBase(q,26)){climb=1;if(inBase(q,26)&&q.y<w.nodes[w.core].y-20)turn=bend(Math.atan2(P.z,P.x)-P.yaw)>0?1:-1;break}}
+ const k=Math.cos(P.pitch),f=[k*Math.cos(P.yaw),Math.sin(P.pitch),k*Math.sin(P.yaw)];for(const m of [50,100,160,230]){const q={x:P.x+f[0]*m,y:P.y+f[1]*m,z:P.z+f[2]*m};if(q.y<(w.map==='tower'?0:landH(q.x,q.z))+30+m*.12||inSolid(q)||inBase(q,26)){climb=1;if(inBase(q,26)&&q.y<crown()-20)turn=bend(Math.atan2(P.z,P.x)-P.yaw)>0?1:-1;break}}
  const near={b17:110}[plane.type]||80;if(d<near){climb=plane.y>P.y+8?-1:1;if(P.y<(w.map==='tower'?90:landH(P.x,P.z)+70))climb=1}return[turn,climb,d>near&&d<620&&Math.abs(e)<.05&&Math.abs(pe)<.05]}
 const tracer=new THREE.MeshBasicMaterial({color:'#ffe2a0'}),FORE=new THREE.Vector3(1,0,0),ROUND=900;
 function cannon(P,f,spread){if(ccool>0)return;ccool=Math.max(ccool,-.045)+.05;const v=new THREE.Vector3(f.x+rnd(spread),f.y+rnd(spread),f.z+rnd(spread)).normalize(),m=new THREE.Mesh(box,tracer);m.scale.set(7,.13,.13);m.quaternion.setFromUnitVectors(FORE,v);m.position.set(P.x,P.y,P.z).addScaledVector(v,9);m.u={v:v.multiplyScalar(ROUND),kind:'cannon',life:1.25};scene.add(m);shots.push(m);play('gun',P,.3,70,1.9,.045);emit(FIRE,P.x+f.x*8,P.y+f.y*8,P.z+f.z*8,f.x*P.v,f.y*P.v,f.z*P.v,.55,.07,.4)}
@@ -3004,7 +3031,7 @@ function pit(p,nx,ny,nz,size,tie){if(!PITS.mesh){const c=document.createElement(
 // a mark disappears together with the piece of wall or glass it was on
 function pitStep(){const m=PITS.mesh;if(!m||frameNo%5)return;PITS.list.forEach((q,i)=>{const t=q.tie;if(!t)return;if(t.gone||Math.abs(t.x-q.x)+Math.abs(t.y-q.y)+Math.abs(t.z-q.z)>.35){q.tie=null;m.setMatrixAt(i,hidden);m.instanceMatrix.needsUpdate=true}})}
 function pitClear(){PITS.list=[];PITS.next=0;if(PITS.mesh)PITS.mesh.count=0}
-const scratchAt=new THREE.Vector3(),scratch=(b,k)=>{b.hp-=k/Math.sqrt(b.s);if(b.hp<=.01&&!b.dead){snap(w,b);w.awake=Math.max(w.awake,2)}};
+const scratchAt=new THREE.Vector3(),scratch=(b,k)=>{b.hp-=k/Math.sqrt(b.s);if(b.hp<=.01&&!b.dead){wound(w,b);snap(w,b);w.awake=Math.max(w.awake,2)}};
 // one brick gets knocked out
 function chip(p){const S=MAS;let best=-1,d0=1.5;for(let i=0;i<S.n;i++){if(S.state[i])continue;const o=i*3,d=Math.hypot(S.at[o]-p.x,S.at[o+1]-p.y,S.at[o+2]-p.z);if(d<d0){d0=d;best=i}}if(best<0)return;loosen(best,rnd(2)+p.x*.15,1+rnd(1),rnd(2)+p.z*.15,1.5);S.busy=true;if(S.node[best]<0)S.check=true}
 // the round flew from o to p during this small step. True if something stopped it; p is then the place where it hit
@@ -3133,7 +3160,8 @@ function hotspot(dt){const A=action(),R=w.map==='tower'?62:w.wall?34:48,near=(c,
 function frameUp(P,az,el){const A=RW/RH,W=widen(A);const d=cineDir(az,el),r=new THREE.Vector3(-Math.sin(az),0,Math.cos(az)),u=new THREE.Vector3().crossVectors(r,d);if(u.y<0)u.negate();const q=P.map(p=>[p.x*r.x+p.z*r.z,p.x*u.x+p.y*u.y+p.z*u.z,p.x*d.x+p.y*d.y+p.z*d.z]),lo=[0,1,2].map(i=>Math.min(...q.map(a=>a[i]))),hi=[0,1,2].map(i=>Math.max(...q.map(a=>a[i]))),c=[0,1,2].map(i=>(lo[i]+hi[i])/2);
  const dist=Math.max(...q.map(a=>Math.max((Math.abs(a[1]-c[1])+4)/(TAN*W),(Math.abs(a[0]-c[0])+4)/(TAN*W*A))+a[2]-c[2]))*1.12;
  return{at:new THREE.Vector3().addScaledVector(r,c[0]).addScaledVector(u,c[1]).addScaledVector(d,c[2]),dist:Math.max(34,Math.min(1100,w.lean?dist*1.28:dist))}}
-const inBase=(p,m=0)=>{const T=w.map==='tower';if(w.wall)return p.y>YARD-m&&p.y<w.nodes[w.core].y+10+m&&Math.hypot(p.x,p.z)<girthAt(p.y)+.9+m;if(!T){const z=Math.abs(p.z);return Math.abs(p.x)<6.2+4.3*Math.max(0,138-p.y)/72+m*.7&&z<112+m&&p.y<w.nodes[w.core].y+4+m&&p.y>(z>84?72:62+59*(1-z*z/6400))-m}return Math.abs(p.x)<25+m&&Math.abs(p.z)<25+m&&p.y>-m&&p.y<w.nodes[w.core].y+3+m};
+const crown=()=>w.grid?w.torn?stance(w).top:400:w.nodes[w.core].y;
+const inBase=(p,m=0)=>{const T=w.map==='tower';if(w.wall)return p.y>YARD-m&&p.y<w.nodes[w.core].y+10+m&&Math.hypot(p.x,p.z)<girthAt(p.y)+.9+m;if(!T){const z=Math.abs(p.z);return Math.abs(p.x)<6.2+4.3*Math.max(0,138-p.y)/72+m*.7&&z<112+m&&p.y<w.nodes[w.core].y+4+m&&p.y>(z>84?72:62+59*(1-z*z/6400))-m}return Math.abs(p.x)<25+m&&Math.abs(p.z)<25+m&&p.y>-m&&p.y<crown()+3+m};
 // how much scenery hides the scene from there
 function hiddenBy(P,az,el){const g=frameUp(P,az,el),eye=g.at.clone().addScaledVector(cineDir(az,el),g.dist);if(eye.y<4||inSolid(eye))return 9;let n=inBase(eye,14)?6:0;if(w.lean){const c=w.nodes[w.core],a=c.x-c.sx,b=c.z-c.sz,l=Math.hypot(a,b);if(l>12)n+=5*Math.abs(Math.cos(az)*a+Math.sin(az)*b)/l;if(eye.y<130)n+=(130-eye.y)*.03;n+=Math.max(0,el-.6)*3}for(let i=0;i<14;i++){const p=P[(i*P.length/14)|0];for(let k=1;k<30;k++){const t=.03+k/31*.97;tmp.set(p.x+(eye.x-p.x)*t,p.y+1.5+(eye.y-p.y)*t,p.z+(eye.z-p.z)*t);if(inSolid(tmp)){n++;break}if(!inBase(p)&&inBase(tmp)){n+=.6;break}}}return n}
 function direct(dt){const home=phase==='idle'||cine&&cine.home,v=MAPS[w.map].view;let P=[],live=false;if(!home){if(!cine)cine={eye:cam.position.clone(),at:cam.getWorldDirection(new THREE.Vector3()).multiplyScalar(200).add(cam.position),fov:cam.fov,fresh:true};P=hotspot(dt);live=!!P;if(!P)P=ruins()}
