@@ -91,6 +91,7 @@ A lighthouse of brick on a rocky head, tied to the mainland by a narrow neck wit
 - Tower: 205 lumps of brickwork held together by mortar that carries a lot of weight but breaks easily when pulled. About 4600 separate pieces of wall hang on those lumps. They come loose where something hits, bounce down the cliff, sink in the sea or pile up. The keeper's house is built from the same pieces.
 - Sea: one sum of waves moves the water, the four ships and the spray, so a splash goes up when a crest really reaches the rocks. Foam and whitecaps come from noise that does not repeat.
 - Sounds: cracks, thumps and crunching are computed; single hits of real stones and bricks, recorded for this game, are mixed in. They are stored inside index.html as a short mp3.
+- Lightning strikes a random spot every 4 to 14 s, up to about 3 km away. It throws up sparks, lights up the scene in one smooth swell and does no damage. Thunder follows at the speed of sound: one of three close claps within 900 m of the camera, a distant roll beyond that, also for strikes behind the camera.
 - The round ends at most 14 s after the tower is down.
 
 ## Gun rounds
