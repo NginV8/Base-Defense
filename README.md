@@ -34,7 +34,9 @@ Resolution: 1080p (default), 1440p or 4K. Automatic resolution only works at 108
 
 Anti-aliasing: Off, Fast (default: one pass over the finished picture), Medium (2 samples per pixel plus the fast pass) or Best (4 samples per pixel). Levels that the device cannot draw are hidden.
 
-Detailed materials (on by default), next to the sliders for light and shadows. Detailed materials are physically based: normal, roughness, metalness and occlusion maps are computed at start-up, so the game stays a single file.
+Detailed materials (on by default), next to the sliders for light and shadows.
+
+Speakers (Options > Controls): Stereo (default) or 5.1. In 5.1 every sound goes to the two speakers it lies between, seen from where the camera is and how it is turned, also while the camera moves; deep sounds go to the subwoofer as well. The Test button plays each speaker in turn. 5.1 needs a browser and sound output with 6 channels; otherwise the game plays stereo and says so. Detailed materials are physically based: normal, roughness, metalness and occlusion maps are computed at start-up, so the game stays a single file.
 
 Colour grading and glow (on by default): five looks (Natural, Golden, Cold, Cinema, Newsreel) made as 32x32x32 colour tables, or your own .cube file (1D or 3D), with sliders for look strength, glow and exposure and a switch for automatic exposure. Light above white is stored in the alpha channel, so the glow only comes from the sun, flames and glints. On a device that cannot run it, the game turns it off by itself.
 
