@@ -1,6 +1,6 @@
 # Base Defense
 
-Two-player (or vs bot) 3D physics destruction game. Open index.html to play.
+Two-player (or vs bot) 3D physics destruction game with three maps: a skyscraper, a canyon bridge and a lighthouse. Open index.html to play.
 
 Runs full screen in landscape or portrait, rendering at 1920x1080 on 16:9 screens.
 
@@ -83,3 +83,16 @@ Settings > Pages > Deploy from a branch > main, / (root).
 
 ## Physics notes
 3D pin-jointed steel members with real density and strength values, yielding and breaking under load. Stiffness is scaled to 5%, blast and impact limits are tuned for play, and every member has its real length and thickness: standing parts, broken beams and wreckage hit, push and break each other. City blocks resist a falling skyscraper with a crushing force per cell, so the tower bends and breaks over them while they are crushed and collapse in turn. Aircraft damage is tracked per part (wings, tailplanes, fin, engines, cockpit, fuselage) and changes lift, thrust, drag and control.
+
+## Lighthouse map
+
+A lighthouse of brick on a rocky head, tied to the mainland by a narrow neck with a sandy road on it. Around it lie a stormy sea, rocks in the surf and low fog; behind it, worn rocky hills.
+
+- Tower: 205 lumps of brickwork held together by mortar that carries a lot of weight but breaks easily when pulled. About 4600 separate pieces of wall hang on those lumps. They come loose where something hits, bounce down the cliff, sink in the sea or pile up. The keeper's house is built from the same pieces.
+- Sea: one sum of waves moves the water, the four ships and the spray, so a splash goes up when a crest really reaches the rocks. Foam and whitecaps come from noise that does not repeat.
+- Sounds: cracks, thumps and crunching are computed; single hits of real stones and bricks, recorded for this game, are mixed in. They are stored inside index.html as a short mp3.
+- The round ends at most 14 s after the tower is down.
+
+## Gun rounds
+
+Rounds of the AA gun and the jet's cannon are stopped by buildings, structures, houses, ships and the ground. They do very little harm: a mark, a chip, a cracked window. A window breaks after 15 hits, and only very many hits in one place weaken a beam or a wall.
